@@ -598,75 +598,26 @@ function submitSurvey() {
     f_recommend: answers.f_recommend||'',
   });
 
-  // ── 2차 전송: 서술형 데이터 (S1~S7) ──
-  const params2 = new URLSearchParams({
-    action:     'updateSurveyNarrative',
-    studentId:  _auth.studentId || '',
-    semester:   semester,
-    courseCode: courseCode,
-    s1: document.getElementById('s1').value,
-    s2: document.getElementById('s2').value,
-    s3: document.getElementById('s3').value,
-    s4: document.getElementById('s4').value,
-    s5: document.getElementById('s5').value,
-    s6: document.getElementById('s6').value,
-    s7: document.getElementById('s7').value,
-  });
-
-  // JSONP 헬퍼
-  function jsonpCall(params, cbName, onSuccess, onError) {
-    const scriptEl = document.createElement('script'); scriptEl.crossOrigin = 'anonymous';   // 구글 계정 여러 개여도 정상 (2026-10-13)
-    params.append('callback', cbName);
-    const tid = setTimeout(function() {
-      if (window[cbName]) {
-        delete window[cbName];
-        if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
-        onSuccess({ status: 'timeout' }); // 타임아웃도 성공으로 처리
-      }
-    }, 25000);
-    window[cbName] = function(data) {
-      clearTimeout(tid);
-      delete window[cbName];
-      if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
-      if (data.status === 'ok' || data.status === 'timeout') onSuccess(data);
-      else onError(data.message || '오류 발생');
-    };
-    scriptEl.src = EXEC_URL + '?' + params.toString();
-    document.head.appendChild(scriptEl);
-  }
-
-  // 1차 전송 → 완료 시 2차 전송
-  btn.textContent = '제출 중... (1/2)';
-  jsonpCall(params1, 'cb_submit1_' + Date.now(),
-    function(data1) {
-      // 1차 완료 → 2차 서술형 전송
-      btn.textContent = '제출 중... (2/2)';
-      jsonpCall(params2, 'cb_submit2_' + Date.now(),
-        function(data2) {
-          // 2차 완료 → 완료 화면
-          document.getElementById('surveyForm').style.display = 'none';
-          const done = document.getElementById('doneScreen');
-          done.classList.add('show');
-          document.getElementById('doneMsg').textContent =
-            courseName + ' 수강후기를 제출해주셔서 감사합니다.\n소중한 의견은 교육 품질 개선에 활용됩니다.';
-        },
-        function(errMsg) {
-          // 2차 오류여도 1차는 저장됨 → 완료 처리
-          document.getElementById('surveyForm').style.display = 'none';
-          const done = document.getElementById('doneScreen');
-          done.classList.add('show');
-          document.getElementById('doneMsg').textContent =
-            courseName + ' 수강후기를 제출해주셔서 감사합니다.\n소중한 의견은 교육 품질 개선에 활용됩니다.';
-        }
-      );
-    },
-    function(errMsg) {
-      // 1차 오류 → 재시도 가능하게
-      showResult('error', '제출 중 오류가 발생했습니다. 다시 시도해주세요.');
+  // ★ 2026-12-01 서술형까지 한 번에 POST 로 보낸다
+  //   예전: 주소(JSONP)에 실어 두 번 보냄 → 긴 서술형이 잘리고, 25초 응답이 없어도 「제출 완료」로 보였으며,
+  //         2차가 실패해도 완료 화면이 떴다. 이제 서버가 저장했다고 답해야 완료 화면을 띄운다.
+  ['s1','s2','s3','s4','s5','s6','s7'].forEach(function(k){ params1.append(k, document.getElementById(k).value); });
+  btn.textContent = '제출 중...';
+  fetch(EXEC_URL, { method: 'POST', body: params1 })
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (!d || d.status !== 'ok') throw new Error((d && d.message) || '저장하지 못했습니다.');
+      document.getElementById('surveyForm').style.display = 'none';
+      const done = document.getElementById('doneScreen');
+      done.classList.add('show');
+      document.getElementById('doneMsg').textContent =
+        courseName + ' 수강후기를 제출해주셔서 감사합니다.\n소중한 의견은 교육 품질 개선에 활용됩니다.';
+    })
+    .catch(function(e){
+      showResult('error', '제출하지 못했습니다 — ' + String(e.message || e).replace(/^Error:\s*/, '') + ' (작성한 내용은 그대로 있습니다. 잠시 뒤 다시 눌러 주세요)');
       btn.disabled = false;
       btn.textContent = '설문 제출';
-    }
-  );
+    });
 }
 
 function showResult(type, msg) {
