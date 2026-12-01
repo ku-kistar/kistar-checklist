@@ -317,6 +317,23 @@ body{background:var(--bg);min-height:100vh;padding:0 0 4rem}
 .admin-lookup-result.error .alr-date{display:none}
 .admin-readonly-notice{display:flex;align-items:center;gap:6px;font-size:11px;color:#a0620a;background:#fdf5e6;border:0.5px solid #f0d9a8;border-radius:6px;padding:7px 12px;margin:0 0 .5rem}
 @media print{.admin-lookup-bar,.admin-readonly-notice{display:none!important}}
+/* ★ 2026-12-01 제출 상태 안내 (활동계획서와 같은 방식) */
+#rptStateBanner{display:none;scroll-margin-top:80px;border-radius:12px;padding:14px 18px;margin-bottom:1.25rem;line-height:1.65}
+.ps-title{font-size:14px;font-weight:700;margin-bottom:3px}
+.ps-body{font-size:12.5px}
+.ps-ok{background:#edf7f1;border:1px solid #b7e4c7;color:#1f5e3b}
+.ps-wn{background:#fdf5e6;border:1px solid #f0d9a8;color:#7a4b06}
+.ps-er{background:#fdecea;border:2px solid #c8392b;color:#8a1f15;box-shadow:0 0 0 4px rgba(200,57,43,.10)}
+.ps-er .ps-title{font-size:16px}
+.ps-er .ps-title::before{content:'⛔ ';}
+.ps-btn{display:inline-block;margin-top:10px;padding:8px 16px;border:none;border-radius:8px;background:#c8392b;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.ps-btn:hover{background:#a82d21}
+.ps-note{margin-top:6px;font-size:12px;font-weight:700}
+.ps-ld{background:#eaf1fb;border:1px solid #b5d4f4;color:#1a4f8a}
+.ps-ld .ps-title::before{content:'';display:inline-block;width:12px;height:12px;margin-right:8px;border:2px solid #b5d4f4;border-top-color:#1a5fa8;border-radius:50%;animation:psSpin .8s linear infinite;vertical-align:-1px}
+@keyframes psSpin{to{transform:rotate(360deg)}}
+.req-miss{outline:2px solid #c8392b!important;outline-offset:2px;border-radius:4px;background:#fdecea!important}
+@media print{#rptStateBanner{display:none!important}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
 </head>
@@ -370,6 +387,7 @@ body{background:var(--bg);min-height:100vh;padding:0 0 4rem}
   </div>
 </div>
 <div class="container">
+<div id="rptStateBanner" role="status"></div>
 <div class="doc-header">
   <div class="doc-header-top">
     <div class="doc-title">2026학년도 2학기<br><span style="font-size:.85em">〈차세대반도체 융합전공〉 결과보고서</span></div>
@@ -681,9 +699,6 @@ window.addEventListener('DOMContentLoaded',function(){
       localStorage.removeItem('kistar_auth_url2');
       showAccessDenied('⏱️','로그인 만료','로그인 유효 시간이 지났습니다.<br>데이터허브에서 다시 로그인해주세요.','← 홈으로 돌아가기');return;
     }
-    const SUBMIT_KEY='kistar_report_'+(auth.studentId||'')+'_2026-2_submitted';
-    const prevSubmit=localStorage.getItem(SUBMIT_KEY);
-    if(prevSubmit){try{const prev=JSON.parse(prevSubmit);const prevDate=new Date(prev.submittedAt).toLocaleDateString('ko-KR');const el=document.getElementById('submitResult');el.className='submit-result show success';el.innerHTML='⚠️ <strong>'+prevDate+'</strong>에 이미 제출한 이력이 있습니다. 재제출하면 기존 내용을 덮어씁니다.';}catch(e){}}
     document.getElementById('main-content').style.display='block';
     if(auth.isAdmin){const pdf=document.getElementById('btn-pdf');if(pdf)pdf.style.display='flex';const badge=document.getElementById('adminBadge');if(badge)badge.style.display='inline-block';
       const lookupBar=document.getElementById('adminLookupBar');if(lookupBar)lookupBar.classList.add('show');
@@ -691,6 +706,7 @@ window.addEventListener('DOMContentLoaded',function(){
     setTimeout(initCourseSelects,100);
     document.getElementById('f-name').value=auth.name||'';syncSignName();
     document.getElementById('f-id').value=auth.studentId||'';
+    if(!auth.isAdmin){document.getElementById('f-id').readOnly=true;document.getElementById('f-name').readOnly=true;}   // ★ 2026-12-01 학번·이름은 로그인값 고정
     // 작성일자: 오늘 날짜 자동 세팅 (관리자 PDF 출력 시 getDeadline으로 교체됨)
     const _today=new Date();
     const _todayStr=_today.getFullYear()+'. '+String(_today.getMonth()+1).padStart(2,'0')+' . '+String(_today.getDate()).padStart(2,'0')+' .';
@@ -704,37 +720,8 @@ window.addEventListener('DOMContentLoaded',function(){
     document.getElementById('docDate').textContent=today.getFullYear()+'.'+String(today.getMonth()+1).padStart(2,'0')+'.'+String(today.getDate()).padStart(2,'0');
     document.getElementById('docWriter').textContent=auth.name||'';
     const studentId=auth.studentId||'guest';
-    const RESUBMIT_CHECK_KEY='kistar_report_'+studentId+'_2026-2_submitted';
-    if(localStorage.getItem(RESUBMIT_CHECK_KEY)){
-      fetch(EXEC_URL+'?action=checkResubmit&formType=report&studentId='+encodeURIComponent(studentId))
-        .then(r=>r.json())
-        .then(data=>{
-          if(data.status==='ok'&&data.allowed){
-            localStorage.removeItem(RESUBMIT_CHECK_KEY);
-            const sr=document.getElementById('submitResult');
-            if(sr){sr.className='submit-result show success';sr.innerHTML='✅ 재제출이 허용되었습니다. 이전 제출 내용을 불러오는 중입니다...';}
-            fetch(EXEC_URL+'?action=getReportByAdmin&studentId='+encodeURIComponent(studentId)+_subAuthQS())
-              .then(r2=>r2.json())
-              .then(prevData=>{
-                if(prevData.status==='ok'&&prevData.found){
-                  fillReportFormWithData(prevData);
-                  setTimeout(autoResizeAll,100);
-                  if(sr){sr.className='submit-result show success';sr.innerHTML='✅ 재제출이 허용되었습니다. 이전 작성 내용을 불러왔습니다. 수정 후 다시 제출해주세요.';}
-                  localStorage.removeItem('kistar_draft_report_'+studentId + '_2026-2');
-                } else {
-                  if(sr){sr.className='submit-result show success';sr.innerHTML='✅ 재제출이 허용되었습니다. 내용을 수정 후 다시 제출해주세요.';}
-                }
-                initDraft(studentId);
-              })
-              .catch(()=>{initDraft(studentId);});
-          } else {
-            initDraft(studentId);
-          }
-        })
-        .catch(()=>initDraft(studentId));
-    } else {
-      initDraft(studentId);
-    }
+    if(auth.isAdmin&&!auth.studentId){initDraft(studentId);}
+    else _rptBoot(studentId);   // ★ 2026-12-01 서버 제출 상태 기준으로 연다 (활동계획서 A안과 같은 방식)
     currentDept=auth.dept||'';updateCourseSelectOptions();initStarRatings();
   }catch(e){showAccessDenied('🔒','오류','페이지 로딩 중 오류가 발생했습니다.');}
 });
@@ -845,10 +832,91 @@ function validateEmail(input){const val=input.value.trim();const err=document.ge
 function updateCounter(textarea,counterId,minLen){const len=textarea.value.length;const el=document.getElementById(counterId);if(!el)return;el.textContent=len+'자 / 권장 '+minLen+'자 이상';el.className='char-counter'+(len===0?'':len>=minLen?' ok':' warn');scheduleDraftSave();}
 
 let draftKey='',draftTimer=null,draftData=null;
+/* ═══════════════════════════════════════════════════════════
+   ★ 2026-12-01 다시 열 때 — 서버 제출 상태 기준 (활동계획서 A안과 같은 방식)
+   · 이번 학기 제출 기록이 있으면 본인 제출본(서명 포함)을 채운 채 연다 — 어느 기기에서든
+     (예전엔 이 기기에 남은 표시만 보고, 다시 낼 때 서명·카드 내용이 빈 칸으로 덮였다)
+   · 상태 확인이 실패하거나 제출본을 못 불러오면 폼을 잠근다 — 빈 양식으로 덮어쓰지 않게
+   · 마감(설문관리 form_report 또는 명단 G열 개인 마감)이 지났으면 읽기 전용.
+     관리자가 「재제출 허용」을 켠 학생은 마감 뒤에도 고쳐 낼 수 있다
+   · 학기 키는 서버(getDocStatus.sem)에서 받는다
+   ═══════════════════════════════════════════════════════════ */
+let _rptLocked=false;
+function _rptSem(){return window._RPT_SEM||'cur';}
+function _rptEsc(t){return String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function _rptParse(v){const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2}))?/);if(!m)return null;return m[4]?new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]):new Date(+m[1],+m[2]-1,+m[3],23,59,59);}
+function _rptFmt(d){if(!d)return '';const w=['일','월','화','수','목','금','토'][d.getDay()];return String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+'('+w+') '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function _rptBanner(kind,title,body,extra){const el=document.getElementById('rptStateBanner');if(!el)return;el.className='ps-'+kind;el.innerHTML='<div class="ps-title">'+title+'</div><div class="ps-body">'+body+'</div>'+(extra||'');el.style.display='block';if(kind==='er')el.scrollIntoView({behavior:'smooth',block:'start'});}
+function _rptBannerHide(){const el=document.getElementById('rptStateBanner');if(el){el.style.display='none';el.innerHTML='';}}
+function _rptRelogin(){localStorage.removeItem('kistar_auth_url2');location.href='portal_survey.html';}
+function _rptBoot(sid){
+  _rptLocked=true;
+  _rptBanner('ld','제출 내역을 확인하는 중입니다','잠시만 기다려 주세요. 이미 제출했다면 제출한 내용이 채워집니다 (보통 5~10초).');
+  const j=u=>fetch(u).then(r=>r.json()).catch(()=>null);
+  const pPrev=fetch(EXEC_URL+'?action=getReportByAdmin&studentId='+encodeURIComponent(sid)+_subAuthQS()).then(r=>r.json());
+  pPrev.catch(()=>{});
+  Promise.all([
+    j(EXEC_URL+'?action=getDocStatus&studentId='+encodeURIComponent(sid)),
+    j(EXEC_URL),
+    j(EXEC_URL+'?action=getDeadline&formType=report&studentId='+encodeURIComponent(sid)),
+    j(EXEC_URL+'?action=checkResubmit&formType=report&studentId='+encodeURIComponent(sid))
+  ]).then(res=>{
+    const doc=res[0],fl=res[1],pdl=res[2],rs=res[3];
+    if(!doc||doc.status!=='ok'){
+      _rptBanner('er','제출 내역을 확인하지 못했습니다',
+        '인터넷 연결이 잠시 불안정했거나 서버가 바빴습니다. 이미 제출했을 수도 있어 제출을 잠시 막아 두었습니다.<br>잠시 뒤 아래 버튼을 눌러 다시 확인해 주세요.',
+        '<button type="button" class="ps-btn" onclick="location.reload()">다시 확인하기 →</button>');
+      return;
+    }
+    if(doc.sem)window._RPT_SEM=doc.sem;
+    const st=doc.report||null;
+    if(!st||st.state==='none'){
+      localStorage.removeItem('kistar_report_'+sid+'_'+_rptSem()+'_submitted');
+      _rptLocked=false;_rptBannerHide();initDraft(sid);return;
+    }
+    const f=(fl&&Array.isArray(fl.forms))?fl.forms.find(x=>x.id==='form_report'):null;
+    const pDue=(!f&&pdl&&pdl.status==='ok')?_rptParse(pdl.deadline):null;
+    const due=f?_rptParse(f.deadline):pDue;
+    const allowed=!!(rs&&rs.status==='ok'&&rs.allowed);
+    const closed=!allowed&&(f?(due&&new Date()>due):(!pDue||new Date()>pDue));
+    const dueTxt=()=>{if(!due)return '';return (pDue&&!/\d:\d/.test(String(pdl.deadline)))?_rptFmt(due).replace(/\s\d{2}:\d{2}$/,''):_rptFmt(due);};
+    const at=_rptEsc(_rptFmt(_rptParse(st.at)));
+    pPrev.then(prev=>{
+      if(!prev||prev.status!=='ok'||!prev.found)throw new Error('nodata');
+      fillReportFormWithData(prev);
+      if(prev['서명이미지Base64']&&prev['서명이미지Base64'].length>100)signFileBase64=prev['서명이미지Base64'];
+      document.querySelectorAll('#main-content textarea').forEach(t=>t.dispatchEvent(new Event('input')));
+      if(typeof autoResizeAll==='function')setTimeout(autoResizeAll,100);
+      localStorage.removeItem('kistar_draft_report_'+sid+'_'+_rptSem());   // 제출본이 기준 — 예전 임시저장으로 덮지 않게
+      localStorage.setItem('kistar_report_'+sid+'_'+_rptSem()+'_submitted',JSON.stringify({submittedAt:new Date().toISOString()}));
+      const pdf=document.getElementById('btn-pdf');const au=JSON.parse(localStorage.getItem('kistar_auth_url2')||'{}');if(pdf&&!au.isAdmin)pdf.style.display='none';
+      if(closed){
+        _rptLocked=true;setFormReadonly(true);
+        _rptBanner('wn','제출 마감'+(due?'('+_rptEsc(dueTxt())+')':'')+'이 지났습니다',
+          at+'에 제출한 내용을 읽기 전용으로 보여 드립니다. 수정이 필요하면 사업단(☎ 02-3290-4988)에 문의하세요.');
+        return;
+      }
+      _rptLocked=false;
+      const up=document.getElementById('signUploadBtn');if(up)up.style.display='';   // 서명을 바꾸고 싶으면 다시 올릴 수 있게
+      let note='';
+      if(st.state==='nosign')note='<div class="ps-note">⚠ 서명이 확인되지 않았습니다 — 서명 파일을 올리고 다시 제출해야 제출로 인정됩니다.</div>';
+      if(st.state==='late')note='<div class="ps-note">⚠ 개인 제출기한이 지난 뒤 제출된 것으로 기록되어 있습니다. 사업단에 문의하세요.</div>';
+      _rptBanner('ok','✓ '+at+'에 제출했습니다',
+        '아래는 제출한 내용입니다. '+(due?'마감 '+_rptEsc(dueTxt())+' 전까지 ':'')+'고쳐서 다시 제출할 수 있고, 다시 제출하면 이 내용으로 바뀝니다. 서명은 바꿀 때만 다시 올리면 됩니다.',note);
+      initDraft(sid);
+    }).catch(()=>{
+      _rptLocked=true;setFormReadonly(true);
+      _rptBanner('er','제출 기록은 있지만 내용을 불러오지 못했습니다',
+        '<b>'+at+'</b>에 제출한 기록이 있습니다. 이 상태로 다시 제출하면 <b>빈 칸이 그대로 기존 제출본을 덮어써</b> 장학금 서류 요건을 잃을 수 있어 제출을 막아 두었습니다.<br>'+
+        '데이터 허브에서 <b>다시 로그인</b>(학생은 학번·생년월일)하면 제출한 내용이 채워집니다.',
+        '<button type="button" class="ps-btn" onclick="_rptRelogin()">다시 로그인하기 →</button>');
+    });
+  });
+}
 function initDraft(studentId){
-  draftKey='kistar_draft_report_'+studentId + '_2026-2';
+  draftKey='kistar_draft_report_'+studentId+'_'+_rptSem();
   const saved=localStorage.getItem(draftKey);
-  const SUBMIT_KEY='kistar_report_'+studentId+'_2026-2_submitted';
+  const SUBMIT_KEY='kistar_report_'+studentId+'_'+_rptSem()+'_submitted';
   const alreadySubmitted=localStorage.getItem(SUBMIT_KEY);
   if(saved){try{draftData=JSON.parse(saved);
     if(alreadySubmitted){
@@ -871,7 +939,7 @@ function showSubmittedNotice(){
   if(!el)return;
   try{
     const auth=JSON.parse(localStorage.getItem('kistar_auth_url2')||'{}');
-    const SUBMIT_KEY='kistar_report_'+(auth.studentId||'')+'_2026-2_submitted';
+    const SUBMIT_KEY='kistar_report_'+(auth.studentId||'')+'_'+_rptSem()+'_submitted';
     const sub=JSON.parse(localStorage.getItem(SUBMIT_KEY)||'{}');
     const ts=sub.submittedAt?new Date(sub.submittedAt).toLocaleString('ko-KR'):'';
     el.className='submit-result show success';
@@ -883,6 +951,9 @@ function isLocalStorageAvailable(){try{const t='__ls_test__';localStorage.setIte
 function saveDraft(){if(!draftKey)return;clearTimeout(draftTimer);if(!isLocalStorageAvailable()){document.getElementById('draftStatus').textContent='⚠ 저장 불가 (브라우저 설정 확인)';return;}try{const data=collectFormData();data.savedAt=new Date().toISOString();localStorage.setItem(draftKey,JSON.stringify(data));const now=new Date();document.getElementById('draftStatus').textContent=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+':'+String(now.getSeconds()).padStart(2,'0')+' 저장됨';}catch(e){if(e.name==='QuotaExceededError'||e.code===22){document.getElementById('draftStatus').textContent='⚠ 저장 실패 (저장 공간 부족)';}else{document.getElementById('draftStatus').textContent='⚠ 저장 실패: '+e.message;}}}function loadDraft(){
   if(!draftData)return;document.getElementById('draftModal').style.display='none';
   try{const d=draftData;
+    if(d.snap){const pdf=document.getElementById('btn-pdf'),up=document.getElementById('signUploadBtn');const pd=pdf?pdf.style.display:'',ud=up?up.style.display:'';
+      try{fillReportFormWithData(d.snap);}catch(e){console.error('임시저장 복원',e);}
+      if(pdf)pdf.style.display=pd;if(up)up.style.display=ud;}
     if(d.phone){const el=document.getElementById('f-phone');el.value=d.phone;validatePhone(el);}
     if(d.email){const el=document.getElementById('f-email');el.value=d.email;validateEmail(el);}
     if(d.grade)document.getElementById('f-grade').value=d.grade;
@@ -895,6 +966,7 @@ function saveDraft(){if(!draftKey)return;clearTimeout(draftTimer);if(!isLocalSto
     if(d.futureStudy){const el=document.getElementById('future-study');el.value=d.futureStudy;updateCounter(el,'cnt-future-study',80);}
     if(d.futureCareer){const el=document.getElementById('future-career');el.value=d.futureCareer;updateCounter(el,'cnt-future-career',80);}
     if(d.internDone)restoreChecks('internDone',d.internDone);
+    if(d.starMajor||d.starSkill||d.starCareer){[['r-major',d.starMajor],['r-skill',d.starSkill],['r-career',d.starCareer]].forEach(([n,v])=>{if(!v)return;const el=document.querySelector('input[name="'+n+'"][value="'+CSS.escape(String(v))+'"]');if(el){el.checked=true;el.dispatchEvent(new Event('change'));}});}
     const savedTs=new Date(d.savedAt);document.getElementById('draftStatus').textContent=String(savedTs.getHours()).padStart(2,'0')+':'+String(savedTs.getMinutes()).padStart(2,'0')+' 불러옴';
   }catch(e){}
 }
@@ -909,20 +981,40 @@ function resetStep(){
 }
 function getChecked(name){return Array.from(document.querySelectorAll('input[name="'+name+'"]:checked')).map(el=>el.value).join(', ');}
 function getRadio(name){const el=document.querySelector('input[name="'+name+'"]:checked');return el?el.value:'';}
-function collectFormData(){return{phone:document.getElementById('f-phone').value,email:document.getElementById('f-email').value,grade:document.getElementById('f-grade').value,semester:document.getElementById('f-semester').value,gradYear:document.getElementById('f-grad-year').value,gradMonth:document.getElementById('f-grad-month').value,majorUnderstanding:document.getElementById('major-understanding').value,practicalSkill:document.getElementById('practical-skill').value,careerAwareness:document.getElementById('career-awareness').value,futureStudy:document.getElementById('future-study').value,futureCareer:document.getElementById('future-career').value,internDone:getChecked('internDone'),starMajor:getRadio('r-major'),starSkill:getRadio('r-skill'),starCareer:getRadio('r-career')};}
+/* ★ 2026-12-01 임시저장에 교과·비교과·인턴·채용 정보까지 담는다 (예전엔 글 칸 몇 개만 저장돼 나머지가 사라졌다) */
+function _rptOther(val,otherId){const o=(document.getElementById(otherId)?.value||'').trim();return (val==='기타'&&o)?'기타: '+o:val;}
+function _rptInternTypes(){const t=getChecked('internDone');const o=document.getElementById('internOtherText')?.value?.trim();if(t.includes('기타')&&o)return t.split(', ').map(v=>v==='기타'?o:v).join(', ');return t;}
+function _rptSnap(){const g=id=>document.getElementById(id)?.value||'';return{'학번':g('f-id'),'이름':g('f-name'),'연락처':g('f-phone'),'이메일':g('f-email'),'학과':g('f-dept'),
+  '이수과목활동':collectCourseData(),'비교과활동':collectExtraData(),'인턴활동':collectInternData(),'인턴유형':_rptInternTypes(),
+  '취업상태':_rptOther(getRadio('employmentStatus'),'employmentStatusOther'),'회사명':g('empCompany'),'직무부서':g('empDept'),'고용형태':_rptOther(getRadio('empType'),'empTypeOther'),
+  '입사예정일':g('empStartDate'),'인턴기간시작':g('internStart'),'인턴기간종료':g('internEnd'),'채용전환예정시기':g('internConvertDate'),'채용전환조건':getRadio('internConvert')};}
+function collectFormData(){return{snap:_rptSnap(),phone:document.getElementById('f-phone').value,email:document.getElementById('f-email').value,grade:document.getElementById('f-grade').value,semester:document.getElementById('f-semester').value,gradYear:document.getElementById('f-grad-year').value,gradMonth:document.getElementById('f-grad-month').value,majorUnderstanding:document.getElementById('major-understanding').value,practicalSkill:document.getElementById('practical-skill').value,careerAwareness:document.getElementById('career-awareness').value,futureStudy:document.getElementById('future-study').value,futureCareer:document.getElementById('future-career').value,internDone:getChecked('internDone'),starMajor:getRadio('r-major'),starSkill:getRadio('r-skill'),starCareer:getRadio('r-career')};}
 function restoreChecks(name,csv){if(!csv)return;const vals=csv.split(', ');document.querySelectorAll('input[name="'+name+'"]').forEach(el=>{el.checked=vals.includes(el.value);});}
 
 function submitForm(){
+  if(_rptLocked){showResult('error','지금은 제출할 수 없습니다 — 화면 맨 위 안내를 확인해 주세요.');const b=document.getElementById('rptStateBanner');if(b)b.scrollIntoView({behavior:'smooth',block:'start'});return;}
   const sid=document.getElementById('f-id').value.trim();const sname=document.getElementById('f-name').value.trim();
   if(!sid||!sname){showResult('error','학번과 이름을 확인해주세요.');return;}
+  // ★ 2026-12-01 기본정보 필수 (연락처·이메일은 형식까지) — 비어도 제출되던 칸
+  const _req=[['f-grade','학년'],['f-semester','학기'],['f-grad-year','졸업예정 년도'],['f-grad-month','졸업예정 월'],['f-phone','연락처(010-0000-0000)'],['f-email','이메일']];
+  const _fmt={'f-phone':/^01[0-9]-?\d{3,4}-?\d{4}$/,'f-email':/^[^\s@]+@[^\s@]+\.[^\s@]+$/};
+  _req.forEach(r=>{const el=document.getElementById(r[0]);if(el)el.classList.remove('req-miss');});
+  const _miss=_req.filter(r=>{const el=document.getElementById(r[0]);if(!el)return false;const v=String(el.value||'').trim();return !v||(_fmt[r[0]]&&!_fmt[r[0]].test(v));});
+  if(_miss.length){
+    _miss.forEach(r=>{const el=document.getElementById(r[0]);if(el){el.classList.add('req-miss');el.addEventListener('input',()=>el.classList.remove('req-miss'),{once:true});el.addEventListener('change',()=>el.classList.remove('req-miss'),{once:true});}});
+    showResult('error','기본정보를 확인해 주세요 — '+_miss.map(r=>r[1]).join(', '));
+    const f=document.getElementById(_miss[0][0]);if(f){f.scrollIntoView({behavior:'smooth',block:'center'});try{f.focus();}catch(e){}}
+    return;
+  }
+  if(!signFileBase64){showResult('error','서명 이미지를 올려 주세요. 서명이 없으면 제출로 인정되지 않습니다.');const sb=document.getElementById('signUploadBtn');if(sb)sb.scrollIntoView({behavior:'smooth',block:'center'});return;}
   const warnings=[];
   [{id:'major-understanding',label:'전공 이해도',min:100},{id:'practical-skill',label:'실무 역량',min:100},{id:'career-awareness',label:'진로 인식',min:100},{id:'future-study',label:'향후 학습 계획',min:100},{id:'future-career',label:'향후 진로 계획',min:100}].forEach(f=>{const val=(document.getElementById(f.id).value||'').trim();if(val.length<f.min)warnings.push('· '+f.label+' (현재 '+val.length+'자 / 최소 '+f.min+'자 권장)');});
   if(warnings.length>0&&!confirm('다음 항목의 내용이 너무 짧습니다.\n\n'+warnings.join('\n')+'\n\n그래도 제출하시겠습니까?'))return;
-  const params=new URLSearchParams({action:'submitReport',studentId:sid,studentName:sname,dept:document.getElementById('f-dept').value,grade:document.getElementById('f-grade').value,semester:document.getElementById('f-semester')?.value||'2026-1',phone:document.getElementById('f-phone').value,email:document.getElementById('f-email').value,gradYear:document.getElementById('f-grad-year')?.value||'',gradMonth:document.getElementById('f-grad-month')?.value||'',ratingMajor:getRadio('r-major'),ratingSkill:getRadio('r-skill'),ratingCareer:getRadio('r-career'),majorUnderstanding:document.getElementById('major-understanding').value,practicalSkill:document.getElementById('practical-skill').value,careerAwareness:document.getElementById('career-awareness').value,futureStudy:document.getElementById('future-study').value,futureCareer:document.getElementById('future-career').value,courseActivities:collectCourseData(),extraActivities:collectExtraData(),internActivities:collectInternData(),internTypes:(()=>{const t=getChecked('internDone');const o=document.getElementById('internOtherText')?.value?.trim();if(t.includes('기타')&&o)return t.split(', ').map(v=>v==='기타'?o:v).join(', ');return t;})(),employmentStatus:getRadio('employmentStatus'),employmentStatusOther:document.getElementById('employmentStatusOther')?.value||'',empCompany:document.getElementById('empCompany')?.value||'',empDept:document.getElementById('empDept')?.value||'',empType:getRadio('empType'),empTypeOther:document.getElementById('empTypeOther')?.value||'',empStartDate:document.getElementById('empStartDate')?.value||'',internPeriodStart:document.getElementById('internStart')?.value||'',internPeriodEnd:document.getElementById('internEnd')?.value||'',internConvertTime:document.getElementById('internConvertDate')?.value||'',internConvertCond:getRadio('internConvert'),signatureImage:signFileBase64});
+  const params=new URLSearchParams({action:'submitReport',studentId:sid,studentName:sname,dept:document.getElementById('f-dept').value,grade:document.getElementById('f-grade').value,semester:document.getElementById('f-semester')?.value||'',phone:document.getElementById('f-phone').value,email:document.getElementById('f-email').value,gradYear:document.getElementById('f-grad-year')?.value||'',gradMonth:document.getElementById('f-grad-month')?.value||'',ratingMajor:getRadio('r-major'),ratingSkill:getRadio('r-skill'),ratingCareer:getRadio('r-career'),majorUnderstanding:document.getElementById('major-understanding').value,practicalSkill:document.getElementById('practical-skill').value,careerAwareness:document.getElementById('career-awareness').value,futureStudy:document.getElementById('future-study').value,futureCareer:document.getElementById('future-career').value,courseActivities:collectCourseData(),extraActivities:collectExtraData(),internActivities:collectInternData(),internTypes:_rptInternTypes(),employmentStatus:getRadio('employmentStatus'),employmentStatusOther:document.getElementById('employmentStatusOther')?.value||'',empCompany:document.getElementById('empCompany')?.value||'',empDept:document.getElementById('empDept')?.value||'',empType:getRadio('empType'),empTypeOther:document.getElementById('empTypeOther')?.value||'',empStartDate:document.getElementById('empStartDate')?.value||'',internPeriodStart:document.getElementById('internStart')?.value||'',internPeriodEnd:document.getElementById('internEnd')?.value||'',internConvertTime:document.getElementById('internConvertDate')?.value||'',internConvertCond:getRadio('internConvert'),signatureImage:signFileBase64});
   showResult('success','제출 중...');
   fetch(SCRIPT_URL_HUB,{method:'POST',body:params}).then(r=>r.json()).then(result=>{
     if(result.status==='ok'){showResult('success','✅ 결과보고서가 제출되었습니다! ('+sname+')');}
-    else showResult('error','제출 실패: '+JSON.stringify(result));
+    else showResult('error','제출 실패 — '+String(result.message||'알 수 없는 오류').replace(/^Error:\s*/,'')+' (작성한 내용은 화면에 그대로 있습니다)');
   }).catch(()=>showResult('error','네트워크 오류. 다시 시도해주세요.'));
 }
 function showResult(type,msg){
@@ -930,7 +1022,7 @@ function showResult(type,msg){
   if(type==='success'&&msg.includes('제출되었습니다')){
     try{
       const auth=JSON.parse(localStorage.getItem('kistar_auth_url2')||'{}');const now=new Date();const ts=now.getFullYear()+'.'+String(now.getMonth()+1).padStart(2,'0')+'.'+String(now.getDate()).padStart(2,'0')+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-      localStorage.setItem('kistar_report_'+(auth.studentId||'')+'_2026-2_submitted',JSON.stringify({submittedAt:now.toISOString(),name:auth.name}));
+      localStorage.setItem('kistar_report_'+(auth.studentId||'')+'_'+_rptSem()+'_submitted',JSON.stringify({submittedAt:now.toISOString(),name:auth.name}));
       el.innerHTML='✅ 결과보고서가 제출되었습니다!<br><span style="font-size:11px;opacity:.75">'+(auth.name||'')+' · '+(auth.studentId||'')+' · '+ts+'</span><br><a href="portal_survey.html" style="display:inline-flex;align-items:center;gap:5px;margin-top:10px;padding:7px 16px;background:var(--navy);color:#fff;border-radius:7px;text-decoration:none;font-size:12px;font-weight:600">← 홈으로 돌아가기</a>';
     }catch(e){el.textContent=msg;}
   }else el.textContent=msg;
@@ -1190,7 +1282,7 @@ function fillReportFormWithData(data){
     const knownTypes=['기업 인턴십(국내)','기업 인턴십(해외)','대학 연구실 인턴','산학협력 프로젝트','기업 견학','해당 없음','기타'];
     const otherVal=internTypes.split(', ').find(v=>!knownTypes.includes(v.trim()))||'';
     const otherInput=document.getElementById('internOtherText');
-    if(otherInput&&otherVal)otherInput.value=otherVal;
+    if(otherInput&&otherVal){otherInput.value=otherVal;const ob=document.querySelector('input[name="internDone"][value="기타"]');if(ob)ob.checked=true;}
   }
   // 인턴 상세 복원
   if(data['인턴활동']){try{
@@ -1221,6 +1313,7 @@ function fillReportFormWithData(data){
     const empValNorm=empVal.replace(/\s/g,'');
     let empR=document.querySelector('input[name="employmentStatus"][value="'+CSS.escape(String(empVal))+'"]');
     if(!empR){document.querySelectorAll('input[name="employmentStatus"]').forEach(r=>{if(r.value.replace(/\s/g,'')===empValNorm)empR=r;});}
+    if(!empR&&/^기타\s*:/.test(empVal)){empR=document.querySelector('input[name="employmentStatus"][value="기타"]');const eo=document.getElementById('employmentStatusOther');if(eo)eo.value=empVal.replace(/^기타\s*:\s*/,'');}   // ★ 2026-12-01
     if(empR){empR.checked=true;empR.dispatchEvent(new Event('change'));}
     // 채용 상세 복원
     setTimeout(()=>{
@@ -1232,6 +1325,7 @@ function fillReportFormWithData(data){
       if(empTypeVal){
         let tr=document.querySelector('input[name="empType"][value="'+CSS.escape(String(empTypeVal))+'"]');
         if(!tr)document.querySelectorAll('input[name="empType"]').forEach(r=>{if(r.value.replace(/\s/g,'')===empTypeVal.replace(/\s/g,''))tr=r;});
+        if(!tr&&/^기타\s*:/.test(empTypeVal)){tr=document.querySelector('input[name="empType"][value="기타"]');const to=document.getElementById('empTypeOther');if(to)to.value=empTypeVal.replace(/^기타\s*:\s*/,'');}   // ★ 2026-12-01
         if(tr){tr.checked=true;tr.dispatchEvent(new Event('change'));}
       }
       setVal('internStart',data['인턴기간시작']||data['internPeriodStart']||'');
