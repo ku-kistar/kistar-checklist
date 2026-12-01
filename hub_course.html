@@ -684,7 +684,7 @@ function deepLink(){
 }
 
 function selectCourse(c, initKind){
-  if (Object.keys(memoPending).length) flushMemo();     // ★ 2026-12-01 — 저장은 과목 코드를 따로 들고 간다
+  if (pendingAny()) flushMemo();     // ★ 2026-12-01 — 저장은 과목 코드를 따로 들고 간다
   if (!c){ $('view').innerHTML = '<div class="empty">담당 과목이 없습니다.</div>'; return Promise.resolve(); }
   if (!cur || cur.code !== c.code) keepOpen = {};   // 과목마다 행 번호가 다르다
   cur = c;
@@ -972,7 +972,7 @@ document.addEventListener('visibilitychange', function(){
 
 /* ── 탭 ── */
 function openKind(kind, flushed){
-  if (!flushed && Object.keys(memoPending).length){      // ★ 2026-12-01 — 남은 메모 저장을 먼저
+  if (!flushed && pendingAny()){      // ★ 2026-12-01 — 남은 메모 저장을 먼저
     return flushMemo().then(function(ok){ if (ok) return openKind(kind, true); });   // 실패하면 탭을 옮기지 않는다
   }
   curKind = kind;
@@ -1294,14 +1294,18 @@ function renderGrid(d){
     var t = e.target;
     if (t.type !== 'checkbox') return;
     t.closest('label').classList.toggle('dim', !t.checked);
-    saveCell(t.dataset.row, t.dataset.col, t.checked ? 'O' : '', t);
+    saveCell(t.dataset.row, t.dataset.col, t.checked ? 'O' : '', t).catch(function(){});
   };
   view.oninput = function(e){
     var t = e.target;
     if (t.type !== 'text') return;
-    var key = t.dataset.row + '_' + t.dataset.col;
-    clearTimeout(timers[key]);
-    timers[key] = setTimeout(function(){ saveCell(t.dataset.row, t.dataset.col, t.value, t); }, 2000);
+    // ★ 2026-12-01 — 과목·탭·인증을 입력한 그 순간 것으로 묶어 둔다.
+    //   (예전엔 2초 뒤 저장할 때의 탭으로 보내서, 그 사이 탭을 바꾸면 엉뚱한 탭 같은 칸에 적혔다)
+    var key = cur.code + '|' + curKind + '|' + t.dataset.row + '_' + t.dataset.col;
+    cellPending[key] = { p: withAuth({ action:'saveTaCell', code:cur.code, kind:curKind,
+                                       row:t.dataset.row, col:t.dataset.col, value:t.value }), el: t };
+    clearTimeout(timers['cell' + key]);
+    timers['cell' + key] = setTimeout(function(){ flushCells(); }, 2000);
   };
 }
 
@@ -1490,18 +1494,19 @@ function guideBlock(ro, left){
     + '</div>';
 }
 
-function saveCell(row, col, value, el){
-  return call(withAuth({ action:'saveTaCell', code:cur.code, kind:curKind,
-                         row:row, col:col, value:value }))
+function saveCell(row, col, value, el, pre){
+  var p = pre || withAuth({ action:'saveTaCell', code:cur.code, kind:curKind,
+                            row:row, col:col, value:value });
+  return call(p)
     .then(function(d){
       if (!d || !d.ok) throw new Error((d && d.error) || '저장하지 못했습니다.');
       showErr('');
-      var g = cache[cur.code + '|' + curKind];
-      if (g && g.rows) g.rows.forEach(function(r){ if (+r.row === +row) r.v[col] = d.value; });
-      if (d.synced) delete cache[cur.code + '|week'];
+      var g = cache[p.code + '|' + p.kind];
+      if (g && g.rows) g.rows.forEach(function(r){ if (+r.row === +p.row) r.v[p.col] = d.value; });
+      if (d.synced) delete cache[p.code + '|week'];
       flagSaved(d.at + (d.synced ? ' · ' + d.synced : ''));
-      refreshCount();
-      loadNow();
+      if (cur && cur.code === p.code && curKind === p.kind){ refreshCount(); loadNow(); }
+      return true;
     })
     .catch(function(e){
       showErr(e.message + ' 화면을 새로 고친 뒤 다시 시도하세요.');
@@ -1509,7 +1514,21 @@ function saveCell(row, col, value, el){
         el.checked = !el.checked;
         el.closest('label').classList.toggle('dim', !el.checked);
       }
+      throw e;
     });
+}
+/* ★ 2026-12-01 입력칸 저장 대기분 — 탭·과목을 바꾸거나 화면을 떠나기 전에 먼저 보낸다. 실패하면 남겨 둔다 */
+var cellPending = {};
+function pendingAny(){ return Object.keys(memoPending).length > 0 || Object.keys(cellPending).length > 0; }
+function flushCells(){
+  var keys = Object.keys(cellPending);
+  if (!keys.length) return Promise.resolve(true);
+  keys.forEach(function(k){ clearTimeout(timers['cell' + k]); });
+  return Promise.all(keys.map(function(k){
+    var x = cellPending[k]; delete cellPending[k];
+    return saveCell(x.p.row, x.p.col, x.p.value, x.el, x.p)
+      .catch(function(e){ if (!cellPending[k]) cellPending[k] = x; throw e; });
+  })).then(function(){ return true; }, function(){ return false; });
 }
 
 function refreshCount(){
@@ -1601,6 +1620,9 @@ function memoState(s, at){
   flagSaved(at);
 }
 function flushMemo(){
+  return Promise.all([flushCells(), _flushMemoOnly()]).then(function(r){ return r[0] && r[1]; });
+}
+function _flushMemoOnly(){
   var keys = Object.keys(memoPending);
   if (!keys.length) return Promise.resolve(true);
   Object.keys(timers).forEach(function(k){ if (k.indexOf('memo') === 0) clearTimeout(timers[k]); });
@@ -1642,7 +1664,7 @@ function saveMemoReq(p){
     .then(function(d){ memoFlying--; return d; }, function(e){ memoFlying--; throw e; });
 }
 window.addEventListener('beforeunload', function(e){
-  if (Object.keys(memoPending).length || memoFlying){
+  if (pendingAny() || memoFlying){
     flushMemo();
     e.preventDefault(); e.returnValue = '';
   }
