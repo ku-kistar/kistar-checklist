@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <script src="admin_guard.js"></script><!-- ★ 2026-10-20 직원은 권한 있는 화면·링크만 (T94) -->
 <script src="pg_rules.js?v=1125"></script><!-- ★ 2026-10-28 T130 과정별 충족 판정 공용 -->
+<script src="course_map.js"></script><!-- ★ 2026-12-02 T208 학수번호 연결표·판정 (학생 계획 예상) -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>이수 현황 관리 — 차세대반도체 융합전공</title>
 <style>
@@ -508,7 +509,45 @@ async function boot(){
     DATA.forEach(d => d.dg = diag(d));
     loading.style.display='none'; wrap.style.display='block';
     init();
+    loadPlans_();
   }catch(e){ gate('불러오지 못했습니다 — ' + e.message); }
+}
+// ★ 2026-12-02 T208 — 학생이 체크리스트에서 낸 「이수 계획」(데이터허브 「이수계획」 탭 · 학생별 마지막 제출)
+//   계획대로 이수해도 36학점·요건을 못 채우는 학생만 「조치 필요」에 더한다. 계획을 안 낸 학생은 그대로.
+//   예상 = 사업단 확인 과목(V) + 이번 학기 수강 중(X) + 계획 과목 → 성적 입력과 같은 판정(course_map.js judge)
+let PLANS={};
+async function loadPlans_(){
+  if(!window.KISTAR_COURSE) return;
+  try{
+    const r=await jsonp({action:'getStudyPlans', reqId:AUTH.studentId, reqBirth:(AUTH.birth||AUTH.birthDate||'')});
+    if(!r||r.status!=='ok') return;
+    PLANS=r.plans||{};
+  }catch(e){ return; }
+  DATA.forEach(d=>{
+    const p=PLANS[d.sid]; d.plan=p||null; d.pj=null;
+    if(p){ try{ d.pj=KISTAR_COURSE.judge(d.dk, d.tk.concat(d.wish||[], p.codes||[])); }catch(e){ d.pj=null; } }
+    d.dg=diag(d);
+  });
+  c0.textContent=actList().length; drawBoard(); render();
+  if(sel && dw.classList.contains('on')) open_(sel);
+}
+function planHtml(d){
+  const K=window.KISTAR_COURSE; if(!K) return '';
+  const pv=`<button class="memo-btn" style="margin-left:auto" onclick="kvPreview_(${jsA(d.sid)},${jsA(d.dk)})">학생 화면 미리보기</button>`;
+  if(!d.plan) return `<div class="sec" style="display:flex;align-items:center">학생 이수 계획${pv}</div><div class="memo-none">제출한 이수 계획이 없습니다.</div>`;
+  const cellName=c=>{ const ids=K.cellsOfCode(d.dk,c); const x=K.cells(d.dk).find(y=>y.id===ids[0]); return x?x.name:c; };
+  const names=[...new Set((d.plan.codes||[]).map(cellName))];
+  const nd=d.pj?K.needs(d.pj):[];
+  return `<div class="sec" style="display:flex;align-items:center">학생 이수 계획 <span style="font-weight:400;color:var(--text3);margin-left:6px">(제출 ${esc(d.plan.date)})</span>${pv}</div>
+  <div class="memo-log">${names.length?names.map(esc).join(' · '):'(계획 과목 없음)'}<br>
+  <b>계획대로 이수하면 ${d.pj?d.pj.total:'?'} / 36학점</b>${d.pj&&d.pj.total>=36?' — 요건 충족 예상':''}
+  ${nd.length?'<br><span style="color:var(--dang)">더 필요한 것 — '+nd.map(esc).join(' · ')+'</span>':''}
+  <br><span style="color:var(--text3);font-size:11px">예상 = 사업단 확인 과목 + 이번 학기 수강 중 + 계획 과목 (성적 입력과 같은 판정)</span></div>`;
+}
+const KV_FILE={mseng:'checklist_mseng_simple.html',ee:'checklist_ee_new.html',cbe:'checklist_cbe_new.html',me:'checklist_me_new.html',phys:'checklist_phys_new.html'};
+function kvPreview_(sid,dk){
+  try{ sessionStorage.setItem('kistar_pass','true'); }catch(e){}
+  window.open(KV_FILE[dk]+'?kvpreview='+encodeURIComponent(sid),'_blank');
 }
 const OPEN=[['KISE302','AI반도체개론'],['KISE404','고급AI반도체소자'],['KISE402','고급AI반도체공정및응용'],
             ['KISE304','AI반도체신소재개론'],['KISE306','반도체패키징Ⅰ'],['KISE408','PBL산학프로젝트Ⅱ'],
@@ -524,7 +563,18 @@ const jsA=v=>esc(JSON.stringify(String(v??'')));
 const csvSafe=v=>{const s=String(v??'');return /^[=+\-@\t\r]/.test(s)?"'"+s:s;};
 
 // ── 학생별 조치 사유 산출 ──
+// ★ 2026-12-02 T208 — 학생 이수 계획이 요건 미달 예상이면 조치 필요에 더한다 (계획이 없으면 예전 판단 그대로)
 function diag(d){
+  const r=diag0_(d);
+  if(d.pj && r.active && d.tot<36 && d.pj.total<36){
+    const t=`제출한 이수 계획대로 해도 <b>요건 미달 예상</b> (${d.pj.total}/36)`;
+    if(r.sev===0){ r.sev=2; r.rsn=t; r.hint=KISTAR_COURSE.needs(d.pj).join(' · '); }
+    else r.hint=(r.hint?r.hint+' · ':'')+`학생 계획 ${d.pj.total}/36 — 미달 예상`;
+    r.plan=1;
+  }
+  return r;
+}
+function diag0_(d){
   const need=OPEN.filter(([c])=>d.w26[c].startsWith('❗')).map(([,n])=>n);
   const wish=OPEN.filter(([c])=>d.w26[c].startsWith('📝')).length;
   const r={need,wish,active:!INACT.includes(d.st),sev:0,rsn:'',hint:''};
@@ -991,6 +1041,7 @@ function open_(sid){
   ${d.chg.length?`<div class="chg-box"><b>↔ 소속변경</b> · ${d.chg.map(esc).join('<br>')}<br>
     <span style="color:#8a6a20">이수 판정은 <b>변경 후 학과(${esc(d.dept)}) 기준</b>입니다. 변경 전 학과 과목은 학부인정에 들어가지 않습니다.</span></div>`:''}
   ${memoHtml(d)}
+  ${planHtml(d)}
   ${enrollHtml(d)}
   ${pgDetailHtml(d)}
   <div class="sec">이수 요약</div>
