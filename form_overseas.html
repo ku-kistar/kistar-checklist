@@ -510,14 +510,10 @@ async function submitForm() {
   };
 
   try {
-    const formData = new FormData();
-    Object.entries(data).forEach(([k, v]) => formData.append(k, v));
-
-    await fetch(SCRIPT_URL, {
-      method: 'POST',
-      mode: 'no-cors',
-      body: formData,
-    });
+    // ★ 2026-12-01 응답을 읽는다 — 예전엔 no-cors 라 서버가 실패해도 「제출 완료」가 떴다
+    const res = await fetch(SCRIPT_URL, { method: 'POST', body: new URLSearchParams(data) });
+    const out = await res.json();
+    if (!out || out.status !== 'ok') throw new Error((out && out.message) || '저장하지 못했습니다.');
     showSuccess(data);
   } catch(e) {
     btn.classList.remove('loading');
