@@ -521,6 +521,7 @@ function login(id, pw, silent){
    서버에서 관리자 인증을 다시 확인하므로 화면만 바꿔치기할 수 없다. */
 
 function setViewAs(id){
+  flushMemo();                                   // ★ 2026-12-01 — 남은 메모부터 (값은 입력 때 인증으로 묶여 있다)
   viewAs = id || '';
   cache = {}; keepOpen = {}; cur = null; editMode = false;
   $('pick').hidden = true; $('pick').innerHTML = '';
@@ -550,6 +551,7 @@ function askViewAs(){
 }
 
 $('btnOut').addEventListener('click', function(){
+  flushMemo();                                   // ★ 2026-12-01
   try{ localStorage.removeItem(AUTH_KEY); }catch(e){}
   auth = null; courses = []; cur = null; editMode = false;
   viewAs = ''; tas = []; isAdmin = false;
@@ -634,6 +636,7 @@ function start(d){
   if (role === 'admin' && !viewAs){
     $('btnEdit').hidden = false;
     $('btnEdit').onclick = function(){
+      flushMemo();                               // ★ 2026-12-01
       editMode = !editMode;
       this.classList.toggle('on', editMode);
       this.textContent = editMode ? '편집 중' : '편집 모드';
@@ -681,6 +684,7 @@ function deepLink(){
 }
 
 function selectCourse(c, initKind){
+  if (Object.keys(memoPending).length) flushMemo();     // ★ 2026-12-01 — 저장은 과목 코드를 따로 들고 간다
   if (!c){ $('view').innerHTML = '<div class="empty">담당 과목이 없습니다.</div>'; return Promise.resolve(); }
   if (!cur || cur.code !== c.code) keepOpen = {};   // 과목마다 행 번호가 다르다
   cur = c;
@@ -967,7 +971,10 @@ document.addEventListener('visibilitychange', function(){
 });
 
 /* ── 탭 ── */
-function openKind(kind){
+function openKind(kind, flushed){
+  if (!flushed && Object.keys(memoPending).length){      // ★ 2026-12-01 — 남은 메모 저장을 먼저
+    return flushMemo().then(function(ok){ if (ok) return openKind(kind, true); });   // 실패하면 탭을 옮기지 않는다
+  }
   curKind = kind;
   Array.prototype.forEach.call($('tabs').children, function(b){
     b.setAttribute('aria-selected', String(b.dataset.k === kind));
@@ -1545,7 +1552,7 @@ function paintMemo(d){
       return '<section class="memo"><h3>' + esc(s.title) + '</h3>'
         + (s.hint ? '<p class="hint">' + esc(s.hint) + '</p>' : '')
         + '<textarea data-row="' + s.row + '"' + (ro ? ' disabled' : '')
-        + ' placeholder="여기에 적으세요">' + esc(s.body) + '</textarea>'
+        + ' placeholder="여기에 적으세요">' + esc(memoPending[cur.code + '|' + s.row] ? memoPending[cur.code + '|' + s.row].value : s.body) + '</textarea>'   // ★ 저장 못 한 글은 그대로
         + (s.by ? '<p class="by">마지막 수정 · ' + esc(s.by) + '</p>' : '')
         + '</section>';
     }).join('')
@@ -1570,20 +1577,79 @@ function paintMemo(d){
       var t = e.target;
       if (t.tagName !== 'TEXTAREA') return;
       var key = 'memo' + t.dataset.row;
+      // 인증·시점 값은 입력한 그 순간 것으로 묶어 둔다 (로그아웃·시점 전환 뒤에 보내져도 안전)
+      memoPending[cur.code + '|' + t.dataset.row] =
+        withAuth({ action:'saveTaMemo', code:cur.code, row:t.dataset.row, value:t.value });
+      memoState('wait');
       clearTimeout(timers[key]);
-      timers[key] = setTimeout(function(){ saveMemo(t.dataset.row, t.value); }, 2000);
+      timers[key] = setTimeout(function(){ flushMemo(); }, 1500);
     };
 }
 
-function saveMemo(row, value){
-  return call(withAuth({ action:'saveTaMemo', code:cur.code, row:row, value:value }))
-    .then(function(d){
-      if (!d || !d.ok) throw new Error((d && d.error) || '저장하지 못했습니다.');
-      delete cache[cur.code + '|memo'];
-      showErr(''); flagSaved(d.at);
-    })
-    .catch(function(e){ showErr(e.message); });
+/* ★ 2026-12-01 — 메모 저장 보강
+ *   ① POST 로 보낸다 — 긴 글이 주소 길이 제한에 걸리지 않게 (JSONP 는 글이 주소에 실린다)
+ *   ② 같은 칸은 앞 저장이 끝난 뒤에 다음 저장을 보낸다 (옛 글이 나중에 기록되지 않게)
+ *   ③ 탭·과목·시점을 바꾸거나 화면을 떠나기 전에 남은 저장을 먼저 보낸다.
+ *      저장에 실패하면 탭을 옮기지 않고, 다시 그려도 쓰던 글을 입력칸에 그대로 둔다
+ *   ④ 서버도 저장 후 다시 읽어 확인하고, 다르면 실패로 돌려준다 (TaDocs.gs) */
+var memoPending = {}, memoFlying = 0, memoChain = {};
+function memoState(s, at){
+  var el = $('saved'); if (!el) return;
+  clearTimeout(savedT);
+  if (s === 'wait'){ el.textContent = '저장 대기…'; el.classList.add('on'); return; }
+  if (s === 'busy'){ el.textContent = '저장 중…';   el.classList.add('on'); return; }
+  flagSaved(at);
 }
+function flushMemo(){
+  var keys = Object.keys(memoPending);
+  if (!keys.length) return Promise.resolve(true);
+  Object.keys(timers).forEach(function(k){ if (k.indexOf('memo') === 0) clearTimeout(timers[k]); });
+  return Promise.all(keys.map(function(k){
+    var p = memoPending[k];
+    delete memoPending[k];
+    var prev = memoChain[k] || Promise.resolve();
+    var job = prev.then(function(){ return saveMemoReq(p); })
+      .catch(function(e){
+        if (!memoPending[k]) memoPending[k] = p;       // 실패한 글은 남겨 두고 다음에 다시 보낸다
+        throw e;
+      });
+    memoChain[k] = job.catch(function(){});
+    return job;
+  })).then(function(){
+    if (!Object.keys(memoPending).length) showErr('');
+    return true;
+  }, function(e){
+    showErr('메모를 저장하지 못했습니다 — ' + e.message
+      + ' (쓰신 내용은 입력칸에 남아 있습니다. 혹시 모르니 복사해 두시고 잠시 뒤 다시 입력해 보세요)');
+    return false;
+  });
+}
+function saveMemoReq(p){
+  memoFlying++; memoState('busy');
+  return Promise.resolve().then(function(){ return post(p); })
+    .catch(function(){
+      // POST 가 연결 단계에서 막히면 짧은 글만 예전 방식(JSONP)으로 한 번 더
+      if (String(p.value).length > 1500) throw new Error('연결에 실패했습니다.');
+      var q = {}; for (var k in p) if (p.hasOwnProperty(k)) q[k] = p[k];
+      return call(q);
+    })
+    .then(function(d){
+      if (!d || !d.ok) throw new Error((d && (d.error || d.message)) || '저장하지 못했습니다.');
+      delete cache[p.code + '|memo'];
+      if (!Object.keys(memoPending).length) memoState('done', d.at);
+      return d;
+    })
+    .then(function(d){ memoFlying--; return d; }, function(e){ memoFlying--; throw e; });
+}
+window.addEventListener('beforeunload', function(e){
+  if (Object.keys(memoPending).length || memoFlying){
+    flushMemo();
+    e.preventDefault(); e.returnValue = '';
+  }
+});
+document.addEventListener('visibilitychange', function(){
+  if (document.visibilityState === 'hidden') flushMemo();   // 모바일은 창을 닫을 때 확인창이 안 뜬다
+});
 
 /* ── 진입 ── */
 (function init(){
