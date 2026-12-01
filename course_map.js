@@ -505,6 +505,7 @@ var TRACK_ROWS = {
   sojai:     ['AI반도체신소재개론','반도체재료','나노전자공학'],
 };
 var TRACK_NAME = {socha:'소자',gongjeong:'공정',sojai:'소재',packaging:'패키징'};
+var FILE = {mseng:'checklist_mseng_simple.html',ee:'checklist_ee_new.html',cbe:'checklist_cbe_new.html',me:'checklist_me_new.html',phys:'checklist_phys_new.html'};
 
 function cells(dept) {
   var out = [];
@@ -589,6 +590,7 @@ function judge(dept, codeList) {
   var st = {};                      // 칸 → 'checked' | 'auto-free' | 'taken'
   var dim = {};                     // 학부인정 흐림 (admin updateRecogDim)
   var how = {};                     // 칸 → 사유 ('트랙 충족분 초과' 등)
+  var gdFree = {};                  // 공동운영 6학점 뒤 자유이수로 넘어간 실습 (admin 은 row-gdX-free 「자유이수 반영됨」 행으로 보인다)
   var C = cells(dept), recogCells = C.filter(function (c) { return c.area === 'recog'; });
   var credit = {}; C.forEach(function (c) { credit[c.id] = c.credit; });
   var isOn = function (id) { return st[id] === 'checked' || st[id] === 'auto-free'; };
@@ -633,7 +635,7 @@ function judge(dept, codeList) {
           if (isFull) markTaken(info.key, isExtra ? '자유이수 6학점 상한 초과' : '공동운영 6학점 상한 초과');
           else {
             gdChecked[info.key] = true; st[info.key] = 'checked';
-            if (isExtra) raw[5] += 3; else raw[2] += 3;
+            if (isExtra) { raw[5] += 3; gdFree[info.key] = 1; } else raw[2] += 3;
           }
         }
         break;
@@ -701,7 +703,7 @@ function judge(dept, codeList) {
   var tracks = {}; ['socha','gongjeong','sojai','packaging'].forEach(function (t) { tracks[t] = trackCounts[t] >= 1; });
   var gdMain = Object.keys(gdChecked).some(function (k) { return gdChecked[k] === true; });
   return {
-    dept: dept, state: st, why: how, raw: raw, trackCounts: trackCounts,
+    dept: dept, state: st, why: how, gdFree: gdFree, raw: raw, trackCounts: trackCounts,
     area: { track: c1, joint: c2, industry: c4, free: c5, recog: c3 },
     total: c1 + c2 + c3 + c4 + c5,
     tracks: tracks, ai: aiChecked, gd: gdMain,
@@ -856,7 +858,8 @@ var CSS = [
   '#kv-bar{position:fixed;left:0;right:0;bottom:0;z-index:900;background:#fff;border-top:1px solid #c9d9ec;box-shadow:0 -4px 16px rgba(0,0,0,.06);display:flex;align-items:center;justify-content:center;gap:12px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));font-family:"Noto Sans KR",sans-serif}',
   '#kv-bar .kv-bar-t{font-size:13px;color:#1f3a5f;font-weight:700}',
   'body.kv-on{padding-bottom:72px}',
-  '@media (max-width:600px){#kv-panel .kv-cards{grid-template-columns:1fr}#kv-panel .kv-num{font-size:22px}#kv-panel{padding:0 10px}body.kv-on .kv-sec{font-size:10.5px;padding:2px 7px}#kv-bar .kv-bar-t{font-size:12px}}',
+  'body.kv-on .kv-sec .kv-s{display:none}',
+  '@media (max-width:600px){#kv-panel .kv-cards{grid-template-columns:1fr}#kv-panel .kv-num{font-size:22px}#kv-panel{padding:0 10px}body.kv-on .kv-sec{font-size:10.5px;padding:2px 7px}body.kv-on .kv-sec .kv-l{display:none}body.kv-on .kv-sec .kv-s{display:inline}#kv-bar .kv-bar-t{font-size:12px}}',
   '@media print{#kv-bar,#kv-panel .kv-btns{display:none!important}}'
 ].join('\n');
 
@@ -876,12 +879,14 @@ function myView(dept) {
     var sid = isPreview ? pv : (auth && auth.studentId ? String(auth.studentId) : '');
     if (!sid || (auth && (auth.isStaff || auth.isAdmin) && !isPreview)) return;           // 직원·관리자 일반 보기 — 손대지 않음
     if (!isPreview && !KV.OPEN && KV.TESTERS.indexOf(sid) < 0) return;                    // 공개 전
-    if (!isPreview && auth && auth.dept && DEPT_KEY[auth.dept] && DEPT_KEY[auth.dept] !== dept) return;   // 남의 학과 화면
+    // 남의 학과 화면 — 소속변경 학생은 시트 학과가 이 화면일 수 있어 불러는 보되, 아니면 조용히 아무것도 안 그린다
+    var otherDept = !isPreview && !!(auth && auth.dept && DEPT_KEY[auth.dept] && DEPT_KEY[auth.dept] !== dept);
     var birth = '';
     if (!isPreview) {
       birth = String((auth && (auth.birth || auth.birthDate)) || '').replace(/[^0-9]/g, '');
       if (birth.length !== 8 && a2 && String(a2.studentId) === sid) birth = String(a2.birth || '').replace(/[^0-9]/g, '');
       if (birth.length !== 8) {
+        if (otherDept) return;
         var n = el('div', 'kv-note', '');
         n.appendChild(document.createTextNode('사업단이 성적으로 확인한 이수 내역을 보려면 '));
         var b = el('b', '', '학번·생년월일로 다시 로그인'); n.appendChild(b);
@@ -893,14 +898,30 @@ function myView(dept) {
       ? { action: 'getStudyViewAdmin', studentId: sid, reqId: a2.studentId, reqBirth: tok }
       : { action: 'getMyCourses', studentId: sid, birthDate: birth };
     var box = _panel(dept);
-    var wait = el('div', 'kv-note', '사업단 확인 이수 내역을 불러오는 중…'); box.appendChild(wait);
+    var wait = el('div', 'kv-note', '사업단 확인 이수 내역을 불러오는 중… (잠시 후 과목을 눌러 주세요)'); box.appendChild(wait);
+    if (otherDept) { box.style.display = 'none'; }
+    // 불러오는 동안 과목 클릭을 막는다 — 덧입히기 전에 누른 직접 체크가 저장됐다가 화면에서 사라져 보이는 것 방지 (점검팀 ③)
+    var loading = true;
+    var blocker = function (ev) {
+      if (!loading) return;
+      var row = ev.target && ev.target.closest && ev.target.closest('.course-row');
+      if (!row) return;
+      ev.stopPropagation(); ev.preventDefault();
+    };
+    document.addEventListener('click', blocker, true);
+    var release = function () { loading = false; document.removeEventListener('click', blocker, true); };
     _jsonp(params, 25000).then(function (r) {
       box.removeChild(wait);
-      if (!r || r.status !== 'ok') { box.appendChild(el('div', 'kv-note kv-warn', (r && r.message) || '이수 내역을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.')); return; }
+      if (!r || r.status !== 'ok') { release(); if (!otherDept) box.appendChild(el('div', 'kv-note kv-warn', (r && r.message) || '이수 내역을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.')); return; }
       // 직접 체크 복원(restoreState · 0.1초)이 끝난 뒤 덧입힌다
-      setTimeout(function () { _render(dept, r, { preview: isPreview, sid: sid, birth: birth }); }, 400);
+      setTimeout(function () {
+        try { _render(dept, r, { preview: isPreview, sid: sid, birth: birth, otherDept: otherDept }); }
+        finally { release(); }
+      }, 400);
     }).catch(function () {
+      release();
       box.removeChild(wait);
+      if (otherDept) return;
       box.appendChild(el('div', 'kv-note kv-warn', '이수 내역을 불러오지 못했습니다 (인터넷 연결 확인 후 새로고침). 아래는 직접 체크 화면입니다.'));
     });
   };
@@ -926,12 +947,20 @@ function _render(dept, r, ctx) {
   if (ctx.preview) { head.className = 'kv-note kv-warn'; head.textContent = '관리자 미리보기 — ' + (r.name || '') + ' (' + r.sid + ') 학생이 보는 화면입니다. 계획 제출은 막혀 있습니다.'; box.appendChild(head); }
   if (r.test) box.appendChild(el('div', 'kv-note kv-warn', '테스트 계정 — 실제 학생 1명의 과목 구성을 빌려 보여 줍니다 (이름·학번 없음).'));
 
+  var recKey = rec && rec.dept ? DEPT_KEY[rec.dept] : '';
+  if (ctx.otherDept) {                       // 로그인 학과가 다른 화면 — 시트 학과가 바로 이 화면일 때만 그린다
+    if (!rec || !rec.confirmed || recKey !== dept) { box.parentNode && box.parentNode.removeChild(box); return; }
+    box.style.display = '';
+  }
   if (!rec || !rec.confirmed) {
     box.appendChild(el('div', 'kv-note', '아직 사업단 확인 전입니다 — 성적이 반영되면 여기에 「사업단 확인」 과목이 표시됩니다. 지금은 아래에서 직접 체크해 보세요.'));
     return;
   }
-  if (rec.dept && DEPT_KEY[rec.dept] && DEPT_KEY[rec.dept] !== dept) {
-    box.appendChild(el('div', 'kv-note kv-warn', '사업단 확인 내역은 ' + rec.dept + ' 기준입니다 — ' + rec.dept + ' 체크리스트에서 확인해 주세요.'));
+  if (recKey && recKey !== dept) {           // 소속변경 — 사업단은 바뀐 학과 기준으로 판정한다
+    var mv0 = el('div', 'kv-note kv-warn', '사업단 확인 내역은 ' + rec.dept + ' 기준입니다 (소속변경). ');
+    var lk = el('a', '', rec.dept + ' 체크리스트에서 보기 →'); lk.href = FILE[recKey] + (ctx.preview ? '?kvpreview=' + encodeURIComponent(r.sid) : '');
+    lk.style.fontWeight = '700'; mv0.appendChild(lk);
+    box.appendChild(mv0);
     return;
   }
   var rm = _rowMap(dept, document);
@@ -1007,26 +1036,46 @@ function _render(dept, r, ctx) {
     var pro = judge(dept, proCodes);
     Object.keys(map).forEach(function (id) {
       var row = map[id];
-      row.classList.remove('kv-ok', 'kv-now', 'kv-over', 'kv-plan');
+      row.classList.remove('kv-ok', 'kv-now', 'kv-over', 'kv-plan'); row.removeAttribute('data-kv-area');
       row.querySelectorAll('.kv-tag').forEach(function (e) { e.remove(); });
       var nm = row.querySelector('.course-name');
       var tagOf = function (cls, t) { var s = el('span', 'kv-tag ' + cls, t); nm.appendChild(s); };
       var o = okCell[id];
       if (o === 'checked' || o === 'auto-free') {
-        row.classList.add('kv-ok'); tagOf('ok', o === 'auto-free' ? '사업단 확인 · 자유이수 반영' : '사업단 확인'); tagOf('lock', '🔒');
+        var toFree = (o === 'auto-free' || conf.gdFree[id]);
+        row.classList.add('kv-ok'); row.setAttribute('data-kv-area', toFree ? 'free' : '');
+        tagOf('ok', toFree ? '사업단 확인 · 자유이수 반영' : '사업단 확인'); tagOf('lock', '🔒');
       } else if (o === 'taken') {
         row.classList.add('kv-over'); tagOf('over', '이수 · 학점 미반영 (' + (conf.why[id] || '상한 초과') + ')');
+        // 계획을 더하면 반영될 수 있는 경우 (예: AI반도체개론을 계획하면 넘친 공동운영 실습이 자유이수로 반영) — 점검팀 ③
+        if (pro.state[id] === 'checked' || pro.state[id] === 'auto-free')
+          tagOf('plan', (pro.gdFree[id] || pro.state[id] === 'auto-free') ? '계획대로면 자유이수로 반영' : '계획대로면 학점 반영');
       } else if (nowCell[id]) {
         row.classList.add('kv-now');
-        tagOf('now', '수강 중' + (pro.state[id] === 'auto-free' ? ' · 자유이수로 반영 예정' : (pro.state[id] === 'taken' ? ' · 학점 미반영 예정' : '')));
+        tagOf('now', '수강 중' + ((pro.state[id] === 'auto-free' || pro.gdFree[id]) ? ' · 자유이수로 반영 예정' : (pro.state[id] === 'taken' ? ' · 학점 미반영 예정' : '')));
       } else if (plan[id]) {
         row.classList.add('kv-plan');
-        tagOf('plan', '계획' + (pro.state[id] === 'auto-free' ? ' · 자유이수로 반영' : (pro.state[id] === 'taken' ? ' · 학점 미반영 (' + (pro.why[id] || '상한 초과') + ')' : '')));
+        tagOf('plan', '계획' + ((pro.state[id] === 'auto-free' || pro.gdFree[id]) ? ' · 자유이수로 반영' : (pro.state[id] === 'taken' ? ' · 학점 미반영 (' + (pro.why[id] || '상한 초과') + ')' : '')));
       }
     });
+    // 자유이수 칸 위 안내 — 다른 영역에서 자유이수로 넘어온 과목(공동운영 초과 실습·패키징·반도체재료)
+    var fsb = document.querySelector('#sec5 .section-body');
+    if (fsb) {
+      var fn = document.getElementById('kv-freenote');
+      if (!fn) { fn = el('div', 'kv-note'); fn.id = 'kv-freenote'; fn.style.margin = '8px 12px'; fsb.insertBefore(fn, fsb.firstChild); }
+      var mv = function (res, ids) { return ids.filter(function (id) { return res.state[id] === 'auto-free' || res.gdFree[id]; }); };
+      var cn = function (id) { return (cells(dept).filter(function (c) { return c.id === id; })[0] || {}).name; };
+      var a1 = mv(conf, Object.keys(map)).map(cn);
+      var a2 = mv(pro, Object.keys(map)).filter(function (id) { return !(conf.state[id] === 'auto-free' || conf.gdFree[id]); }).map(cn);
+      fn.textContent = (a1.length ? '다른 영역에서 자유이수로 넘어와 인정된 과목: ' + a1.join(', ') + '. ' : '') +
+                       (a2.length ? '수강 중·계획 과목 중 자유이수로 반영될 과목: ' + a2.join(', ') + '.' : '');
+      fn.style.display = (a1.length || a2.length) ? '' : 'none';
+    }
     var setSec = function (k, max, okFlag) {
       var sp = document.getElementById('kv-sec-' + k); if (!sp) return;
-      sp.textContent = '확인 ' + Number(rec.area[k]) + ' · 계획 포함 ' + pro.area[k] + ' / ' + max + (okFlag ? ' ✓' : '');
+      while (sp.firstChild) sp.removeChild(sp.firstChild);
+      sp.appendChild(el('span', 'kv-l', '확인 ' + Number(rec.area[k]) + ' · 계획 포함 ' + pro.area[k] + ' / ' + max + (okFlag ? ' ✓' : '')));
+      sp.appendChild(el('span', 'kv-s', Number(rec.area[k]) + '→' + pro.area[k] + '/' + max + (okFlag ? '✓' : '')));   // 휴대폰 — 제목이 잘리지 않게 짧게
       sp.classList.toggle('done', !!okFlag);
     };
     setSec('track', 12, pro.ok.track); setSec('joint', 6, pro.ok.joint); setSec('industry', 6, pro.ok.industry);
@@ -1054,7 +1103,9 @@ function _render(dept, r, ctx) {
     ev.stopPropagation(); ev.preventDefault();
     var id = byRow.get(row);
     if (!id || okCell[id] || nowCell[id]) return;
-    if (plan[id]) delete plan[id]; else plan[id] = 1;
+    if (plan[id]) delete plan[id];
+    else if (Object.keys(plan).length >= 40) { msg.textContent = '계획은 40과목까지 체크할 수 있습니다.'; return; }
+    else plan[id] = 1;
     last = paint();
   }, true);
 
@@ -1076,7 +1127,7 @@ function _render(dept, r, ctx) {
 }
 
 function _reqLink(parent, r) {
-  if (!r.formUrl) return;
+  if (!r.formUrl || String(r.formUrl).indexOf('https://docs.google.com/forms/') !== 0) return;   // 구글폼 주소만 (점검팀 ④)
   var auth = null; try { auth = JSON.parse(localStorage.getItem('kistar_auth') || 'null'); } catch (e) {}
   var u = String(r.formUrl).replace('__SID__', encodeURIComponent(r.sid || ''))
     .replace('__NAME__', encodeURIComponent(r.name || ''))

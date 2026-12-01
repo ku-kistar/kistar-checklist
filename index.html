@@ -562,7 +562,7 @@ function doAuth() {
         }, 800);
       } else {
         msg.className = 'auth-msg error';
-        msg.textContent = '학번 또는 생년월일이 일치하지 않습니다.';
+        msg.textContent = result.message || '학번 또는 생년월일이 일치하지 않습니다.';   // ★ 2026-12-02 T208 — 잠금 안내
         btn.disabled = false;
       }
     })
