@@ -1249,6 +1249,7 @@ window.addEventListener('DOMContentLoaded', function() {
     const _pts = _pt.getFullYear() + '. ' + String(_pt.getMonth()+1).padStart(2,'0') + ' . ' + String(_pt.getDate()).padStart(2,'0') + ' .';
     const sdd = document.getElementById('signDateDisplay'); if(sdd) sdd.textContent = _pts;
     document.getElementById('f-id').value = auth.studentId || '';
+    if (!auth.isAdmin) { document.getElementById('f-id').readOnly = true; document.getElementById('f-name').readOnly = true; }   // ★ 2026-12-01 학번·이름은 로그인값 고정
     const deptSelect = document.getElementById('f-dept');
     if (auth.dept && DEPT_COURSES[auth.dept]) {
       deptSelect.value = auth.dept; currentDept = auth.dept;
@@ -1587,6 +1588,14 @@ function _planBoot(sid){
   ]).then(function(res){
     const doc=res[0], fl=res[1], pdl=res[2];
     if(doc&&doc.status==='ok'&&doc.sem) window._PLAN_SEM=doc.sem;
+    // ★ 2026-12-01 상태 확인 자체가 실패하면 「미제출」로 보지 않는다 — 빈 양식으로 기존 제출본을 덮어쓰지 않게
+    if(!doc||doc.status!=='ok'){
+      _planLocked=true;
+      _planBanner('er','제출 내역을 확인하지 못했습니다',
+        '인터넷 연결이 잠시 불안정했거나 서버가 바빴습니다. 이미 제출했을 수도 있어 제출을 잠시 막아 두었습니다.<br>잠시 뒤 아래 버튼을 눌러 다시 확인해 주세요.',
+        '<button type="button" class="ps-btn" onclick="location.reload()">다시 확인하기 →</button>');
+      return;
+    }
     const st=(doc&&doc.status==='ok'&&doc.plan)?doc.plan:null;
     if(!st||st.state==='none'){                       // 이번 학기 미제출 — 예전과 같이 시작
       localStorage.removeItem('kistar_plan_'+sid+'_'+_planSem()+'_submitted');
@@ -1640,8 +1649,10 @@ function submitForm(){
   const sid=document.getElementById('f-id').value.trim();const sname=document.getElementById('f-name').value.trim();
   if(!sid||!sname){showResult('error','학번과 이름을 확인해주세요.');return;}
   // ★ 기본정보 필수 선택 (2026-10-06) — 비어도 제출되던 칸
-  const _req=[['f-grade','학년'],['f-semester-input','학기'],['f-grad-year','졸업예정 년도'],['f-grad-month','졸업예정 월']];
-  const _miss=_req.filter(function(r){const el=document.getElementById(r[0]);return el&&!String(el.value||'').trim();});
+  const _req=[['f-grade','학년'],['f-semester-input','학기'],['f-grad-year','졸업예정 년도'],['f-grad-month','졸업예정 월'],['f-phone','연락처(010-0000-0000)'],['f-email','이메일']];
+  // ★ 2026-12-01 연락처·이메일도 필수 + 형식 확인 (비어 있던 제출이 많았다)
+  const _fmt={'f-phone':/^01[0-9]-?\d{3,4}-?\d{4}$/,'f-email':/^[^\s@]+@[^\s@]+\.[^\s@]+$/};
+  const _miss=_req.filter(function(r){const el=document.getElementById(r[0]);if(!el)return false;const v=String(el.value||'').trim();return !v||(_fmt[r[0]]&&!_fmt[r[0]].test(v));});
   _req.forEach(function(r){const el=document.getElementById(r[0]);if(el)el.classList.remove('req-miss');});
   if(_miss.length){
     _miss.forEach(function(r){const el=document.getElementById(r[0]);if(el){el.classList.add('req-miss');el.addEventListener('change',function(){el.classList.remove('req-miss');},{once:true});}});
@@ -1658,7 +1669,7 @@ function submitForm(){
   showResult('success','제출 중...');
   fetch(SCRIPT_URL_HUB,{method:'POST',body:params}).then(r=>r.json()).then(result=>{
     if(result.status==='ok'){showResult('success','✅ 활동계획서가 제출되었습니다! ('+sname+')');}
-    else showResult('error','제출 실패: '+JSON.stringify(result));
+    else showResult('error','제출 실패 — '+String(result.message||'알 수 없는 오류').replace(/^Error:\s*/,'')+' (작성한 내용은 화면에 그대로 있습니다)');
   }).catch(()=>showResult('error','네트워크 오류. 다시 시도해주세요.'));
 }
 
