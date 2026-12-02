@@ -842,6 +842,8 @@ var CSS = [
   'body.kv-on .course-row .checkbox{background:#fff!important;border-color:#c3ccd8!important}',
   'body.kv-on .course-row .checkbox svg{display:none!important}',
   'body.kv-on .course-row .auto-tag{display:none!important}',
+  'body.kv-on .course-row .course-credit{color:var(--text3)!important;background:var(--surface2)!important}',
+  'body.kv-on .course-row.kv-ok .course-credit{color:#2d7a4f!important;background:#d8f0e1!important}',
   'body.kv-on .course-row.kv-ok{background:#edf7f1!important;cursor:default}',
   'body.kv-on .course-row.kv-ok .checkbox{background:#2d7a4f!important;border-color:#2d7a4f!important}',
   'body.kv-on .course-row.kv-now{background:#eaf2fd!important;cursor:default}',
@@ -859,7 +861,7 @@ var CSS = [
   '#kv-bar .kv-bar-t{font-size:13px;color:#1f3a5f;font-weight:700}',
   'body.kv-on{padding-bottom:72px}',
   'body.kv-on .kv-sec .kv-s{display:none}',
-  '@media (max-width:600px){#kv-panel .kv-cards{grid-template-columns:1fr}#kv-panel .kv-num{font-size:22px}#kv-panel{padding:0 10px}body.kv-on .kv-sec{font-size:10.5px;padding:2px 7px}body.kv-on .kv-sec .kv-l{display:none}body.kv-on .kv-sec .kv-s{display:inline}#kv-bar .kv-bar-t{font-size:12px}}',
+  '@media (max-width:600px){#kv-panel .kv-cards{grid-template-columns:1fr}#kv-panel .kv-num{font-size:22px}#kv-panel{padding:0 10px}body.kv-on .kv-sec{font-size:10.5px;padding:2px 7px}body.kv-on .kv-sec .kv-l{display:none}body.kv-on .section-title{white-space:normal;overflow:visible;min-width:0;line-height:1.3}body.kv-on .kv-sec{flex-shrink:0}body.kv-on .kv-sec .kv-s{display:inline}#kv-bar .kv-bar-t{font-size:12px}}',
   '@media print{#kv-bar,#kv-panel .kv-btns{display:none!important}}'
 ].join('\n');
 
@@ -903,7 +905,7 @@ function myView(dept) {
     // 불러오는 동안 과목 클릭을 막는다 — 덧입히기 전에 누른 직접 체크가 저장됐다가 화면에서 사라져 보이는 것 방지 (점검팀 ③)
     var loading = true;
     var blocker = function (ev) {
-      if (!loading) return;
+      if (!loading || !ev.isTrusted) return;          // 화면 코드가 부르는 click()(직접 체크 복원)은 그대로 둔다
       var row = ev.target && ev.target.closest && ev.target.closest('.course-row');
       if (!row) return;
       ev.stopPropagation(); ev.preventDefault();
@@ -1045,6 +1047,8 @@ function _render(dept, r, ctx) {
         var toFree = (o === 'auto-free' || conf.gdFree[id]);
         row.classList.add('kv-ok'); row.setAttribute('data-kv-area', toFree ? 'free' : '');
         tagOf('ok', toFree ? '사업단 확인 · 자유이수 반영' : '사업단 확인'); tagOf('lock', '🔒');
+        var proFree = (pro.state[id] === 'auto-free' || pro.gdFree[id]);
+        if (proFree && !toFree) tagOf('plan', '계획까지 더하면 자유이수로 계산');
       } else if (o === 'taken') {
         row.classList.add('kv-over'); tagOf('over', '이수 · 학점 미반영 (' + (conf.why[id] || '상한 초과') + ')');
         // 계획을 더하면 반영될 수 있는 경우 (예: AI반도체개론을 계획하면 넘친 공동운영 실습이 자유이수로 반영) — 점검팀 ③
@@ -1068,7 +1072,7 @@ function _render(dept, r, ctx) {
       var a1 = mv(conf, Object.keys(map)).map(cn);
       var a2 = mv(pro, Object.keys(map)).filter(function (id) { return !(conf.state[id] === 'auto-free' || conf.gdFree[id]); }).map(cn);
       fn.textContent = (a1.length ? '다른 영역에서 자유이수로 넘어와 인정된 과목: ' + a1.join(', ') + '. ' : '') +
-                       (a2.length ? '수강 중·계획 과목 중 자유이수로 반영될 과목: ' + a2.join(', ') + '.' : '');
+                       (a2.length ? '수강 중·계획까지 더하면 자유이수로 계산될 과목: ' + a2.join(', ') + '.' : '');
       fn.style.display = (a1.length || a2.length) ? '' : 'none';
     }
     var setSec = function (k, max, okFlag) {
@@ -1097,7 +1101,7 @@ function _render(dept, r, ctx) {
   // 클릭 — 체크리스트 원래 동작(직접 체크·저장)은 막고 계획만 바꾼다
   var byRow = new Map(); Object.keys(map).forEach(function (id) { byRow.set(map[id], id); });
   document.addEventListener('click', function (ev) {
-    if (!document.body.classList.contains('kv-on')) return;
+    if (!document.body.classList.contains('kv-on') || !ev.isTrusted) return;
     var row = ev.target && ev.target.closest && ev.target.closest('.course-row');
     if (!row) return;
     ev.stopPropagation(); ev.preventDefault();
