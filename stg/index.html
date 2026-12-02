@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<script>/* [시험용] make_stg.py — 저장소 분리(stg:) */
+(function(){var P='stg:';['localStorage','sessionStorage'].forEach(function(n){try{var s=window[n];
+var g=s.getItem.bind(s),st=s.setItem.bind(s),r=s.removeItem.bind(s),k=s.key.bind(s);
+s.getItem=function(x){return g(P+x)};s.setItem=function(x,v){return st(P+x,v)};s.removeItem=function(x){return r(P+x)};
+s.clear=function(){for(var i=s.length-1;i>=0;i--){var y=k(i);if(y&&y.indexOf(P)===0)r(y)}};}catch(e){}});
+document.addEventListener('DOMContentLoaded',function(){var b=document.createElement('div');
+b.textContent='시험용(스테이징) 화면 — 실제 학생 화면이 아닙니다 · 학생에게 공유 금지'+(localStorage.getItem('kistar_stg_hub')?'':' · 시험용 GAS 주소 미설정(setup.html)');
+b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#c62828;color:#fff;font:700 12px/1.6 "Malgun Gothic",sans-serif;text-align:center;padding:2px 6px;pointer-events:none';
+document.body.appendChild(b);document.body.style.paddingTop=(parseInt(getComputedStyle(document.body).paddingTop)||0)+22+'px';});})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>차세대반도체 융합전공 이수 체크리스트 | KI-STAR</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --c1:#5b3fa6;--c2:#1a7a6e;--c3:#c8392b;--c4:#a0620a;--c5:#1a5fa8;
+  --teal:#1abaac;--navy:#0b1f3a;--green:#2d7a4f;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--navy);min-height:100vh;overflow-x:hidden;word-break:keep-all}
+
+/* 배경 */
+.bg-wrap{position:fixed;inset:0;z-index:0;background:linear-gradient(170deg,#0c2040 0%,#0b1f3a 40%,#07131f 100%)}
+.bg-grid{position:absolute;inset:0;opacity:.04;background-image:linear-gradient(90deg,#1abaac 1px,transparent 1px),linear-gradient(0deg,#1abaac 1px,transparent 1px);background-size:48px 48px}
+.bg-g1{position:absolute;top:-20%;left:-10%;width:700px;height:700px;border-radius:50%;background:radial-gradient(circle,rgba(26,186,172,.08) 0%,transparent 60%);pointer-events:none}
+.bg-g2{position:absolute;bottom:-15%;right:-8%;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(200,57,43,.06) 0%,transparent 60%);pointer-events:none}
+
+.page{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding-bottom:2rem}
+
+/* ══════════════════════════
+   헤더: 아이콘(좌) + 제목(우) 가로 배치
+══════════════════════════ */
+.header{
+  width:100%;max-width:680px;
+  padding:2.4rem 2rem 0;
+  display:flex;align-items:center;gap:22px;
+}
+.chip-wrap{flex-shrink:0;animation:chipFloat 4s ease-in-out infinite}
+@keyframes chipFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+
+.header-text{display:flex;flex-direction:column;gap:5px}
+.header-org{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:rgba(26,186,172,.65);white-space:nowrap}
+
+/* 제목 크게 */
+.header-title{
+  font-size:clamp(20px,4.8vw,42px);
+  font-weight:900;color:#fff;line-height:1.1;letter-spacing:-.03em;
+}
+.header-title .line1{display:block;font-size:.55em;font-weight:700;color:rgba(255,255,255,.55);letter-spacing:-.01em;margin-bottom:.15em}
+.header-title .accent{color:var(--teal)}
+
+/* ══════════════════════════
+   개조식 핵심 메시지
+══════════════════════════ */
+.main-msg{width:100%;max-width:680px;padding:1.8rem 2rem .2rem}
+.msg-list{list-style:none;display:flex;flex-direction:column;gap:8px}
+.msg-list li{display:flex;align-items:flex-start;gap:10px;line-height:1.55}
+.msg-list li .dot{flex-shrink:0;margin-top:.15em}
+
+/* 1순위: 크게 */
+.msg-main{font-size:clamp(15px,2.5vw,20px);color:rgba(255,255,255,.9)}
+.msg-main .dot{color:var(--teal);font-size:1.1em;font-weight:900}
+.msg-main .badge-36{
+  display:inline-block;
+  background:linear-gradient(135deg,var(--teal),#0d8a80);
+  color:#fff;font-weight:900;
+  font-family:'JetBrains Mono',monospace;
+  padding:1px 10px;border-radius:5px;font-size:.95em;
+  margin:0 3px;vertical-align:middle;
+}
+.msg-main .degree{color:var(--teal);font-weight:800}
+
+/* 2순위: 작게 */
+.msg-sub{font-size:clamp(12px,1.8vw,14px);color:rgba(255,255,255,.42)}
+.msg-sub .dot{color:rgba(255,255,255,.2);font-size:.9em}
+
+/* ══════════════════════════
+   학점 다이어그램
+   모바일: 윗줄 3개 / 아랫줄 자유+학부+총합
+══════════════════════════ */
+.diagram-wrap{width:100%;max-width:680px;padding:1.4rem 2rem 0}
+
+/* PC 가로 배치 */
+.cr-table{display:flex;align-items:stretch;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
+
+.cr-cell{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:14px 8px;position:relative;
+}
+.cr-cell+.cr-cell{border-left:1px solid rgba(255,255,255,.07)}
+
+/* 비율: 전공12 > 나머지6 동일, 총합 약간 작게 */
+.cr-cell.s1{flex:2;background:rgba(91,63,166,.18)}
+.cr-cell.s2{flex:1;background:rgba(26,122,110,.18)}
+.cr-cell.s3{flex:1;background:rgba(200,57,43,.16)}
+.cr-cell.s4{flex:1;background:rgba(160,98,10,.18)}
+.cr-cell.s5{flex:1;background:rgba(26,95,168,.18)}
+.cr-cell.total{flex:.9;background:linear-gradient(135deg,rgba(26,186,172,.22),rgba(26,186,172,.1))}
+
+.cr-num{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;line-height:1;margin-bottom:4px}
+.cr-cell.s1 .cr-num{color:#b09cf8;font-size:26px}/* 12학점이라 크게 */
+.cr-cell.s2 .cr-num{color:#5ec8be}
+.cr-cell.s3 .cr-num{color:#f08070}
+.cr-cell.s4 .cr-num{color:#f0c040}
+.cr-cell.s5 .cr-num{color:#60a0e8}
+.cr-cell.total .cr-num{color:var(--teal);font-size:22px}
+
+.cr-label{font-size:9.5px;color:rgba(255,255,255,.5);white-space:nowrap;text-align:center}
+.cr-cell.total .cr-label{color:rgba(26,186,172,.7);font-size:10px}
+
+/* PC용 +/= 구분자 */
+.cr-sep{display:flex;align-items:center;justify-content:center;width:14px;flex-shrink:0;font-size:12px;color:rgba(255,255,255,.18);background:rgba(0,0,0,.1)}
+
+/* 모바일: 2줄 레이아웃 */
+@media(max-width:560px){
+  .cr-table{flex-direction:column;gap:6px;background:transparent;border:none;border-radius:0;overflow:visible}
+  .cr-row1,.cr-row2{display:flex;align-items:stretch;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
+  .cr-cell+.cr-cell{border-left:1px solid rgba(255,255,255,.07);border-top:none}
+  .cr-sep{display:none}
+  /* 1줄: 전공+공동+산학 */
+  .cr-row1 .cr-cell.s1{flex:2}
+  .cr-row1 .cr-cell.s2,.cr-row1 .cr-cell.s3{flex:1}
+  /* 2줄: 자유+학부+총합 */
+  .cr-row2{margin-top:6px}
+  .cr-row2 .cr-cell.s4,.cr-row2 .cr-cell.s5{flex:1}
+  .cr-row2 .cr-cell.total{flex:1.1}
+  .cr-num{font-size:18px}
+  .cr-cell.s1 .cr-num{font-size:22px}
+  .cr-cell.total .cr-num{font-size:19px}
+}
+@media(min-width:561px){
+  .cr-row1,.cr-row2{display:contents}
+}
+
+/* ══════════════════════════
+   시작 안내 (개조식) + 학과 버튼
+══════════════════════════ */
+.start-section{width:100%;max-width:680px;padding:1.4rem 2rem 0}
+
+/* 시작 안내 개조식 */
+.guide-list{list-style:none;display:flex;flex-direction:column;gap:5px;margin-bottom:1rem}
+.guide-list li{display:flex;align-items:flex-start;gap:8px;font-size:clamp(11.5px,1.7vw,13px);color:rgba(255,255,255,.52);line-height:1.6}
+.guide-list li .dot{color:rgba(26,186,172,.55);flex-shrink:0;font-weight:700;margin-top:.1em}
+
+.dept-list{display:flex;flex-direction:column;gap:7px}
+
+.dept-btn{
+  display:flex;align-items:center;gap:13px;padding:13px 16px;
+  border-radius:11px;text-decoration:none;
+  border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.045);
+  transition:all .18s ease;position:relative;overflow:hidden;
+}
+.dept-btn::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity .18s}
+.dept-btn:hover{transform:translateX(4px);box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.dept-btn:hover::before{opacity:1}
+
+.dept-btn.mseng{border-color:rgba(46,125,50,.38);background:rgba(46,125,50,.1)}
+.dept-btn.mseng::before{background:linear-gradient(90deg,rgba(46,125,50,.15),transparent 70%)}
+.dept-btn.mseng:hover{border-color:rgba(46,125,50,.6)}
+.dept-btn.ee::before  {background:linear-gradient(90deg,rgba(91,63,166,.12),transparent 70%)}
+.dept-btn.ee:hover    {border-color:rgba(91,63,166,.4)}
+.dept-btn.cbe::before {background:linear-gradient(90deg,rgba(200,57,43,.1),transparent 70%)}
+.dept-btn.cbe:hover   {border-color:rgba(200,57,43,.38)}
+.dept-btn.me::before  {background:linear-gradient(90deg,rgba(160,98,10,.1),transparent 70%)}
+.dept-btn.me:hover    {border-color:rgba(160,98,10,.4)}
+.dept-btn.phys::before{background:linear-gradient(90deg,rgba(26,95,168,.12),transparent 70%)}
+.dept-btn.phys:hover  {border-color:rgba(26,95,168,.4)}
+
+.dept-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;position:relative;z-index:1;transition:transform .18s}
+.dept-btn:hover .dept-icon{transform:scale(1.1)}
+.dept-btn.mseng .dept-icon{background:rgba(46,125,50,.22);border:1px solid rgba(46,125,50,.3)}
+.dept-btn.ee    .dept-icon{background:rgba(91,63,166,.18);border:1px solid rgba(91,63,166,.28)}
+.dept-btn.cbe   .dept-icon{background:rgba(200,57,43,.15);border:1px solid rgba(200,57,43,.25)}
+.dept-btn.me    .dept-icon{background:rgba(160,98,10,.16);border:1px solid rgba(160,98,10,.26)}
+.dept-btn.phys  .dept-icon{background:rgba(26,95,168,.18);border:1px solid rgba(26,95,168,.28)}
+
+.dept-text{flex:1;position:relative;z-index:1;text-align:left}
+.dept-name{font-size:13.5px;font-weight:700;color:rgba(255,255,255,.88);white-space:nowrap}
+.dept-eng{font-size:9.5px;color:rgba(255,255,255,.26);margin-top:2px;white-space:nowrap}
+.dept-badge{position:relative;z-index:1;flex-shrink:0;background:rgba(46,125,50,.25);border:1px solid rgba(46,125,50,.4);color:rgba(120,210,130,.9);font-size:8.5px;font-weight:700;padding:2px 7px;border-radius:99px;white-space:nowrap}
+.dept-arr{position:relative;z-index:1;font-size:16px;color:rgba(255,255,255,.18);flex-shrink:0;transition:all .15s}
+.dept-btn:hover .dept-arr{color:rgba(255,255,255,.5);transform:translateX(2px)}
+
+/* 하단 — 밝게 */
+.footer{width:100%;padding:1.4rem 1.5rem;border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px 16px;font-size:11px;color:rgba(255,255,255,.45);margin-top:2rem}
+.footer a{color:rgba(26,186,172,.75);text-decoration:none}
+.footer a:hover{color:var(--teal)}
+.footer-dot{width:2px;height:2px;border-radius:50%;background:rgba(255,255,255,.25)}
+
+/* 반응형 */
+@media(max-width:480px){
+  .header{padding:1.8rem 1.2rem 0;gap:14px}
+  .header-title{font-size:21px}
+  .main-msg{padding:1.4rem 1.2rem .2rem}
+  .msg-main{font-size:15px}
+  .diagram-wrap{padding:1.2rem 1.2rem 0}
+  .start-section{padding:1.2rem 1.2rem 0}
+  .dept-btn{padding:11px 13px}
+  .dept-icon{width:32px;height:32px;font-size:15px}
+  .dept-name{font-size:12.5px}
+  .footer{padding:1rem;gap:5px 12px;font-size:10px}
+}
+
+/* ── 인증 오버레이 ── */
+#auth-overlay{
+  position:fixed;inset:0;z-index:9999;
+  background:linear-gradient(170deg,#0c2040 0%,#0b1f3a 40%,#07131f 100%);
+  display:flex;align-items:center;justify-content:center;padding:1.5rem;
+}
+#auth-overlay.hidden{display:none}
+.auth-card{
+  width:100%;max-width:400px;
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(26,186,172,.2);
+  border-radius:16px;padding:2rem 1.8rem;
+}
+.auth-logo{text-align:center;margin-bottom:1.5rem}
+.auth-logo svg{opacity:.85}
+.auth-title{font-size:17px;font-weight:700;color:#fff;text-align:center;margin-bottom:.4rem}
+.auth-sub{font-size:12px;color:rgba(255,255,255,.4);text-align:center;margin-bottom:1.6rem;line-height:1.6}
+.auth-field{margin-bottom:1rem}
+.auth-field label{display:block;font-size:11px;font-weight:600;color:rgba(26,186,172,.8);margin-bottom:.4rem;letter-spacing:.05em}
+.auth-field input{
+  width:100%;padding:11px 14px;
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:8px;color:#fff;font-size:14px;
+  font-family:'Noto Sans KR',sans-serif;outline:none;
+  transition:border-color .15s;
+}
+.auth-field input:focus{border-color:rgba(26,186,172,.6)}
+.auth-field input::placeholder{color:rgba(255,255,255,.25)}
+.auth-btn{
+  width:100%;padding:12px;margin-top:.5rem;
+  background:linear-gradient(135deg,#1abaac,#0d8a80);
+  border:none;border-radius:8px;color:#fff;
+  font-size:14px;font-weight:700;font-family:'Noto Sans KR',sans-serif;
+  cursor:pointer;transition:opacity .15s;
+}
+.auth-btn:hover{opacity:.88}
+.auth-btn:disabled{opacity:.5;cursor:default}
+.auth-msg{margin-top:.9rem;font-size:12px;text-align:center;min-height:18px;white-space:pre-line;line-height:1.7;word-break:keep-all}
+.aw-spin{width:28px;height:28px;margin:0 auto;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:#14b8a6;animation:awSpin .8s linear infinite}
+@keyframes awSpin{to{transform:rotate(360deg)}}
+.auth-msg.error{color:#f08070}
+.auth-msg.loading{color:rgba(255,255,255,.45)}
+
+
+.logout-btn{
+  position:fixed;top:14px;right:16px;z-index:100;
+  display:flex;align-items:center;gap:5px;
+  padding:6px 12px;border-radius:99px;
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.14);
+  color:rgba(255,255,255,.5);font-size:11px;font-weight:600;
+  font-family:'Noto Sans KR',sans-serif;
+  cursor:pointer;transition:all .15s;
+}
+.logout-btn:hover{background:rgba(200,57,43,.15);border-color:rgba(200,57,43,.4);color:#f08070}
+
+.dept-btn.disabled{
+  opacity:.28;
+  cursor:not-allowed;
+  pointer-events:none;
+  filter:grayscale(.6);
+}
+.dept-btn.disabled:hover{
+  transform:none;
+  box-shadow:none;
+}
+
+.admin-btn{
+  display:flex;align-items:center;gap:6px;
+  padding:8px 16px;border-radius:8px;
+  background:linear-gradient(135deg,rgba(200,57,43,.25),rgba(200,57,43,.15));
+  border:1px solid rgba(200,57,43,.45);
+  color:#f08070;font-size:12px;font-weight:700;
+  font-family:'Noto Sans KR',sans-serif;
+  cursor:pointer;transition:all .18s;text-decoration:none;
+  white-space:nowrap;
+}
+.admin-btn:hover{background:linear-gradient(135deg,rgba(200,57,43,.4),rgba(200,57,43,.25));border-color:rgba(200,57,43,.7);color:#fff}
+</style>
+</head>
+<body>
+
+
+<!-- 로그아웃 버튼 -->
+<div id="user-bar" style="display:none;position:fixed;top:0;left:0;right:0;z-index:100;align-items:center;justify-content:flex-end;gap:8px;padding:8px 16px;background:rgba(11,31,58,0.92);backdrop-filter:blur(8px);">
+  <a id="datahub-link" href="portal_survey.html" style="display:none;align-items:center;gap:5px;padding:5px 11px;border-radius:99px;background:rgba(14,165,233,.12);border:1px solid rgba(14,165,233,.3);color:rgba(14,165,233,.9);font-size:11px;font-weight:600;text-decoration:none;white-space:nowrap;transition:all .15s;">
+    <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M1 5.5h9M6 2l3.5 3.5L6 9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    데이터 허브
+  </a>
+  <span id="user-name-badge" style="font-size:11px;font-weight:600;color:rgba(26,186,172,.85);background:rgba(26,186,172,.1);border:1px solid rgba(26,186,172,.25);padding:5px 10px;border-radius:99px;white-space:nowrap;"></span>
+  <button class="logout-btn" id="logout-btn" onclick="doLogout()" style="position:static;">
+    <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+      <path d="M4 2H2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h2M7 8l3-3-3-3M10 5.5H4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    로그아웃
+  </button>
+</div>
+
+<!-- 인증 오버레이 -->
+<div id="auth-overlay">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <svg width="48" height="48" viewBox="0 0 72 72" fill="none">
+        <rect x="13" y="13" width="46" height="46" rx="8" fill="rgba(26,186,172,0.08)" stroke="#1abaac" stroke-width="2"/>
+        <circle cx="36" cy="36" r="7" fill="rgba(200,57,43,0.2)" stroke="#c8392b" stroke-width="1"/>
+        <text x="36" y="39.5" text-anchor="middle" font-size="8" font-weight="900" fill="#e05040" font-family="Arial,sans-serif">KU</text>
+      </svg>
+    </div>
+    <div class="auth-title">KI-STAR 융합전공 체크리스트</div>
+    <div class="auth-sub">접속을 위해 학번과 생년월일을 입력해주세요<br>교직원은 데이터허브 대문에서 로그인한 뒤 「이수 체크리스트」 버튼으로 들어옵니다</div>
+    <div class="auth-field">
+      <label>학번 / 교번</label>
+      <input type="text" id="auth-id" placeholder="학번 또는 교번 입력" maxlength="20">
+    </div>
+    <div class="auth-field">
+      <label>생년월일 8자리</label>
+      <div style="position:relative;display:flex;align-items:center">
+        <input type="password" id="auth-birth" placeholder="예: 20010315" maxlength="8" inputmode="numeric" style="padding-right:40px;width:100%">
+        <button type="button" id="togglePw" onclick="togglePassword()" title="비밀번호 표시/숨기기"
+          style="position:absolute;right:10px;background:none;border:none;cursor:pointer;padding:4px;color:rgba(255,255,255,.4);transition:color .15s;display:flex;align-items:center">
+          <svg id="eyeIcon" width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <path d="M1 9C2.5 5.5 5.5 3 9 3s6.5 2.5 8 6c-1.5 3.5-4.5 6-8 6S2.5 12.5 1 9z" stroke="currentColor" stroke-width="1.3"/>
+            <circle cx="9" cy="9" r="2.5" stroke="currentColor" stroke-width="1.3"/>
+          </svg>
+          <svg id="eyeOffIcon" width="18" height="18" viewBox="0 0 18 18" fill="none" style="display:none">
+            <path d="M1 9C2.5 5.5 5.5 3 9 3s6.5 2.5 8 6c-1.5 3.5-4.5 6-8 6S2.5 12.5 1 9z" stroke="currentColor" stroke-width="1.3"/>
+            <circle cx="9" cy="9" r="2.5" stroke="currentColor" stroke-width="1.3"/>
+            <line x1="2" y1="2" x2="16" y2="16" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <button class="auth-btn" id="auth-btn" onclick="doAuth()">확인</button>
+    <div class="auth-msg" id="auth-msg"></div>
+    <!-- ★ 2026-10-20 데이터허브에서 넘어올 때 자동 입장 대기 안내 (입력칸 대신 보인다) -->
+    <div id="auto-wait" style="display:none;text-align:center;padding:14px 0 4px">
+      <div class="aw-spin"></div>
+      <div style="font-size:14px;font-weight:700;color:rgba(255,255,255,.9);margin-top:12px">자동으로 로그인하는 중입니다</div>
+      <div style="font-size:12px;color:rgba(255,255,255,.5);margin-top:6px;line-height:1.6">데이터허브 로그인 정보로 들어갑니다.<br>다시 입력하지 않으셔도 됩니다 — 잠시만 기다려 주세요.</div>
+    </div>
+  </div>
+</div>
+
+<div class="bg-wrap">
+  <div class="bg-grid"></div>
+  <div class="bg-g1"></div>
+  <div class="bg-g2"></div>
+</div>
+
+<div class="page">
+
+  <!-- 헤더: 칩아이콘(좌) + 제목(우) -->
+  <div class="header">
+    <div class="chip-wrap">
+      <svg width="72" height="72" viewBox="0 0 72 72" fill="none">
+        <rect x="13" y="13" width="46" height="46" rx="8" fill="rgba(26,186,172,0.08)" stroke="#1abaac" stroke-width="2"/>
+        <line x1="24" y1="13" x2="24" y2="6"  stroke="#1abaac" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="36" y1="13" x2="36" y2="6"  stroke="#1abaac" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="48" y1="13" x2="48" y2="6"  stroke="#1abaac" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="24" y1="59" x2="24" y2="66" stroke="#1abaac" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="36" y1="59" x2="36" y2="66" stroke="#1abaac" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="48" y1="59" x2="48" y2="66" stroke="#1abaac" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="13" y1="24" x2="6"  y2="24" stroke="#1abaac" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="13" y1="36" x2="6"  y2="36" stroke="#1abaac" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="13" y1="48" x2="6"  y2="48" stroke="#1abaac" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="59" y1="24" x2="66" y2="24" stroke="#1abaac" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="59" y1="36" x2="66" y2="36" stroke="#1abaac" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="59" y1="48" x2="66" y2="48" stroke="#1abaac" stroke-width="1.8" stroke-linecap="round"/>
+        <rect x="22" y="22" width="28" height="28" rx="5" fill="rgba(26,186,172,0.12)" stroke="#1abaac" stroke-width="1"/>
+        <circle cx="28" cy="28" r="2"   fill="#1abaac" opacity=".5"/>
+        <circle cx="44" cy="28" r="2"   fill="#1abaac" opacity=".5"/>
+        <circle cx="28" cy="44" r="2"   fill="#1abaac" opacity=".5"/>
+        <circle cx="44" cy="44" r="2"   fill="#1abaac" opacity=".5"/>
+        <circle cx="36" cy="36" r="7"   fill="rgba(200,57,43,0.2)" stroke="#c8392b" stroke-width="1"/>
+        <text x="36" y="39.5" text-anchor="middle" font-size="8" font-weight="900" fill="#e05040" font-family="Arial,sans-serif">KU</text>
+      </svg>
+    </div>
+
+    <div class="header-text">
+      <div class="header-org">Korea University · KI-STAR CENTER</div>
+      <h1 class="header-title">
+        <span class="line1">차세대반도체 융합전공</span>
+        이수 <span class="accent">체크리스트</span>
+      </h1>
+    </div>
+  </div>
+
+  <!-- 개조식 핵심 메시지 -->
+  <div class="main-msg">
+    <ul class="msg-list">
+      <li class="msg-main">
+        <span class="dot">·</span>
+        <span><span class="badge-36">36학점</span> 이수 → <span class="degree">반도체공학사</span> 학위 취득</span>
+      </li>
+      <li class="msg-sub">
+        <span class="dot">·</span>
+        <span>5개 영역 체크리스트로 이수 현황 직접 확인</span>
+      </li>
+    </ul>
+  </div>
+
+  <!-- 학점 다이어그램 -->
+  <div class="diagram-wrap">
+    <div class="cr-table">
+      <!-- 윗줄: 전공트랙(12) + 공동운영(6) + 산학연계(6) -->
+      <div class="cr-row1">
+        <div class="cr-cell s1"><span class="cr-num">12</span><span class="cr-label">전공트랙</span></div>
+        <div class="cr-sep">+</div>
+        <div class="cr-cell s2"><span class="cr-num">6</span><span class="cr-label">공동운영</span></div>
+        <div class="cr-sep">+</div>
+        <div class="cr-cell s3"><span class="cr-num">6</span><span class="cr-label">산학연계</span></div>
+      </div>
+      <div class="cr-sep">+</div>
+      <!-- 아랫줄: 자유이수(6) + 학부인정(6) = 총36 -->
+      <div class="cr-row2">
+        <div class="cr-cell s4"><span class="cr-num">6</span><span class="cr-label">자유이수</span></div>
+        <div class="cr-sep">+</div>
+        <div class="cr-cell s5"><span class="cr-num">6</span><span class="cr-label">학부인정</span></div>
+        <div class="cr-sep">=</div>
+        <div class="cr-cell total"><span class="cr-num">36</span><span class="cr-label">총 학점</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 시작 안내 개조식 + 학과 버튼 -->
+  <div class="start-section">
+    <ul class="guide-list">
+      <li><span class="dot">·</span><span>본인의 학과(부) 선택</span></li>
+      <li><span class="dot">·</span><span>이수 과목 체크 후 현황 제출</span></li>
+    </ul>
+
+    
+    <!-- 관리자 모드 버튼 (admin 계정만 표시) -->
+    <div id="admin-btn-wrap" style="display:none;margin-bottom:10px;">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <a href="portal_survey.html" class="admin-btn" id="admin-btn">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+            <circle cx="6.5" cy="4.5" r="2.5" stroke="currentColor" stroke-width="1.3"/>
+            <path d="M1.5 11c0-2.485 2.239-4.5 5-4.5s5 2.015 5 4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+            <path d="M9.5 8.5l1.5 1.5-1.5 1.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          관리자 모드 (데이터허브)
+        </a>
+
+      </div>
+    </div>
+
+    <div class="dept-list">
+      <a href="checklist_mseng_simple.html" class="dept-btn mseng" onclick="setPass()" id="btn-mseng">
+        <div class="dept-icon">🔬</div>
+        <div class="dept-text">
+          <div class="dept-name">신소재공학부</div>
+          <div class="dept-eng">Materials Science &amp; Engineering</div>
+        </div>
+        <span class="dept-badge">주관학과</span>
+        <span class="dept-arr">›</span>
+      </a>
+      <a href="checklist_ee_new.html" class="dept-btn ee" onclick="setPass()" id="btn-ee">
+        <div class="dept-icon">⚡</div>
+        <div class="dept-text">
+          <div class="dept-name">전기전자공학부</div>
+          <div class="dept-eng">Electrical &amp; Electronics Engineering</div>
+        </div>
+        <span class="dept-arr">›</span>
+      </a>
+      <a href="checklist_cbe_new.html" class="dept-btn cbe" onclick="setPass()" id="btn-cbe">
+        <div class="dept-icon">⚗️</div>
+        <div class="dept-text">
+          <div class="dept-name">화공생명공학과</div>
+          <div class="dept-eng">Chemical &amp; Biological Engineering</div>
+        </div>
+        <span class="dept-arr">›</span>
+      </a>
+      <a href="checklist_me_new.html" class="dept-btn me" onclick="setPass()" id="btn-me">
+        <div class="dept-icon">⚙️</div>
+        <div class="dept-text">
+          <div class="dept-name">기계공학부</div>
+          <div class="dept-eng">Mechanical Engineering</div>
+        </div>
+        <span class="dept-arr">›</span>
+      </a>
+      <a href="checklist_phys_new.html" class="dept-btn phys" onclick="setPass()" id="btn-phys">
+        <div class="dept-icon">🔭</div>
+        <div class="dept-text">
+          <div class="dept-name">물리학과</div>
+          <div class="dept-eng">Physics</div>
+        </div>
+        <span class="dept-arr">›</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 하단 (밝게) -->
+  <div class="footer">
+    <span>차세대AI반도체특성화대학사업단</span>
+    <span class="footer-dot"></span>
+    <span>☎ 02-3290-4988</span>
+    <span class="footer-dot"></span>
+    <span style="display:inline-flex;align-items:center;gap:4px">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="2.5" width="10" height="7.5" rx="1.5" stroke="currentColor" stroke-width="1.1"/><path d="M1 4l5 3.5L11 4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+      <a href="mailto:kistar@korea.ac.kr" style="color:inherit;text-decoration:none">kistar@korea.ac.kr</a>
+    </span>
+    <span class="footer-dot"></span>
+    <span style="display:inline-flex;align-items:center;gap:4px">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.1"/><path d="M1 6h10M6 1a7 7 0 0 1 0 10M6 1a7 7 0 0 0 0 10" stroke="currentColor" stroke-width="1.1"/></svg>
+      <a href="https://kistar.korea.ac.kr" target="_blank" style="color:inherit;text-decoration:none">kistar.korea.ac.kr</a>
+    </span>
+    <div style="width:100%;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);font-size:10px;color:rgba(255,255,255,.3);text-align:center;line-height:1.8">
+      © 고려대학교 차세대AI반도체특성화대학사업단. All rights reserved.<br>
+      본 체크리스트의 저작권은 고려대학교 차세대AI반도체특성화대학사업단에 있습니다. 무단 복제·배포·공유를 금합니다.
+    </div>
+  </div>
+
+</div>
+
+<script>
+const EXEC_URL = 'https://stg-blocked.invalid/exec';
+
+document.getElementById('auth-id').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('auth-birth').focus(); });
+document.getElementById('auth-birth').addEventListener('keydown', e => { if(e.key==='Enter') doAuth(); });
+
+function doAuth() {
+  const sid   = document.getElementById('auth-id').value.trim();
+  const birth = document.getElementById('auth-birth').value.trim();
+  const msg   = document.getElementById('auth-msg');
+  const btn   = document.getElementById('auth-btn');
+  if (btn.disabled) return;   // ★ 2026-12-02 T208 — 「확인 중」에 Enter 를 또 눌러도 다시 보내지 않는다 (연타로 5회 잠금 방지)
+
+  if (!sid || !birth) {
+    msg.className = 'auth-msg error';
+    msg.textContent = '학번과 생년월일을 모두 입력해주세요.';
+    return;
+  }
+  if (birth.length !== 8 || !/^[0-9]{8}$/.test(birth)) {
+    msg.className = 'auth-msg error';
+    msg.textContent = '생년월일은 8자리 숫자로 입력해주세요. (예: 20010315) · 관리자는 데이터허브 대문에서 비밀번호로 로그인합니다.';
+    return;
+  }
+
+  btn.disabled = true;
+  msg.className = 'auth-msg loading';
+  msg.textContent = '확인 중...';
+
+  const url = EXEC_URL + '?action=verify&studentId=' + encodeURIComponent(sid) + '&birthDate=' + encodeURIComponent(birth) + '&userAgent=' + encodeURIComponent(navigator.userAgent);
+
+  fetch(url)
+    .then(r => r.json())
+    .then(result => {
+      if (result.status === 'ok') {
+        msg.className = 'auth-msg';
+        msg.style.color = '#1abaac';
+        msg.textContent = result.name + '님, 환영합니다!';
+        localStorage.setItem('kistar_auth', JSON.stringify({
+          name: result.name,
+          dept: result.dept,
+          studentId: sid,
+          birth: birth,                       // ★ 2026-10-07 T37 — 관리자 화면(admin.html) 서버 확인용
+          role: result.role || '',
+          isAdmin: result.isAdmin || false,
+          isStaff: result.isStaff || result.dept === '차세대AI반도체특성화대학사업단'
+        }));
+        setTimeout(() => {
+          document.getElementById('auth-overlay').classList.add('hidden');
+          showLogoutBtn();
+        }, 800);
+      } else {
+        msg.className = 'auth-msg error';
+        msg.textContent = (result.status === 'fail' && result.message) || '학번 또는 생년월일이 일치하지 않습니다.';   // ★ 2026-12-02 T208 — 잠금 안내만 (서버 오류 원문은 안 보임)
+        btn.disabled = false;
+      }
+    })
+    .catch(() => {
+      msg.className = 'auth-msg error';
+      msg.textContent = '오류가 발생했습니다. 다시 시도해주세요.';
+      btn.disabled = false;
+    });
+}
+
+  // 이미 인증된 경우 오버레이 바로 숨기기 + URL 파라미터 자동로그인
+  // ★ 2026-10-20 — 자동 입장 확인 중에는 입력칸을 감추고 대기 안내를 보인다. 실패하면 입력칸을 되살린다.
+  let _awTimer = null;
+  function autoWait(on) {
+    const card = document.querySelector('#auth-overlay .auth-card'); if (!card) return;
+    card.querySelectorAll('.auth-field, #auth-btn, .auth-sub').forEach(function (e) { e.style.display = on ? 'none' : ''; });
+    const w = document.getElementById('auto-wait'); if (w) w.style.display = on ? 'block' : 'none';
+    clearTimeout(_awTimer);
+    if (on) _awTimer = setTimeout(function () {    // 25초 안에 응답이 없으면 입력칸으로 돌아간다
+      autoWait(false);
+      const m = document.getElementById('auth-msg');
+      if (m) m.textContent = '자동 로그인 응답이 늦습니다 — 데이터허브 대문에서 다시 「이수 체크리스트」를 눌러 주세요.';
+    }, 25000);
+  }
+  function runAutoLogin() {
+    // 0. ★ 2026-10-20 — 관리자·직원: 데이터허브 대문 출입증(kistar_auth_url2 · 24자리)이 살아 있으면 서버 secWho로 확인하고 들어온다.
+    //    관리자 학번은 verifyBySid·생년월일 로그인이 거절되므로(v126) 이 길이 유일하다. 체크리스트는 보기용이라 출입증 원문은 저장하지 않는다.
+    try {
+      const a2 = JSON.parse(localStorage.getItem('kistar_auth_url2') || 'null');
+      const tok = a2 && String(a2.birth || a2.birthDate || '');
+      if (a2 && a2.isAdmin && /^\d{24}$/.test(tok) && (!a2.tokenExp || Date.now() < a2.tokenExp)) {
+        const SURL = (localStorage.getItem('kistar_stg_hub')||'https://stg-not-set.invalid/exec');
+        const cbW = '__secWhoCb_' + Date.now();
+        autoWait(true);
+        window[cbW] = function (r) {
+          delete window[cbW];
+          autoWait(false);
+          const sc = document.getElementById('__secWhoScript'); if (sc) sc.remove();
+          if (r && r.status === 'ok' && String(r.sid) === String(a2.studentId)) {
+            const full = (r.perms || []).indexOf('전체') > -1;
+            localStorage.setItem('kistar_auth', JSON.stringify({
+              name: a2.name || '', dept: a2.dept || '사업단', studentId: a2.studentId,
+              role: full ? 'admin' : 'staff', isAdmin: full, isStaff: true, loginTime: Date.now()
+            }));
+            const overlay = document.getElementById('auth-overlay');
+            if (overlay) overlay.classList.add('hidden');
+            // 같은 창에 남아 있던 학생 로그인(본인 학과만 열림)으로 잠긴 학과 버튼을 푼다 — 직원은 5개 학과 모두
+            document.querySelectorAll('.dept-btn.disabled').forEach(function (x) { x.classList.remove('disabled'); });
+            showLogoutBtn();
+          } else {
+            runAutoLoginStudent();
+            const m = document.getElementById('auth-msg');
+            if (m) { m.style.color = ''; m.textContent = '데이터허브 대문 출입증을 확인하지 못했습니다 (' + ((r && r.status) || '응답 없음') + ') — 대문에서 다시 로그인한 뒤 「이수 체크리스트」를 눌러 주세요.'; }
+          }
+        };
+        const sw = document.createElement('script'); sw.crossOrigin = 'anonymous'; sw.id = '__secWhoScript';
+        sw.onerror = function () { delete window[cbW]; autoWait(false); runAutoLoginStudent(); };
+        sw.src = SURL + '?action=secWho&token=' + encodeURIComponent(tok) + '&callback=' + cbW;
+        (document.head || document.documentElement).appendChild(sw);
+        return;
+      }
+    } catch (e0) {}
+    runAutoLoginStudent();
+  }
+  function runAutoLoginStudent() {
+    // 1. URL 파라미터 자동로그인 (데이터허브에서 넘어온 경우)
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const sid = urlParams.get('sid');
+      const token = urlParams.get('t');
+      if (sid && token) {
+        const decoded = decodeURIComponent(atob(token));
+        if (decoded.startsWith(sid + ':')) {
+          // GAS URL2로 verifyBySid 요청
+          const SCRIPT_URL2 = (localStorage.getItem('kistar_stg_hub')||'https://stg-not-set.invalid/exec');
+          const cbName = '__autoLoginCb_' + Date.now();
+          autoWait(true);
+          window[cbName] = function(result) {
+            delete window[cbName];
+            autoWait(false);
+            const s = document.getElementById('__autoLoginScript');
+            if (s) s.remove();
+            if (result.status === 'ok') {
+              localStorage.setItem('kistar_auth', JSON.stringify({
+                name: result.name, dept: result.dept, studentId: sid,
+                role: result.role || '', isAdmin: result.isAdmin || false,
+                isStaff: result.isStaff || false, loginTime: Date.now()
+              }));
+              const overlay = document.getElementById('auth-overlay');
+              if (overlay) overlay.classList.add('hidden');
+              showLogoutBtn();
+            }
+          };
+          const s = document.createElement('script'); s.crossOrigin = 'anonymous';   // 구글 계정 여러 개여도 정상 (2026-10-13)
+          s.id = '__autoLoginScript';
+          s.src = SCRIPT_URL2 + '?action=verifyBySid&studentId=' + encodeURIComponent(sid) + '&token=' + encodeURIComponent(token) + '&callback=' + cbName;
+          (document.head || document.documentElement).appendChild(s);
+          return;
+        }
+      }
+    } catch(e) {}
+
+    // 2. 기존 로그인 세션 복원
+    try {
+      const auth = localStorage.getItem('kistar_auth');
+      if (auth) {
+        const overlay = document.getElementById('auth-overlay');
+        if (overlay) overlay.classList.add('hidden');
+        showLogoutBtn();
+      }
+    } catch(e) {}
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', runAutoLogin);
+  } else {
+    runAutoLogin();
+  }
+
+  function doLogout() {
+    localStorage.removeItem('kistar_auth');
+    document.getElementById('auth-overlay').classList.remove('hidden');
+    document.getElementById('user-bar').style.display = 'none';
+    document.getElementById('auth-id').value = '';
+    document.getElementById('auth-birth').value = '';
+    document.getElementById('auth-msg').textContent = '';
+    document.getElementById('auth-btn').disabled = false;
+  }
+
+  // 로그인 성공 시 로그아웃 버튼 표시
+  function showLogoutBtn() {
+    const bar = document.getElementById('user-bar');
+    if (!bar) return;
+    // auth를 함수 스코프에서 선언
+    let auth = null;
+    try { auth = JSON.parse(localStorage.getItem('kistar_auth') || 'null'); } catch(e) {}
+    if (auth && auth.name) {
+      const badge = document.getElementById('user-name-badge');
+      if (badge) badge.textContent = auth.name + '님';
+      if (auth.isAdmin) {
+        const adminWrap = document.getElementById('admin-btn-wrap');
+        if (adminWrap) adminWrap.style.display = 'block';
+        const adminBtn = document.getElementById('admin-btn');
+        if (adminBtn) adminBtn.style.display = 'flex';
+      }
+    }
+    bar.style.display = 'flex';
+
+    // 데이터허브 이동 버튼 (자동로그인 토큰 포함)
+    try {
+      const dhBtn = document.getElementById('datahub-link');
+      const authNow = JSON.parse(localStorage.getItem('kistar_auth') || 'null');
+      if (dhBtn && authNow && authNow.studentId) {
+        const token = btoa(encodeURIComponent(authNow.studentId + ':' + (authNow.dept || '')));
+        dhBtn.href = 'portal_survey.html?sid=' + encodeURIComponent(authNow.studentId) + '&t=' + encodeURIComponent(token);
+        dhBtn.style.display = 'flex';
+      }
+    } catch(e2) {}
+
+    // 모바일에서 user-bar 높이만큼 페이지 상단 패딩 추가
+    const page = document.querySelector('.page') || document.body;
+    if (page) page.style.paddingTop = '44px';
+  }
+
+  // 학생 로그인 시 본인 학과 외 버튼 비활성화
+  (function() {
+    try {
+      const auth = JSON.parse(localStorage.getItem('kistar_auth') || 'null');
+      if (!auth || auth.isStaff) return; // 교직원이면 모두 활성화
+
+      const DEPT_MAP = {
+        '신소재공학부':  'mseng',
+        '전기전자공학부': 'ee',
+        '화공생명공학과': 'cbe',
+        '기계공학부':    'me',
+        '물리학과':     'phys',
+      };
+
+      const myCode = DEPT_MAP[auth.dept];
+      if (!myCode) return;
+
+      ['mseng','ee','cbe','me','phys'].forEach(code => {
+        if (code !== myCode) {
+          const btn = document.getElementById('btn-' + code);
+          if (btn) btn.classList.add('disabled');
+        }
+      });
+    } catch(e) {}
+  })();
+
+  function setPass() {
+    sessionStorage.setItem('kistar_pass', 'true');
+  }
+
+  function togglePassword() {
+    const input = document.getElementById('auth-birth');
+    const eyeOn = document.getElementById('eyeIcon');
+    const eyeOff = document.getElementById('eyeOffIcon');
+    const btn = document.getElementById('togglePw');
+    if (input.type === 'password') {
+      input.type = 'text';
+      eyeOn.style.display = 'none';
+      eyeOff.style.display = 'block';
+      btn.style.color = 'rgba(255,255,255,.8)';
+    } else {
+      input.type = 'password';
+      eyeOn.style.display = 'block';
+      eyeOff.style.display = 'none';
+      btn.style.color = 'rgba(255,255,255,.4)';
+    }
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<script>/* [시험용] make_stg.py — 저장소 분리(stg:) */
+(function(){var P='stg:';['localStorage','sessionStorage'].forEach(function(n){try{var s=window[n];
+var g=s.getItem.bind(s),st=s.setItem.bind(s),r=s.removeItem.bind(s),k=s.key.bind(s);
+s.getItem=function(x){return g(P+x)};s.setItem=function(x,v){return st(P+x,v)};s.removeItem=function(x){return r(P+x)};
+s.clear=function(){for(var i=s.length-1;i>=0;i--){var y=k(i);if(y&&y.indexOf(P)===0)r(y)}};}catch(e){}});
+document.addEventListener('DOMContentLoaded',function(){var b=document.createElement('div');
+b.textContent='시험용(스테이징) 화면 — 실제 학생 화면이 아닙니다 · 학생에게 공유 금지'+(localStorage.getItem('kistar_stg_hub')?'':' · 시험용 GAS 주소 미설정(setup.html)');
+b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#c62828;color:#fff;font:700 12px/1.6 "Malgun Gothic",sans-serif;text-align:center;padding:2px 6px;pointer-events:none';
+document.body.appendChild(b);document.body.style.paddingTop=(parseInt(getComputedStyle(document.body).paddingTop)||0)+22+'px';});})();
+</script>
+
+<meta charset="UTF-8">
+<script src="admin_guard.js"></script><!-- ★ 2026-10-20 직원은 권한 있는 화면·링크만 (T94) -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>마일리지 현황 대시보드 | KI-STAR 관리자</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f4f0;--surface:#fff;--surface2:#f0efe9;--border:#dddbd3;
+  --text:#1a1916;--text2:#6b6960;--text3:#9a9890;
+  --navy:#0b1f3a;--accent:#7B1F2A;--accent-light:#fdf0ee;
+  --green:#2d7a4f;--green-light:#edf7f1;
+  --amber:#a0620a;--amber-light:#fdf5e6;
+  --blue:#1a5fa8;--blue-light:#eaf1fb;
+  --purple:#5b3fa6;--purple-light:#f2effe;
+  --red:#c8392b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Malgun Gothic','맑은 고딕','Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:0 0 4rem}
+.top-bar{background:rgba(11,31,58,.96);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.top-bar-left{display:flex;align-items:center;gap:10px}
+.top-badge{font-size:10px;font-weight:700;background:var(--accent);color:#fff;padding:3px 8px;border-radius:4px}
+.top-title{font-size:13px;font-weight:600;color:#fff}
+.top-back{display:flex;align-items:center;gap:4px;color:rgba(255,255,255,.6);text-decoration:none;font-size:12px;transition:color .15s}
+.top-back:hover{color:#fff}
+.container{max-width:1100px;margin:0 auto;padding:1.5rem 1rem}
+.grade-tab{padding:5px 14px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text2);font-size:11px;font-family:inherit;cursor:pointer;font-weight:600;transition:all .15s}
+.grade-tab.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.grade-tab:hover:not(.active){border-color:var(--navy);color:var(--navy)}
+.sem-tabs{display:flex;gap:8px;margin-bottom:1.5rem;flex-wrap:wrap}
+.sem-tab{padding:8px 20px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text2);font-size:13px;font-family:inherit;cursor:pointer;font-weight:600;transition:all .15s}
+.sem-tab.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.sem-tab:hover:not(.active){border-color:var(--navy);color:var(--navy)}
+.summary-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:1.5rem}
+@media(max-width:900px){.summary-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){.summary-grid{grid-template-columns:repeat(2,1fr)}}
+.summary-card{background:var(--surface);border:0.5px solid var(--border);border-radius:12px;padding:16px 18px}
+.summary-label{font-size:11px;color:var(--text3);margin-bottom:6px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.summary-val{font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;line-height:1}
+.summary-sub{font-size:11px;color:var(--text3);margin-top:4px}
+.card-total .summary-val{color:var(--navy)}
+.card-data .summary-val{color:var(--amber)}
+.card-pass .summary-val{color:var(--green)}
+.card-fail .summary-val{color:var(--red)}
+.card-rate .summary-val{color:var(--blue)}
+.top5-section{background:var(--surface);border:0.5px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:1.5rem}
+.section-title{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.top5-list{display:flex;flex-direction:column;gap:8px}
+.top5-item{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface2);border-radius:8px}
+.top5-rank{width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.top5-rank.gold{background:#d4af37}
+.top5-rank.silver{background:#9e9e9e}
+.top5-rank.bronze{background:#cd7f32}
+.top5-info{flex:1}
+.top5-name{font-size:13px;font-weight:600}
+.top5-meta{font-size:11px;color:var(--text3);margin-top:2px}
+.top5-pts{font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700;color:var(--blue)}
+.top5-badge{font-size:10px;padding:2px 8px;border-radius:99px;font-weight:600;margin-left:6px}
+.badge-pass{background:var(--green-light);color:var(--green)}
+.badge-fail{background:var(--accent-light);color:var(--accent)}
+.table-section{background:var(--surface);border:0.5px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:1.5rem}
+.table-header{padding:14px 20px;border-bottom:0.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.table-search{padding:7px 12px;border:1px solid var(--border);border-radius:7px;font-size:12px;font-family:inherit;background:var(--surface2);outline:none;width:200px}
+.table-search:focus{border-color:var(--navy);background:var(--surface)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{background:var(--navy);color:#fff;padding:10px 12px;text-align:left;font-weight:600;white-space:nowrap;position:sticky;top:0}
+thead th.num{text-align:right}
+tbody tr{border-bottom:0.5px solid var(--border);transition:background .1s}
+tbody tr:hover{background:var(--surface2)}
+tbody td{padding:9px 12px;white-space:nowrap}
+tbody td.num{text-align:right;font-family:'JetBrains Mono',monospace}
+.badge-40{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700}
+.badge-40.pass{background:var(--green-light);color:var(--green)}
+.badge-40.fail{background:var(--accent-light);color:var(--accent)}
+.dept-tag{font-size:10px;padding:2px 6px;border-radius:4px;background:var(--surface2);color:var(--text2);white-space:nowrap}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap}
+.btn-print{display:flex;align-items:center;gap:6px;padding:8px 16px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text2);font-size:12px;font-family:inherit;cursor:pointer;font-weight:600;transition:all .15s}
+.btn-print:hover{border-color:var(--navy);color:var(--navy)}
+.btn-excel{display:flex;align-items:center;gap:6px;padding:8px 16px;border:none;border-radius:8px;background:var(--green);color:#fff;font-size:12px;font-family:inherit;cursor:pointer;font-weight:600;transition:opacity .15s}
+.btn-excel:hover{opacity:.85}
+.loading-state{text-align:center;padding:3rem;color:var(--text3);font-size:13px}
+.spinner{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--navy);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty-state{text-align:center;padding:3rem;color:var(--text3);font-size:13px}
+/* 휴대폰: 학년별 상위 5명 1열 (2026-10-14 — 전에는 인쇄 블록 안에 있어 적용되지 않았다) */
+@media(max-width:700px){#top5Grid{grid-template-columns:1fr!important}}
+#access-denied{display:none;max-width:400px;margin:4rem auto;text-align:center;padding:2rem;background:var(--surface);border-radius:16px;border:1px solid var(--border)}
+@media print{
+  .top-bar,.sem-tabs,.btn-group,.table-search{display:none!important}
+  body{background:#fff;padding:0}
+  .container{max-width:100%;padding:.5rem}
+  .summary-grid{grid-template-columns:repeat(5,1fr)!important}
+  .summary-card,.top5-section,.table-section{border:1px solid #ccc!important;break-inside:avoid}
+  .summary-val{font-size:22px!important}
+  thead th{background:#0b1f3a!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  tbody tr:nth-child(even){background:#f8f8f8!important}
+  .print-header{display:block!important}
+  @page{margin:10mm 8mm}
+}
+.print-header{display:none;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #333}
+.print-header-title{font-size:15pt;font-weight:700}
+.print-header-sub{font-size:10pt;color:#555;margin-top:3px}
+</style>
+</head>
+<body>
+
+<div class="print-header" id="printHeader">
+  <div class="print-header-title" id="printTitle">마일리지 현황 대시보드</div>
+  <div class="print-header-sub" id="printSub"></div>
+</div>
+
+<div id="access-denied">
+  <p style="font-size:32px;margin-bottom:1rem">🔒</p>
+  <h2 style="font-size:18px;margin-bottom:.5rem">관리자 전용</h2>
+  <p style="font-size:13px;color:var(--text2);margin-bottom:1.5rem">관리자 계정으로 로그인 후 이용하세요.</p>
+  <a href="portal_survey.html" style="display:inline-block;padding:10px 24px;background:var(--navy);color:#fff;border-radius:8px;text-decoration:none;font-size:13px;font-weight:600">홈으로 돌아가기</a>
+</div>
+
+<div id="main-content" style="display:none">
+
+<div class="top-bar">
+  <div class="top-bar-left">
+    <span class="top-badge">관리자</span>
+    <span class="top-title">마일리지 현황 대시보드</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <a href="admin_board.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(212,175,55,.15);color:#e3c04a;font-size:12px;font-weight:600;text-decoration:none;transition:all .15s" onmouseover="this.style.background='rgba(212,175,55,.28)'" onmouseout="this.style.background='rgba(212,175,55,.15)'">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="1.5" width="10" height="9" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M1 4.5h10M4.5 4.5v6" stroke="currentColor" stroke-width="1.3"/></svg>
+      활동별 현황 · 증빙
+    </a>
+    <a href="admin_schedule.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(14,165,233,.12);color:#0ea5e9;font-size:12px;font-weight:600;text-decoration:none;transition:all .15s" onmouseover="this.style.background='rgba(14,165,233,.25)'" onmouseout="this.style.background='rgba(14,165,233,.12)'">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.3"/><path d="M3 6h6M6 3v6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      일정조사 현황
+    </a>
+    <a href="https://ku-kistar.github.io/kistar-checklist/stg/calendar.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(232,160,168,.13);color:#e8a0a8;font-size:12px;font-weight:600;text-decoration:none;transition:all .15s" onmouseover="this.style.background='rgba(232,160,168,.26)'" onmouseout="this.style.background='rgba(232,160,168,.13)'">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="2" width="10" height="9" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M1 4.7h10M3.6 1v2.2M8.4 1v2.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      업무·학사 캘린더
+    </a>
+    <a href="portal_survey.html" class="top-back">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M8 2L4 6l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      홈으로
+    </a>
+  </div>
+</div>
+
+<div class="container">
+
+    <div class="sem-tabs" id="semTabs">
+    <!-- 학기 탭은 buildSemTabs()가 서버에서 받아 그린다 -->
+  </div>
+
+  <div id="loadingState" class="loading-state">
+    <div class="spinner"></div>
+    마일리지 데이터를 불러오는 중...
+  </div>
+
+  <div id="dashContent" style="display:none">
+
+    <div class="summary-grid">
+      <div class="summary-card card-total">
+        <div class="summary-label">총 인원</div>
+        <div class="summary-val" id="sumTotalReg">—</div>
+        <div class="summary-sub" id="sumTotalRegSub">전체 등록 학생</div>
+      </div>
+      <div class="summary-card card-data">
+        <div class="summary-label">데이터 인원</div>
+        <div class="summary-val" id="sumTotal">—</div>
+        <div class="summary-sub" id="sumTotalSub">마일리지 기록 있음</div>
+      </div>
+      <div class="summary-card card-pass">
+        <div class="summary-label">40점 달성</div>
+        <div class="summary-val" id="sumPass">—</div>
+        <div class="summary-sub" id="sumPassPct">장학금 수급 자격</div>
+      </div>
+      <div class="summary-card card-fail">
+        <div class="summary-label">40점 미달</div>
+        <div class="summary-val" id="sumFail">—</div>
+        <div class="summary-sub" id="sumFailPct">추가 활동 필요</div>
+      </div>
+      <div class="summary-card card-rate">
+        <div class="summary-label">달성률</div>
+        <div class="summary-val" id="sumRate">—</div>
+        <div class="summary-sub">40점 기준</div>
+      </div>
+    </div>
+
+    <div class="top5-section">
+      <div class="section-title">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1l1.8 3.6L13 5.3l-3 2.9.7 4.1L7 10.3l-3.7 1.9.7-4.1-3-2.9 4.2-.7z" stroke="#d4af37" stroke-width="1.3" fill="#d4af37"/></svg>
+        학년별 우수학생 장학금 후보 (상위 5명)
+        <span style="font-size:11px;font-weight:400;color:var(--text3)" id="semLabel"></span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px" id="top5Grid">
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--blue);margin-bottom:8px;padding:4px 8px;background:var(--blue-light);border-radius:6px;text-align:center">2학년</div>
+          <div class="top5-list" id="top5List2"></div>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--green);margin-bottom:8px;padding:4px 8px;background:var(--green-light);border-radius:6px;text-align:center">3학년</div>
+          <div class="top5-list" id="top5List3"></div>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--purple);margin-bottom:8px;padding:4px 8px;background:var(--purple-light);border-radius:6px;text-align:center">4학년</div>
+          <div class="top5-list" id="top5List4"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-section">
+      <div class="table-header">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;flex:1">
+          <div class="section-title" style="margin-bottom:0">
+            명단
+            <span style="font-size:11px;font-weight:400;color:var(--text3)" id="tableCount"></span>
+          </div>
+          <!-- 학년 탭 -->
+          <div style="display:flex;gap:5px;flex-wrap:wrap" id="gradeTabs">
+            <button class="grade-tab active" data-grade="all" onclick="selectGrade('all',this)">전체</button>
+            <button class="grade-tab" data-grade="2" onclick="selectGrade('2',this)">2학년</button>
+            <button class="grade-tab" data-grade="3" onclick="selectGrade('3',this)">3학년</button>
+            <button class="grade-tab" data-grade="4" onclick="selectGrade('4',this)">4학년</button>
+            <button class="grade-tab" data-grade="" onclick="selectGrade('',this)">미지정</button>
+          </div>
+        </div>
+        <div class="btn-group">
+          <input type="text" class="table-search" id="tableSearch" placeholder="이름 또는 학번 검색" oninput="filterTable(this.value)">
+          <button class="btn-excel" data-dl="마일리지 CSV" onclick="exportCSV()">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 2h6l3 3v6a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" stroke="white" stroke-width="1.3"/><path d="M7 2v4h4M4 7h5M4 9h3" stroke="white" stroke-width="1.1" stroke-linecap="round"/></svg>
+            CSV 내보내기
+          </button>
+          <button class="btn-print" data-dl="인쇄" onclick="printDash()">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M3 4V1h7v3M3 9H1V5h11v4h-2M3 7h7v4H3V7z" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            인쇄 / PDF
+          </button>
+        </div>
+      </div>
+      <!-- 동점자 알림 -->
+      <div id="tieAlert" style="display:none;padding:8px 20px;background:#fdf5e6;border-bottom:1px solid #f0d9a8;font-size:12px;color:var(--amber)"></div>
+      <div class="table-wrap">
+        <table id="mainTable">
+          <thead>
+            <tr>
+              <th>순위</th>
+              <th>이름</th>
+              <th>학번</th>
+              <th>학과</th>
+              <th class="num">학년</th>
+              <th class="num">누적 마일리지</th>
+              <th>40점 달성</th>
+            </tr>
+          </thead>
+          <tbody id="mainTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+</div>
+
+<script>
+const EXEC_URL = (localStorage.getItem('kistar_stg_hub')||'https://stg-not-set.invalid/exec');
+const SEM_TOTAL_REG = {"2025-1":96,"2025-2":100,"2026-1":108,"2026-2":null};
+let SEM_LIST = [];
+let currentSem = "2026-2";
+const GOAL = 40;
+// ★ 2026-10-24 T115 — 이름·학번·학과 등 시트 값은 글자로만 넣는다
+function esc(v) {
+  return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function jsArg(v) { return esc(JSON.stringify(String(v == null ? '' : v))); }   // onclick="f(…)" 안의 값
+// ★ T115 — CSV 칸: 엑셀이 수식(= + - @)으로 실행하지 않게 앞에 ' · 쉼표·따옴표는 큰따옴표로 감쌈
+function csvCell(v) {
+  let s = String(v == null ? '' : v);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function buildSemTabs(cb) {
+  const cbName = '__semCb_' + Date.now();
+  window[cbName] = function(d) {
+    delete window[cbName];
+    if (d && d.semesters && d.semesters.length) {
+      SEM_LIST = d.semesters.map(s => s.sem);
+      currentSem = d.live || SEM_LIST[SEM_LIST.length - 1];
+    }
+    const box = document.getElementById('semTabs');
+    if (box) {
+      box.innerHTML = SEM_LIST.map(s =>
+        '<button class="sem-tab' + (s === currentSem ? ' active' : '') +
+        '" data-sem="' + esc(s) + '" onclick="selectSem(' + jsArg(s) + ',this)">' + esc(s) + '학기</button>'
+      ).join('') +
+      '<button class="sem-tab" data-sem="전체" onclick="selectSem(\'전체\',this)">전체</button>';
+    }
+    if (cb) cb();
+  };
+  const s = document.createElement('script'); s.crossOrigin = 'anonymous';   // 구글 계정 여러 개여도 정상 (2026-10-13)
+    s.src = EXEC_URL + '?action=getSemesters&callback=' + cbName;
+  document.head.appendChild(s);
+}
+let tableRows = [];
+let visibleRows = [];
+let ROSTER_2026_1 = {};
+let ELIGIBLE = {};
+let MILEAGE_DATA = {};
+
+// ★ 2026-10-07 T37 — 관리자 기능은 서버가 학번+생년월일을 다시 확인한다
+function _admCred() {
+  try {
+    const a = JSON.parse(localStorage.getItem("kistar_auth_url2") || "null") || {};
+    return { reqId: a.studentId || "", reqBirth: a.birth || a.birthDate || "" };
+  } catch (e) { return {}; }
+}
+
+function callGAS(params) {
+  return new Promise(function(resolve, reject) {
+    const cbName = "_cb_" + Date.now();
+    const script = document.createElement("script"); script.crossOrigin = 'anonymous';   // 구글 계정 여러 개여도 정상 (2026-10-13)
+    const url = EXEC_URL + "?" + Object.entries(Object.assign({callback: cbName}, _admCred(), params))
+      .map(function([k,v]){return k+"="+encodeURIComponent(v);}).join("&");
+    window[cbName] = function(data) {
+      delete window[cbName];
+      document.body.removeChild(script);
+      resolve(data);
+    };
+    script.onerror = function() { delete window[cbName]; document.body.removeChild(script); reject(new Error("GAS 호출 실패")); };
+    script.src = url;
+    document.body.appendChild(script);
+  });
+}
+
+async function loadData() {
+  try {
+    // getMileageSummary 호출 — 학번별 학기별 합산 데이터
+    const res = await callGAS({action: "getMileageSummary"});
+    if (!res || res.status !== "ok") throw new Error((res && res.message) || "데이터 오류");
+
+    // res.summary: 배열 [ { studentId, name, dept, total, bySemester: {"2026-1": N, ...}, ... } ]
+    ELIGIBLE = res.eligible || {};   // ★ 학기별 대상자 명단
+    MILEAGE_DATA = {};
+    ROSTER_2026_1 = {};
+    (res.summary || []).forEach(function(d) {
+      var sid = d.studentId;
+      // MILEAGE_DATA 재구성
+      MILEAGE_DATA[sid] = { name: d.name, dept: d.dept };
+      Object.entries(d.bySemester || {}).forEach(function([sem, pts]) {
+        MILEAGE_DATA[sid][sem] = pts;
+      });
+      // 2026-1 등록 학생이면 ROSTER에도 추가
+      // 모든 학생 ROSTER에 추가 (0점 포함)
+        ROSTER_2026_1[sid] = { name: d.name, dept: d.dept, score: 0, grade: d.grade || '' };
+    });
+
+    document.getElementById("loadingState").style.display = "none";
+    document.getElementById("dashContent").style.display = "block";
+    renderDash(currentSem);
+  } catch(e) {
+    document.getElementById("loadingState").innerHTML =
+      "<p style=\"color:var(--red,#c8392b);margin-top:2rem\">데이터 로드 실패: " + esc(e.message) + "<br><button onclick=\"loadData()\" style=\"margin-top:8px;padding:6px 16px;border-radius:6px;border:1px solid #ccc;cursor:pointer\">다시 시도</button></p>";
+  }
+}
+
+window.addEventListener("DOMContentLoaded", function() {
+  try {
+    const auth = JSON.parse(localStorage.getItem("kistar_auth_url2") || "null");
+    const EXPIRE_MS = 8*60*60*1000;
+    if (!auth || !auth.studentId || Date.now()-(auth.loginTime||0)>EXPIRE_MS||(auth.tokenExp&&Date.now()>auth.tokenExp)) {   // ★ 2026-10-16 관리자 출입증(6시간) 만료도 같이 본다
+      document.getElementById("access-denied").style.display="block"; return;
+    }
+    // GAS 서버사이드 관리자 재검증
+    callGAS({
+      action: "verifyAdmin",
+      studentId: auth.studentId,
+      page: "admin_mileage",
+      userAgent: navigator.userAgent
+    }).then(function(res) {
+      if (res && res.isAdmin) {
+        document.getElementById("main-content").style.display="block";
+        buildSemTabs(loadData);
+      } else {
+        document.getElementById("access-denied").style.display="block";
+      }
+    }).catch(function() {
+      document.getElementById("access-denied").style.display="block";
+    });
+  } catch(e) { document.getElementById("access-denied").style.display="block"; }
+});
+
+function selectSem(sem, btn) {
+  currentSem = sem;
+  document.querySelectorAll(".sem-tab").forEach(function(t){t.classList.remove("active");});
+  btn.classList.add("active");
+  renderDash(sem);
+}
+
+function renderDash(sem) {
+  // 전체 명단(ROSTER) 기반으로 0점 학생 포함
+  // ★ 그 학기 대상자만 남긴다. closed 학기는 스냅샷 명단, live 는 재적정보 계산.
+  //   명단이 비어 있으면 전체를 그대로 쓴다 (기존 동작 유지)
+  const _el = ELIGIBLE[sem];
+  const allRoster0 = Object.entries(ROSTER_2026_1);
+  const allRoster = (_el && _el.length)
+    ? allRoster0.filter(function([sid]){ return _el.indexOf(String(sid)) >= 0; })
+    : allRoster0;
+  const students = [];
+
+    if (sem !== "전체") {
+    allRoster.forEach(function([sid, d]) {
+        const total = (MILEAGE_DATA[sid] && MILEAGE_DATA[sid][sem]) || 0;
+      students.push({studentId:sid, name:d.name, dept:d.dept, total:total, grade:d.grade||''});
+    });
+  } else {
+    Object.entries(MILEAGE_DATA).forEach(function([sid, d]) {
+      let total = 0;
+      if (sem === "전체") {
+        total = SEM_LIST.reduce((a, s2) => a + (d[s2] || 0), 0);
+      } else {
+        total = d[sem] || 0;
+      }
+      students.push({studentId:sid, name:d.name, dept:d.dept, total:total, grade:d.grade||''});
+    });
+  }
+
+  // 전체탭: 학년순 → 마일리지 내림차순 정렬
+  students.sort(function(a,b){
+    const ga = parseInt(a.grade)||99, gb = parseInt(b.grade)||99;
+    if (ga !== gb) return ga - gb;
+    return b.total - a.total;
+  });
+  tableRows = students;
+  currentGrade = "all";
+  document.querySelectorAll(".grade-tab").forEach(function(t){
+    t.classList.toggle("active", t.dataset.grade === "all");
+  });
+
+  const totalReg = sem==="전체" ? 108 : ((_el && _el.length) ? _el.length : (SEM_TOTAL_REG[sem]||null));
+  const dataCount = students.length;
+  const passed = students.filter(function(s){return s.total>=GOAL;}).length;
+  const failed = dataCount - passed;
+  const rate = dataCount>0 ? Math.round(passed/dataCount*100) : 0;
+
+  document.getElementById("sumTotalReg").textContent = totalReg||"—";
+  document.getElementById("sumTotalRegSub").textContent = "전체 등록 학생";
+  document.getElementById("sumTotal").textContent = dataCount;
+  document.getElementById("sumTotalSub").textContent = totalReg ? "전체의 "+Math.round(dataCount/totalReg*100)+"%" : "마일리지 기록 있음";
+  document.getElementById("sumPass").textContent = passed;
+  document.getElementById("sumFail").textContent = failed;
+  document.getElementById("sumRate").textContent = rate+"%";
+  document.getElementById("sumPassPct").textContent = dataCount>0 ? "전체의 "+rate+"%" : "—";
+  document.getElementById("sumFailPct").textContent = dataCount>0 ? "전체의 "+(100-rate)+"%" : "—";
+
+  const semLabel = sem==="전체" ? "(2025-1 + 2025-2 + 2026-1)" : "("+sem+"학기)";
+  document.getElementById("semLabel").textContent = semLabel;
+  document.getElementById("tableCount").textContent = dataCount+"명";
+
+  // 동점자 알림 (학년별 상위 5위 내 동점 체크)
+  checkTieAlert(students);
+  renderTop5(students);
+  renderTable(students);
+  document.getElementById("printTitle").textContent = (sem==="전체"?"전체":sem+"학기")+" 마일리지 현황";
+  document.getElementById("printSub").textContent = semLabel+" | 기준: 40점 | 달성: "+passed+"명 / 데이터: "+dataCount+"명 / 전체: "+(totalReg||"—")+"명 | 출력일: "+new Date().toLocaleDateString("ko-KR");
+}
+
+function renderTop5(students) {
+  const rankClass = ["gold","silver","bronze","",""];
+  [2,3,4].forEach(function(grade) {
+    const el = document.getElementById("top5List" + grade);
+    if (!el) return;
+    const gradeStudents = students
+      .filter(function(s){ return String(s.grade) === String(grade); })
+      .slice(0, 5);
+    if (!gradeStudents.length) {
+      el.innerHTML = "<div class=\"empty-state\" style=\"font-size:11px;padding:12px 0\">해당 학년 데이터 없음</div>";
+      return;
+    }
+    el.innerHTML = gradeStudents.map(function(s,i) {
+      return "<div class=\"top5-item\"><div class=\"top5-rank "+rankClass[i]+"\">"+(i+1)+"</div>"
+        +"<div class=\"top5-info\"><div class=\"top5-name\">"+esc(s.name)
+        +" <span style=\"font-size:11px;color:var(--text3)\">("+esc(s.studentId)+")</span>"
+        +"<span class=\"top5-badge "+(s.total>=GOAL?"badge-pass":"badge-fail")+"\">"
+        +(s.total>=GOAL?"✓ 달성":"미달성")+"</span></div>"
+        +"<div class=\"top5-meta\">"+esc(s.dept)+"</div></div>"
+        +"<div class=\"top5-pts\">"+esc(s.total)+"점</div></div>";
+    }).join("");
+  });
+}
+
+function checkTieAlert(students) {
+  const el = document.getElementById("tieAlert");
+  const ties = [];
+  [2,3,4].forEach(function(grade) {
+    const gs = students.filter(function(s){ return String(s.grade) === String(grade) && s.total > 0; });
+    if (gs.length < 5) return;
+    const cutoff = gs[4].total; // 5위 점수
+    const tiedAt5 = gs.filter(function(s){ return s.total === cutoff; });
+    if (tiedAt5.length > 1) {
+      ties.push(esc(grade) + "학년: " + tiedAt5.map(function(s){return esc(s.name)+"("+esc(s.total)+"점)";}).join(", ") + " 동점 → 성적 확인 필요");
+    }
+  });
+  if (ties.length) {
+    el.style.display = "block";
+    el.innerHTML = "⚠️ <strong>5위권 내 동점자 발생</strong> — " + ties.join(" / ");
+  } else {
+    el.style.display = "none";
+  }
+}
+
+let currentGrade = "all";
+
+function selectGrade(grade, btn) {
+  currentGrade = grade;
+  document.querySelectorAll(".grade-tab").forEach(function(t){t.classList.remove("active");});
+  btn.classList.add("active");
+  document.getElementById("tableSearch").value = "";
+  const filtered = grade === "all"
+    ? tableRows
+    : tableRows.filter(function(s){ return String(s.grade) === String(grade); });
+  renderTable(filtered);
+  document.getElementById("tableCount").textContent = filtered.length + "명";
+}
+
+function renderTable(students) {
+  visibleRows = students;                 // CSV가 화면과 같은 범위를 내보내도록
+  const tbody = document.getElementById("mainTbody");
+  if (!students.length) {
+    tbody.innerHTML = "<tr><td colspan=\"7\" style=\"text-align:center;padding:2rem;color:var(--text3)\">데이터 없음</td></tr>";
+    return;
+  }
+  tbody.innerHTML = students.map(function(s,i) {
+    const gradeLabel = s.grade ? s.grade + "학년" : "—";
+    return "<tr>"
+      + "<td class=\"num\" style=\"color:var(--text3)\">" + (i+1) + "</td>"
+      + "<td style=\"font-weight:600\">" + esc(s.name) + "</td>"
+      + "<td style=\"color:var(--text2);font-family:JetBrains Mono,monospace\">" + esc(s.studentId) + "</td>"
+      + "<td><span class=\"dept-tag\">" + esc(s.dept) + "</span></td>"
+      + "<td class=\"num\" style=\"color:var(--text2)\">" + esc(gradeLabel) + "</td>"
+      + "<td class=\"num\" style=\"font-weight:700;color:" + (s.total>=GOAL?"var(--green)":"var(--red)") + "\">" + esc(s.total) + "</td>"
+      + "<td><span class=\"badge-40 " + (s.total>=GOAL?"pass":"fail") + "\">" + (s.total>=GOAL?"✓ 달성":"✗ 미달 (" + (GOAL-s.total) + "점 부족)") + "</span></td>"
+      + "</tr>";
+  }).join("");
+}
+
+function filterTable(query) {
+  const q = query.trim().toLowerCase();
+  const base = currentGrade === "all"
+    ? tableRows
+    : tableRows.filter(function(s){ return String(s.grade) === String(currentGrade); });
+  const filtered = q ? base.filter(function(s){return s.name.toLowerCase().includes(q)||s.studentId.includes(q);}) : base;
+  renderTable(filtered);
+  document.getElementById("tableCount").textContent = filtered.length + "명" + (q ? " (필터됨)" : "");
+}
+
+function exportCSV() {
+  // 화면에 보이는 범위(학년 탭·검색 반영)를 그대로 내보낸다
+  const src = visibleRows.length ? visibleRows : tableRows;
+  // 학번을 ="..." 로 감싸야 엑셀이 2.02217E+09 로 바꾸지 않는다
+  const rows = [["순번","이름","학번","학과","학년","마일리지","40점달성여부"]].concat(
+    src.map(function(s,i){return [i+1,s.name,'="'+String(s.studentId).replace(/[^0-9A-Za-z]/g,'')+'"',s.dept,(s.grade?s.grade+"학년":"—"),s.total,s.total>=GOAL?"달성":"미달성"];})
+  );
+  // 학번 칸(="…")만 그대로 두고 나머지는 csvCell — 수식 실행·쉼표 밀림 방지 (T115)
+  const csv = "\ufeff"+rows.map(function(r,ri){return r.map(function(v,ci){return (ri>0&&ci===2)?v:csvCell(v);}).join(",");}).join("\n");
+  const blob = new Blob([csv],{type:"text/csv;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href=url; a.download=currentSem+"학기_마일리지현황_"+new Date().toISOString().slice(0,10)+".csv";
+  a.click(); URL.revokeObjectURL(url);
+}
+
+function printDash() { window.print(); }
+
+window.addEventListener("pageshow", function(e) {
+  if (e.persisted) {
+    const auth = JSON.parse(localStorage.getItem("kistar_auth_url2")||"null");
+    const EXPIRE_MS = 8*60*60*1000;
+    if (!auth||!auth.studentId||Date.now()-(auth.loginTime||0)>EXPIRE_MS||(auth.tokenExp&&Date.now()>auth.tokenExp)) {   // ★ 2026-10-16 관리자 출입증(6시간) 만료도 같이 본다
+      document.getElementById("main-content").style.display="none";
+      document.getElementById("access-denied").style.display="block";
+    }
+  }
+});
+</script>
+</body>

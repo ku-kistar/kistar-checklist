@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<script>/* [시험용] make_stg.py — 저장소 분리(stg:) */
+(function(){var P='stg:';['localStorage','sessionStorage'].forEach(function(n){try{var s=window[n];
+var g=s.getItem.bind(s),st=s.setItem.bind(s),r=s.removeItem.bind(s),k=s.key.bind(s);
+s.getItem=function(x){return g(P+x)};s.setItem=function(x,v){return st(P+x,v)};s.removeItem=function(x){return r(P+x)};
+s.clear=function(){for(var i=s.length-1;i>=0;i--){var y=k(i);if(y&&y.indexOf(P)===0)r(y)}};}catch(e){}});
+document.addEventListener('DOMContentLoaded',function(){var b=document.createElement('div');
+b.textContent='시험용(스테이징) 화면 — 실제 학생 화면이 아닙니다 · 학생에게 공유 금지'+(localStorage.getItem('kistar_stg_hub')?'':' · 시험용 GAS 주소 미설정(setup.html)');
+b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#c62828;color:#fff;font:700 12px/1.6 "Malgun Gothic",sans-serif;text-align:center;padding:2px 6px;pointer-events:none';
+document.body.appendChild(b);document.body.style.paddingTop=(parseInt(getComputedStyle(document.body).paddingTop)||0)+22+'px';});})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>활동계획서 제출 | KI-STAR 차세대반도체 융합전공</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f4f0;--surface:#fff;--surface2:#f0efe9;--border:#dddbd3;
+  --text:#1a1916;--text2:#6b6960;--text3:#9a9890;
+  --accent:#7B1F2A;--accent-light:#fdf0ee;
+  --navy:#0b1f3a;--green:#2d7a4f;--green-light:#edf7f1;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body,input,textarea,select,button{font-family:'Malgun Gothic','맑은 고딕','Noto Sans KR',sans-serif;color:var(--text)}
+body{background:var(--bg);min-height:100vh;padding:0 0 4rem}
+#access-denied{display:none;max-width:400px;margin:4rem auto;text-align:center;padding:2rem;background:var(--surface);border-radius:16px;border:1px solid var(--border)}
+.top-bar-left{display:flex;align-items:center;gap:10px}
+.top-bar{background:rgba(11,31,58,0.95);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.top-badge{font-size:10px;font-weight:700;background:var(--accent);color:#fff;padding:3px 8px;border-radius:4px}
+.top-title{font-size:13px;font-weight:600;color:#fff;margin-left:10px}
+.top-back{display:flex;align-items:center;gap:4px;color:rgba(255,255,255,.6);text-decoration:none;font-size:12px}
+.top-back:hover{color:#fff}
+.container{max-width:820px;margin:0 auto;padding:2rem 1rem}
+.doc-header{background:var(--surface);border:0.5px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:1.5rem}
+.doc-header-top{background:var(--navy);padding:1.5rem 2rem;text-align:center}
+.doc-title{font-size:22px;font-weight:700;color:#fff;margin-bottom:4px}
+.doc-subtitle{font-size:12px;color:rgba(255,255,255,.6)}
+.doc-meta{display:flex;justify-content:space-between;padding:12px 20px;font-size:12px;color:var(--text2)}
+.form-section{background:var(--surface);border:0.5px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:1.25rem}
+.section-title{background:var(--navy);color:#fff;padding:12px 20px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+.section-num{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.section-body{padding:16px 20px}
+.info-table{width:100%;border-collapse:collapse;font-size:13px}
+.info-table td{border:1px solid var(--border);padding:8px 12px}
+.info-table .lbl{background:var(--surface2);font-weight:600;width:80px;text-align:center;color:var(--text2)}
+.info-table input{width:100%;border:none;outline:none;font-size:13px;background:transparent}
+.field{margin-bottom:1.6rem}
+.field:last-child{margin-bottom:0}
+.field-label{font-size:12px;font-weight:700;color:var(--text2);margin-bottom:6px;border-left:3px solid var(--navy);padding-left:8px}
+.field-hint{font-size:11px;color:var(--text3);font-weight:400;display:block;margin-top:3px}
+.field-textarea{width:100%;min-height:100px;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px;resize:none;background:var(--surface2);outline:none;transition:border-color .15s;line-height:1.7;overflow:hidden}
+.field-textarea:focus{border-color:var(--navy);background:var(--surface)}
+.field-input{width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;background:var(--surface2);outline:none}
+.field-input:focus{border-color:var(--navy);background:var(--surface)}
+.goal-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.goal-num{width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;line-height:1;text-align:center}
+.check-group{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.check-item{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;padding:6px 12px;border:1px solid var(--border);border-radius:8px;white-space:nowrap;background:var(--surface);transition:all .15s}
+.check-item:hover{border-color:var(--navy);background:var(--surface2)}
+.check-item input[type=checkbox],.check-item input[type=radio]{width:14px;height:14px;accent-color:var(--navy);flex-shrink:0}
+.check-item-other{display:flex;align-items:flex-start;gap:6px;cursor:pointer;font-size:13px;padding:6px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);width:100%;box-sizing:border-box;overflow:visible;margin-bottom:8px}
+.check-item-other input[type=checkbox],.check-item-other input[type=radio]{width:14px;height:14px;accent-color:var(--navy);flex-shrink:0}
+.check-item-other .other-label{white-space:nowrap;flex-shrink:0}
+.check-item-other .other-input{border:none;border-bottom:1px solid var(--border);outline:none;font-size:12px;background:transparent;min-width:80px;width:auto!important;max-width:none!important;flex:1;white-space:normal;word-break:break-word;overflow:visible}
+.course-plan-wrap{overflow-x:auto}
+.course-plan-table{width:100%;border-collapse:collapse;font-size:12px;min-width:500px;margin-top:8px}
+.course-plan-table th{background:var(--navy);color:#fff;padding:8px 10px;text-align:center;font-weight:600}
+.course-plan-table td{border:1px solid var(--border);padding:6px 8px;overflow:visible;white-space:normal;word-break:break-word}
+.course-plan-table td select,.course-plan-table td input{width:100%;border:none;outline:none;font-size:12px;background:transparent;font-family:inherit}
+.course-plan-table td select{cursor:pointer}
+.add-row-btn{display:flex;align-items:center;gap:5px;margin-top:8px;padding:6px 12px;border:1px dashed var(--border);border-radius:6px;background:transparent;color:var(--text3);font-size:12px;cursor:pointer;transition:all .15s}
+.add-row-btn:hover{border-color:var(--navy);color:var(--navy)}
+.del-row-btn{background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;padding:2px 6px}
+.del-row-btn:hover{color:var(--accent)}
+.submit-area{background:var(--surface);border:0.5px solid var(--border);border-radius:12px;padding:20px;margin-top:1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.submit-note{font-size:12px;color:var(--text2);line-height:1.6;flex:1}
+.btn-group{display:flex;gap:10px;flex-wrap:wrap}
+.btn-print{display:flex;align-items:center;gap:6px;padding:10px 20px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text2);font-size:13px;cursor:pointer;font-weight:500}
+.btn-print:hover{border-color:var(--navy);color:var(--navy)}
+.btn-submit{display:flex;align-items:center;gap:6px;padding:10px 24px;border:none;border-radius:8px;background:var(--navy);color:#fff;font-size:13px;cursor:pointer;font-weight:700}
+.btn-submit:hover{opacity:.88}
+.submit-result{margin-top:10px;font-size:12px;padding:10px 14px;border-radius:8px;display:none;width:100%}
+/* ★ 다시 열 때 상단 안내 (2026-10-06) */
+#planStateBanner{display:none;scroll-margin-top:80px;border-radius:12px;padding:14px 18px;margin-bottom:1.25rem;line-height:1.65}
+.ps-title{font-size:14px;font-weight:700;margin-bottom:3px}
+.ps-body{font-size:12.5px}
+.ps-ok{background:#edf7f1;border:1px solid #b7e4c7;color:#1f5e3b}
+.ps-wn{background:#fdf5e6;border:1px solid #f0d9a8;color:#7a4b06}
+.ps-er{background:#fdecea;border:2px solid #c8392b;color:#8a1f15;box-shadow:0 0 0 4px rgba(200,57,43,.10)}
+.ps-er .ps-title{font-size:16px}
+.ps-er .ps-title::before{content:'⛔ ';}
+.ps-btn{display:inline-block;margin-top:10px;padding:8px 16px;border:none;border-radius:8px;background:#c8392b;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.ps-btn:hover{background:#a82d21}
+.ps-note{margin-top:6px;font-size:12px;font-weight:700}
+.ps-ld{background:#eaf1fb;border:1px solid #b5d4f4;color:#1a4f8a}
+.ps-ld .ps-title::before{content:'';display:inline-block;width:12px;height:12px;margin-right:8px;border:2px solid #b5d4f4;border-top-color:#1a5fa8;border-radius:50%;animation:psSpin .8s linear infinite;vertical-align:-1px}
+@keyframes psSpin{to{transform:rotate(360deg)}}
+.req-miss{outline:2px solid #c8392b!important;outline-offset:2px;border-radius:4px;background:#fdecea!important}
+.submit-result.show{display:block}
+.submit-result.success{background:var(--green-light);color:var(--green);border:0.5px solid #b7e4c7}
+.submit-result.error{background:var(--accent-light);color:var(--accent)}
+.form-footer{max-width:820px;margin:1.5rem auto 0;text-align:center;font-size:11px;color:var(--text3);padding:1rem;border-top:0.5px solid var(--border)}
+.field-wrap{position:relative}
+.char-counter{font-size:10px;color:var(--text3);text-align:right;margin-top:3px;transition:color .2s}
+.char-counter.warn{color:var(--amber,#a0620a)}
+.char-counter.ok{color:var(--green)}
+.draft-bar{position:fixed;bottom:0;left:0;right:0;z-index:99999;background:rgba(11,31,58,0.96);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.draft-bar-left{display:flex;align-items:center;gap:8px;font-size:12px;color:rgba(255,255,255,.75)}
+.draft-status{font-size:11px;color:rgba(255,255,255,.5);margin-left:4px}
+.draft-btn{padding:6px 14px;border-radius:6px;border:none;font-size:12px;font-family:inherit;cursor:pointer;font-weight:600;transition:all .15s}
+.draft-btn-save{background:#1a5fa8;color:#fff}
+.draft-btn-save:hover{background:#154e8a}
+.draft-btn-clear{background:transparent;color:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.2)}
+.draft-btn-clear:hover{color:#fff;border-color:rgba(255,255,255,.5)}
+.draft-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;display:flex;align-items:center;justify-content:center}
+.draft-modal{background:#fff;border-radius:14px;padding:28px 24px;max-width:400px;width:90%;box-shadow:0 8px 40px rgba(0,0,0,.18)}
+.draft-modal h3{font-size:16px;font-weight:700;margin-bottom:8px;color:var(--navy)}
+.draft-modal p{font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:6px}
+.draft-modal-note{font-size:11px;color:var(--text3);background:var(--surface2);border-radius:6px;padding:8px 10px;line-height:1.7;margin:12px 0}
+.draft-modal-btns{display:flex;gap:8px;margin-top:16px;justify-content:flex-end}
+.draft-modal-btn-load{padding:9px 20px;border-radius:8px;border:none;background:var(--navy);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.draft-modal-btn-discard{padding:9px 16px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-size:13px;cursor:pointer;font-family:inherit}
+
+
+
+@media(max-width:768px){
+  .container{padding:1.2rem 1rem}
+  .info-table td{font-size:13px}
+}
+
+/* [FIX] 모바일 기본정보 테이블 - 테두리 통일 */
+@media(max-width:600px){
+  .top-bar{padding:8px 10px}
+  .top-title{font-size:11px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top-badge{font-size:9px;padding:2px 6px}
+  .container{padding:.75rem .65rem}
+  .doc-header-top{padding:1.1rem 1rem}
+  .doc-title{font-size:16px;word-break:keep-all;line-height:1.5;text-align:center}
+  .doc-subtitle{font-size:11px;text-align:center}
+  .doc-meta{flex-direction:column;gap:5px;padding:10px 14px;font-size:12px}
+  .section-title{padding:10px 12px;font-size:12px}
+  .section-body{padding:12px 12px}
+  .status-card-title{flex-direction:column;align-items:flex-start;gap:3px;padding:10px 14px}
+  .status-sub{font-size:10px;opacity:.7;display:block}
+  .status-card{font-size:12px;line-height:1.6}
+  .info-table{display:block}
+  .info-table tbody,.info-table tr{display:block}
+  .info-table tr{border-bottom:1px solid var(--border)!important}
+  .info-table td{display:inline-block;padding:7px 10px;font-size:12px;border:none;vertical-align:middle}
+  .info-table .lbl{width:68px;font-size:11px;background:var(--surface2)}
+  .info-table td:not(.lbl){width:calc(100% - 72px)}
+  .info-table input,.info-table select{font-size:12px}
+  .field-label{font-size:12px;line-height:1.5}
+  .field-hint{font-size:10px;display:block;margin-top:3px;color:var(--text3)}
+  .field-textarea{font-size:13px;min-height:80px;line-height:1.7}
+  .check-group{gap:5px}
+  .check-item{font-size:12px;padding:5px 9px}
+  .course-card-grid{grid-template-columns:1fr}
+  .check-item-other{font-size:12px;padding:5px 9px}
+  .course-plan-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+  .course-plan-wrap::-webkit-scrollbar{height:4px}
+  .course-plan-wrap::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+  .submit-area{flex-direction:column;padding:14px;gap:10px}
+  .btn-group{width:100%;flex-direction:column}
+  .btn-print,.btn-submit{width:100%;justify-content:center;font-size:13px;padding:11px 10px}
+  .draft-bar{padding:7px 10px;gap:6px;flex-wrap:nowrap}
+  .draft-bar-left{font-size:11px;flex:1;min-width:0}
+  .draft-status{display:none}
+  .draft-btn{padding:5px 10px;font-size:11px;white-space:nowrap}
+  .sign-header ul{font-size:11px;line-height:1.8}
+  .sign-header li{word-break:keep-all}
+  .sign-table{display:block}
+  .sign-table tbody,.sign-table tr{display:block}
+  .sign-table tr{border-bottom:1px solid var(--border)}
+  .sign-table td{display:block;padding:8px 10px;font-size:12px;border:none}
+  .sign-table .lbl{background:var(--surface2);width:100%;font-size:11px;border-bottom:1px solid var(--border)}
+  .sign-table .date-cell{width:100%}
+  .name-cell{flex-wrap:wrap;gap:6px}
+  .sign-upload-btn{display:flex!important;margin-left:0!important;margin-top:8px;width:100%;justify-content:center}
+  .sign-name-text{font-size:13px}
+}
+
+.status-card{background:var(--surface);border:0.5px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:1.25rem}
+.status-card-title{background:linear-gradient(135deg,#0b1f3a,#1a3a5c);color:#fff;padding:12px 20px;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:space-between}
+.status-card-body{padding:14px 20px}
+.status-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.status-item{text-align:center;padding:10px 6px;border-radius:8px;border:0.5px solid var(--border)}
+.status-item.ok{background:var(--green-light);border-color:#b7e4c7}
+.status-item.fail{background:var(--surface2)}
+.status-item-num{font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700;margin-bottom:2px}
+.status-item.ok .status-item-num{color:var(--green)}
+.status-item.fail .status-item-num{color:var(--text3)}
+.status-item-label{font-size:10px;color:var(--text2)}
+.status-item-sub{font-size:9px;color:var(--text3);margin-top:2px}
+.status-total{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:10px 14px;background:var(--surface2);border-radius:8px}
+.status-total-label{font-size:12px;color:var(--text2)}
+.status-total-val{font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700}
+.status-total-val.complete{color:var(--green)}
+.status-no-data{font-size:12px;color:var(--text3);text-align:center;padding:12px 0}
+
+
+
+.sign-section{background:var(--surface);border:0.5px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:1.5rem;break-inside:avoid;page-break-inside:avoid}
+.sign-header{padding:14px 18px;border-bottom:0.5px solid var(--border);background:var(--surface2)}
+.sign-header h3{font-size:14px;font-weight:700;color:var(--text)}
+.sign-header p{font-size:12px;color:var(--text2);margin-top:4px;line-height:1.6}
+.sign-body{padding:8px 18px}
+.sign-row{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.sign-stamp-wrap{display:inline-flex;align-items:center;gap:2px}
+.sign-name-text{font-size:15px;font-weight:600;color:var(--text);white-space:nowrap;line-height:1.4}
+.sign-in-wrap{position:relative;width:60px;height:60px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.sign-in{font-size:15px;color:var(--text3);font-weight:400;line-height:1.4;user-select:none}
+.sign-img-preview{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:60px;height:60px;object-fit:contain;mix-blend-mode:multiply;display:none;pointer-events:none}
+.sign-upload-btn{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;border:1.5px dashed var(--border);background:var(--surface2);color:var(--text2);font-size:12px;font-family:'Malgun Gothic','맑은 고딕','Noto Sans KR',sans-serif;cursor:pointer;transition:all .15s;white-space:nowrap;height:36px}
+.sign-upload-btn:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-light)}
+.sign-upload-btn.has-file{border-color:var(--green);color:var(--green);background:var(--green-light);border-style:solid}
+.sign-input{display:none}
+.sign-guide{font-size:11px;color:var(--text3);line-height:1.7;margin-top:12px;padding:10px 12px;background:var(--surface2);border-radius:8px}
+.sign-guide strong{color:var(--text2)}
+
+.sign-table{width:100%;border-collapse:collapse;margin-top:4px}
+.sign-table td{border:1px solid var(--border);padding:10px 16px;font-size:13px}
+.sign-table .lbl{background:var(--surface2);font-weight:700;text-align:center;width:90px;color:var(--text2)}
+.sign-table .date-cell{width:200px}
+.sign-table .name-cell{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;white-space:nowrap}
+.sign-date-input{border:none;outline:none;font-size:13px;background:transparent;font-family:inherit;color:var(--text);width:160px}
+.print-header{display:none}
+
+/* 관리자 조회 바 */
+.admin-lookup-bar{background:#eaf1fb;border:0.5px solid #b5d4f4;border-radius:10px;padding:12px 16px;margin:0 0 1rem;display:none;flex-direction:column;gap:8px}
+.admin-lookup-bar.show{display:flex}
+.admin-lookup-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.admin-lookup-label{font-size:11px;font-weight:700;color:#1a5fa8;background:#b5d4f4;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.admin-lookup-input{border:0.5px solid #b5d4f4;border-radius:6px;padding:6px 10px;font-size:13px;font-family:inherit;background:#fff;color:#1a1916;outline:none;width:150px}
+.admin-lookup-btn{padding:6px 14px;border-radius:6px;border:none;background:#1a5fa8;color:#fff;font-size:13px;font-family:inherit;cursor:pointer;white-space:nowrap;transition:background .15s}
+.admin-lookup-btn:hover{background:#154e8a}
+.admin-lookup-reset{padding:6px 12px;border-radius:6px;border:0.5px solid #b5d4f4;background:#fff;color:#1a5fa8;font-size:13px;font-family:inherit;cursor:pointer;transition:all .15s}
+.admin-lookup-result{font-size:12px;color:#2d7a4f;background:#edf7f1;border:0.5px solid #b7e4c7;border-radius:6px;padding:7px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.admin-lookup-result.error{color:#c8392b;background:#fdf0ee;border-color:#f5c6c0}
+.admin-lookup-result .alr-name{font-weight:700;font-size:13px;color:#1a1916}
+.admin-lookup-result .alr-date{margin-left:auto;font-size:11px;background:#d1fae5;color:#065f46;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.admin-lookup-result.error .alr-date{display:none}
+.admin-readonly-notice{display:flex;align-items:center;gap:6px;font-size:11px;color:#a0620a;background:#fdf5e6;border:0.5px solid #f0d9a8;border-radius:6px;padding:7px 12px;margin:0 0 .5rem}
+
+/* ── 화면에서 숨김 (print 전용) */
+.ta-print-clone{display:none}
+.print-text{display:none}
+
+@media print{
+  /* ── 숨김 요소 */
+  .top-bar,.draft-bar,.submit-area,.add-card-btn,.del-card-btn,.add-row-btn,.del-row-btn,
+  .char-counter,.draft-modal-overlay,#resetBtn,.btn-print,.sign-upload-btn,.status-card,
+  .admin-lookup-bar,.admin-readonly-notice,#btn-pdf,
+  .field-hint,.sign-header,.sign-guide{display:none!important}
+
+  /* ── 페이지 설정 */
+  @page{margin:12mm 10mm;size:A4}
+
+  /* ── 기본 */
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  body{background:#fff!important;padding:0!important;font-size:9.5pt!important;color:#000!important}
+  .container{padding:0!important;max-width:100%!important;width:100%!important}
+  a[href]:after{content:none!important}
+  a::after{content:''!important;display:none!important}
+
+  /* ── 섹션 — 자연 분리 허용 */
+  .form-section,.doc-header,.status-card{
+    border:1px solid #bbb!important;margin-bottom:10pt!important;
+    break-inside:auto!important;page-break-inside:auto!important;overflow:visible!important
+  }
+  .section-title{
+    background:#0b1f3a!important;color:#fff!important;
+    padding:6pt 10pt!important;font-size:10pt!important;
+    break-after:avoid!important;page-break-after:avoid!important
+  }
+  .section-num{background:rgba(255,255,255,0.2)!important;color:#fff!important}
+  .section-body{padding:10pt 14pt!important;break-inside:auto!important}
+
+  /* ── 필드 — 모두 auto (공백 방지) */
+  .field{margin-bottom:10pt!important;break-inside:auto!important;page-break-inside:auto!important}
+  .field-label{font-size:8.5pt!important;font-weight:700!important;margin-bottom:3pt!important;break-after:avoid!important}
+  .field-input,.course-plan-table td select,.course-plan-table td input{
+    background:#fff!important;border:1px solid #ccc!important;
+    height:auto!important;overflow:visible!important;font-size:9pt!important;padding:4pt 6pt!important
+  }
+
+  /* ── textarea 숨김, print-text 표시 ──*/
+  textarea{display:none!important}
+  .print-text{display:block!important;font-size:9pt!important;
+    white-space:pre-wrap!important;word-break:break-word!important;
+    line-height:1.55!important;color:#000!important;width:100%!important;
+    box-sizing:border-box!important;background:#f0efe9!important;
+    border:1px solid #ccc!important;border-radius:4px!important;
+    padding:4pt 6pt!important;min-height:0!important}
+  .course-plan-table .print-text{
+    border:none!important;border-radius:0!important;
+    background:transparent!important;padding:2px 0!important}
+  .check-item-other .print-text{
+    border:none!important;border-radius:0!important;
+    background:transparent!important;padding:0!important;
+    display:inline!important;font-size:12px!important}
+
+  /* ── 교과계획 테이블 */
+  .course-plan-table{break-inside:auto!important;page-break-inside:auto!important;margin-top:6pt!important}
+  .course-plan-table td{
+    white-space:normal!important;word-break:break-word!important;
+    overflow:visible!important;height:auto!important
+  }
+  .course-plan-table td span{
+    white-space:normal!important;word-break:break-word!important;
+    display:block!important;width:100%!important
+  }
+  .info-table td{padding:5pt 10pt!important}
+  /* ── 기타 직접입력 잘림 방지 */
+  .check-item-other{
+    max-width:none!important;width:auto!important;
+    white-space:normal!important;height:auto!important;
+    overflow:visible!important;flex-wrap:wrap!important
+  }
+  .check-item-other .other-label{white-space:nowrap!important}
+
+  /* ── goal-row / check-group */
+  .goal-row{break-inside:avoid!important;page-break-inside:avoid!important}
+  .check-group{gap:4pt 12pt!important;margin:3pt 0 6pt!important;}
+  .check-item{font-size:9pt!important}
+
+  /* ── 서명란 */
+  .sign-section{border:1px solid #ccc!important;margin-bottom:0!important;break-inside:avoid!important;page-break-inside:avoid!important}
+  .sign-body{padding:2px 0!important}
+  .sign-img-preview{display:block!important;width:70px!important;height:70px!important;object-fit:contain!important}
+  .sign-table td{padding:4pt 10pt!important;font-size:10pt!important;text-align:center;vertical-align:middle}
+  .sign-table .lbl{font-size:10pt!important;letter-spacing:0.05em!important}
+  .sign-table .name-cell{justify-content:center!important;gap:10px!important}
+
+  /* ── print-header */
+  .print-header{display:flex!important;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:8px;border-bottom:2px solid #0b1f3a}
+  .print-header-logo{font-size:10pt;font-weight:700;color:#0b1f3a;line-height:1.5}
+  .print-header-sub{font-size:9pt;color:#555}
+  .print-header-right{font-size:9pt;font-weight:600;color:#0b1f3a;white-space:nowrap}
+
+  /* ── doc-header */
+  .doc-header-top{background:#0b1f3a!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+  /* ── footer */
+  .footer,.form-footer{display:none!important}
+  .form-section:last-of-type{margin-bottom:0!important}
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+</head>
+<body>
+
+<div class="print-header" id="printHeader">
+  <div>
+    <div class="print-header-logo">차세대AI반도체특성화대학사업단</div>
+    <div class="print-header-sub">차세대반도체 융합전공</div>
+  </div>
+  <div class="print-header-right">2026-2학기 활동계획서 제출</div>
+</div>
+
+<div id="access-denied" style="display:none">
+  <p style="font-size:32px;margin-bottom:1rem">🔒</p>
+  <h2 style="font-size:18px;margin-bottom:.5rem">접근 권한 없음</h2>
+  <p style="font-size:13px;color:var(--text2);margin-bottom:1.5rem">관리자 계정으로 로그인 후 이용하세요.</p>
+  <a href="portal_survey.html" style="display:inline-block;padding:10px 24px;background:var(--navy);color:#fff;border-radius:8px;text-decoration:none;font-size:13px;font-weight:600">홈으로 돌아가기</a>
+</div>
+
+<div id="main-content" style="display:none">
+
+<!-- 관리자 학번 조회 바 -->
+<div class="admin-lookup-bar" id="adminLookupBar">
+  <div class="admin-lookup-top">
+    <span class="admin-lookup-label">관리자 조회 모드</span>
+    <input class="admin-lookup-input" type="text" id="lookupId" placeholder="학번 입력" maxlength="20" onkeydown="if(event.key==='Enter')lookupStudent()">
+    <button class="admin-lookup-btn" onclick="lookupStudent()">조회</button>
+    <button class="admin-lookup-reset" id="lookupResetBtn" style="display:none" onclick="resetLookup()">내 폼으로</button>
+    <button class="admin-lookup-btn" id="resubmitBtn" style="display:none;background:#a0620a;margin-left:4px" onclick="allowResubmit()">재제출 허용</button>
+  </div>
+  <div class="admin-lookup-result" id="lookupResult" style="display:none">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="flex-shrink:0"><circle cx="7" cy="7" r="6.5" fill="#2d7a4f"/><path d="M4 7l2 2 4-3.5" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
+    <span class="alr-name" id="lookupName"></span>
+    <span id="lookupDeptGrade" style="color:#6b6960;font-size:12px"></span>
+    <span class="alr-date" id="lookupSubmitDate"></span>
+  </div>
+</div>
+<div class="admin-readonly-notice" id="adminReadonlyNotice" style="display:none">
+  <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="#a0620a" stroke-width="1.2"/><path d="M6.5 4v3.5M6.5 9.5h.01" stroke="#a0620a" stroke-width="1.2" stroke-linecap="round"/></svg>
+  관리자 조회 모드 — 읽기 전용으로 표시됩니다. 학생이 제출한 내용은 수정되지 않습니다.
+</div>
+
+<div class="top-bar">
+  <div class="top-bar-left">
+    <span class="top-badge" id="adminBadge" style="display:none">관리자</span>
+    <span class="top-title">활동계획서 제출</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px">
+    <button id="resetBtn" onclick="resetStep()" style="padding:5px 12px;border-radius:6px;border:1.5px solid rgba(255,255,255,0.3);background:transparent;color:rgba(255,255,255,0.7);font-size:11px;font-family:inherit;cursor:pointer;transition:all .2s">초기화</button>
+    <a href="portal_survey.html" class="top-back">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M8 2L4 6l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      홈으로
+    </a>
+  </div>
+</div>
+
+<div class="container">
+<div id="planStateBanner" role="status"></div>
+
+<div class="doc-header">
+  <div class="doc-header-top">
+    <div class="doc-title">2026학년도 2학기<br><span style="font-size:.85em">&lt;차세대반도체 융합전공&gt; 활동계획서</span></div>
+    <div class="doc-subtitle">차세대AI반도체특성화대학사업단 · 차세대반도체 융합전공</div>
+  </div>
+  <div class="doc-meta">
+    <span>작성일: <span id="docDate"></span></span>
+    <span>작성자: <span id="docWriter"></span></span>
+  </div>
+</div>
+
+<div class="status-card" id="checklistStatusCard">
+  <div class="status-card-title">
+    <span>📊 현재 이수 현황 (체크리스트 기준)</span>
+    <span class="status-sub">체크리스트 저장 데이터 자동 표시</span>
+  </div>
+  <div class="status-card-body">
+    <div style="font-size:11px;color:var(--text3);margin-bottom:14px;padding:10px 12px;background:#eaf1fb;border:0.5px solid #c5d9f0;border-radius:6px;line-height:1.7">
+      💡 이수 현황은 <strong style="color:var(--text2)">체크리스트 페이지에서 직접 체크한 내용</strong>을 기반으로 자동 표시됩니다. 체크리스트를 아직 사용하지 않으셨거나 이 기기에서 처음 접속하신 경우 데이터가 나타나지 않을 수 있습니다.
+    </div>
+    <div id="checklistStatusWrap">
+      <div class="status-no-data">학과를 선택하면 이수 현황이 표시됩니다.</div>
+    </div>
+  </div>
+</div>
+
+<div class="form-section">
+  <div class="section-title"><div class="section-num">1</div>기본정보</div>
+  <div class="section-body">
+    <table class="info-table">
+      <tbody>
+      <tr>
+        <td class="lbl">성&nbsp;명</td><td><input type="text" id="f-name" oninput="syncSignName()" placeholder="자동입력"></td>
+        <td class="lbl">학&nbsp;번</td><td><input type="text" id="f-id" placeholder="자동입력"></td>
+      </tr>
+      <tr>
+        <td class="lbl">단과대학</td><td><input type="text" id="f-univ" readonly placeholder="학과 선택 시 자동입력" style="color:var(--text3)"></td>
+        <td class="lbl">학과(부)</td>
+        <td>
+          <select id="f-dept" onchange="onDeptChange(this.value)" style="width:100%;border:none;outline:none;font-size:13px;background:transparent;font-family:inherit;cursor:pointer">
+            <option value="">선택 (관리자: 학과 선택)</option>
+            <option value="신소재공학부">신소재공학부</option>
+            <option value="전기전자공학부">전기전자공학부</option>
+            <option value="화공생명공학과">화공생명공학과</option>
+            <option value="기계공학부">기계공학부</option>
+            <option value="물리학과">물리학과</option>
+          </select>
+        </td>
+      </tr>
+      <tr>
+        <td class="lbl">학&nbsp;년</td>
+        <td>
+          <select id="f-grade" style="width:100%;border:none;outline:none;font-size:13px;background:transparent;font-family:inherit;cursor:pointer">
+            <option value="">선택</option>
+            <option value="2학년">2학년</option>
+            <option value="3학년">3학년</option>
+            <option value="4학년">4학년</option>
+          </select>
+        </td>
+        <td class="lbl">학&nbsp;기</td>
+        <td>
+          <select id="f-semester-input" style="width:100%;border:none;outline:none;font-size:13px;background:transparent;font-family:inherit;cursor:pointer">
+            <option value="">선택</option>
+            <option value="1학기">1학기</option>
+            <option value="2학기">2학기</option>
+          </select>
+        </td>
+      </tr>
+      <tr>
+        <td class="lbl">연락처</td><td><input type="text" id="f-phone" placeholder="010-0000-0000" oninput="validatePhone(this)"><div id="phone-err" style="display:none;font-size:11px;color:#c8392b;margin-top:3px">⚠ 010-0000-0000 형식으로 입력해주세요.</div></td>
+        <td class="lbl">이메일</td><td><input type="text" id="f-email" placeholder="이메일 주소" oninput="validateEmail(this)"><div id="email-err" style="display:none;font-size:11px;color:#c8392b;margin-top:3px">⚠ 올바른 이메일 주소를 입력해주세요.</div></td>
+      </tr>
+      <tr>
+        <td class="lbl">졸업예정</td>
+        <td colspan="3">
+          <div style="display:flex;align-items:center;gap:8px">
+            <select id="f-grad-year" style="border:none;outline:none;font-size:13px;background:transparent;font-family:inherit;cursor:pointer">
+              <option value="">년도 선택</option>
+              <option value="2025">2025년</option><option value="2026">2026년</option><option value="2027">2027년</option>
+              <option value="2028">2028년</option><option value="2029">2029년</option><option value="2030">2030년</option>
+              <option value="2031">2031년</option><option value="2032">2032년</option><option value="2033">2033년</option>
+              <option value="2034">2034년</option><option value="2035">2035년</option>
+            </select>
+            <select id="f-grad-month" style="border:none;outline:none;font-size:13px;background:transparent;font-family:inherit;cursor:pointer">
+              <option value="">월 선택</option>
+              <option value="2월">2월 (전기)</option>
+              <option value="8월">8월 (후기)</option>
+            </select>
+          </div>
+          <!-- [FIX E] 졸업예정 힌트 별도 줄 -->
+          <div style="font-size:11px;color:var(--text3);margin-top:6px">예: 2027년 2월 졸업 예정</div>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="form-section">
+  <div class="section-title"><div class="section-num">2</div>활동계획</div>
+  <div class="section-body">
+
+    <div class="field">
+      <div class="field-label">2026-1학기 주요 성과 및 배운 점 <span class="field-hint">※ 아쉬웠던 점과 이번 학기 개선 계획 포함</span></div>
+      <div class="field-wrap">
+        <textarea class="field-textarea" id="prev-achievement" rows="5" placeholder="지난 학기 성과, 배운 점, 아쉬웠던 점, 개선 계획을 작성해주세요." oninput="updateCounter(this,'cnt-prev',200)"></textarea>
+        <div class="print-text" id="prev-achievement-print"></div>
+        <div class="char-counter" id="cnt-prev">0자 / 권장 200자 이상</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">2026-2학기 핵심 목표 <span class="field-hint">※ 이번 학기 달성하고자 하는 구체적 목표 3가지</span></div>
+      <div class="goal-row"><div class="goal-num">1</div><input class="field-input" id="goal1" placeholder="목표 1"></div>
+      <div class="goal-row"><div class="goal-num">2</div><input class="field-input" id="goal2" placeholder="목표 2"></div>
+      <div class="goal-row"><div class="goal-num">3</div><input class="field-input" id="goal3" placeholder="목표 3"></div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">집중하고자 하는 기술 분야 <span class="field-hint">복수 선택 가능</span></div>
+      <div class="check-group">
+        <label class="check-item"><input type="checkbox" name="tech" value="AI 반도체"> AI 반도체</label>
+        <label class="check-item"><input type="checkbox" name="tech" value="반도체 소재"> 반도체 소재</label>
+        <label class="check-item"><input type="checkbox" name="tech" value="반도체 공정"> 반도체 공정</label>
+        <label class="check-item"><input type="checkbox" name="tech" value="반도체 소자"> 반도체 소자</label>
+        <!-- [FIX B] 패키징 → 반도체 패키징 -->
+        <label class="check-item"><input type="checkbox" name="tech" value="반도체 패키징"> 반도체 패키징</label>
+        <label class="check-item"><input type="checkbox" name="tech" value="메모리 반도체"> 메모리 반도체</label>
+        <label class="check-item"><input type="checkbox" name="tech" value="시스템 반도체"> 시스템 반도체</label>
+        <label class="check-item"><input type="checkbox" name="tech" value="양자컴퓨팅"> 양자컴퓨팅</label>
+        <label class="check-item-other">
+          <input type="checkbox" name="tech" value="기타" id="techOtherChk">
+          <span class="other-label">기타:</span>
+          <textarea class="other-input" id="techOtherText" placeholder="직접 입력" rows="1" style="resize:none;overflow:hidden;border:none;border-bottom:1px solid var(--border);outline:none;font-size:12px;background:transparent;font-family:inherit;line-height:1.5;padding:2px 0;flex:1;min-width:0;width:0"></textarea><span class="print-text" id="techOtherText-print" style="white-space:pre-wrap;word-break:break-word"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">교과 및 학업 계획 <span class="field-hint">※ 2026-2학기 신청 교과목</span></div>
+      <div class="course-plan-wrap">
+        <table class="course-plan-table" id="coursePlanTable">
+          <thead><tr><th style="width:38%">교과목명</th><th style="width:12%">이수학점</th><th>학습목표 및 기대효과</th><th style="width:32px"></th></tr></thead>
+          <tbody id="coursePlanBody"></tbody>
+        </table>
+      </div>
+      <button class="add-row-btn" onclick="addCourseRow()">+ 교과목 추가</button>
+    </div>
+
+    <div class="field">
+      <div class="field-label">학업 역량 강화 계획</div>
+      <div class="field-wrap">
+        <textarea class="field-textarea" id="academic-plan" rows="4" placeholder="어학 준비, 프로그래밍/툴 역량 계획 등을 구체적으로 작성해주세요." oninput="updateCounter(this,'cnt-academic',200)"></textarea>
+        <div class="print-text" id="academic-plan-print"></div>
+        <div class="char-counter" id="cnt-academic">0자 / 권장 200자 이상</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">실무 경험 및 외부 연계 활동</div>
+      <div class="check-group" style="margin-bottom:10px">
+        <label class="check-item"><input type="checkbox" name="intern" value="국내 인턴십"> 국내 인턴십</label>
+        <label class="check-item"><input type="checkbox" name="intern" value="해외 인턴십"> 해외 인턴십</label>
+        <label class="check-item"><input type="checkbox" name="intern" value="산학협력 프로젝트"> 산학협력 프로젝트</label>
+        <label class="check-item"><input type="checkbox" name="intern" value="연구실 인턴"> 연구실 인턴</label>
+        <label class="check-item"><input type="checkbox" name="intern" value="기업 견학"> 기업 견학</label>
+        <label class="check-item"><input type="checkbox" name="intern" value="해당 없음"> 해당 없음</label>
+        <!-- [FIX D] 실무경험 기타 추가 -->
+        <label class="check-item-other">
+          <input type="checkbox" name="intern" value="기타" id="internOtherChk">
+          <span class="other-label">기타:</span>
+          <textarea class="other-input" id="internOtherInputText" placeholder="직접 입력" rows="1" style="resize:none;overflow:hidden;border:none;border-bottom:1px solid var(--border);outline:none;font-size:12px;background:transparent;font-family:inherit;line-height:1.5;padding:2px 0;flex:1;min-width:0;width:0"></textarea><span class="print-text" id="internOtherInputText-print" style="white-space:pre-wrap;word-break:break-word"></span>
+        </label>
+      </div>
+      <div class="field-wrap">
+        <textarea class="field-textarea" id="industry-plan" rows="3" placeholder="희망 기관/분야, 준비 상황 및 계획을 작성해주세요." oninput="updateCounter(this,'cnt-industry',50)"></textarea>
+        <div class="print-text" id="industry-plan-print"></div>
+        <div class="char-counter" id="cnt-industry">0자 / 권장 50자 이상</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">자기 주도형 프로젝트 또는 대외활동 계획</div>
+      <div class="check-group" style="margin-bottom:10px">
+        <label class="check-item"><input type="checkbox" name="project" value="캡스톤디자인"> 캡스톤디자인</label>
+        <label class="check-item"><input type="checkbox" name="project" value="개인/팀 프로젝트"> 개인/팀 프로젝트</label>
+        <label class="check-item"><input type="checkbox" name="project" value="공모전/해커톤"> 공모전/해커톤</label>
+        <label class="check-item"><input type="checkbox" name="project" value="논문 작성"> 논문 작성</label>
+        <label class="check-item"><input type="checkbox" name="project" value="특허 출원"> 특허 출원</label>
+        <label class="check-item"><input type="checkbox" name="project" value="해당 없음"> 해당 없음</label>
+      </div>
+      <div class="field-wrap">
+        <textarea class="field-textarea" id="project-plan" rows="3" placeholder="프로젝트명/주제, 예상 결과물을 작성해주세요." oninput="updateCounter(this,'cnt-project',50)"></textarea>
+        <div class="print-text" id="project-plan-print"></div>
+        <div class="char-counter" id="cnt-project">0자 / 권장 50자 이상</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">진로 비전 및 장기 계획 <span class="field-hint">※ 졸업 후 희망 진로 — 1순위 필수, 2·3순위 선택</span></div>
+      <table style="border-collapse:collapse;width:auto;margin-bottom:10px;overflow-x:auto;display:block">
+        <tr>
+          <td style="white-space:nowrap;padding-right:8px;font-size:12px;font-weight:700;color:var(--accent);vertical-align:middle">1순위</td>
+          <td style="padding-right:16px;vertical-align:middle">
+            <select id="career1" class="field-input" style="min-width:140px;padding:7px 10px;font-size:13px;cursor:pointer" onchange="syncCareerSelects()">
+              <option value="">선택하세요 (필수)</option>
+              <option value="대학원 진학">대학원 진학</option>
+              <option value="국내 기업 취업">국내 기업 취업</option>
+              <option value="해외 기업 취업">해외 기업 취업</option>
+              <option value="연구소">연구소</option>
+              <option value="창업">창업</option>
+              <option value="미정">미정</option>
+              <option value="기타">기타</option>
+            </select>
+            <input type="text" id="career1Other" class="field-input" placeholder="직접 입력" style="display:none;width:120px;padding:7px 10px;font-size:13px;margin-left:6px">
+          </td>
+          <td style="white-space:nowrap;padding-right:8px;font-size:12px;font-weight:700;color:var(--text3);vertical-align:middle">2순위</td>
+          <td style="padding-right:16px;vertical-align:middle">
+            <select id="career2" class="field-input" style="min-width:140px;padding:7px 10px;font-size:13px;cursor:pointer" onchange="syncCareerSelects()">
+              <option value="">선택 안 함</option>
+              <option value="대학원 진학">대학원 진학</option>
+              <option value="국내 기업 취업">국내 기업 취업</option>
+              <option value="해외 기업 취업">해외 기업 취업</option>
+              <option value="연구소">연구소</option>
+              <option value="창업">창업</option>
+              <option value="미정">미정</option>
+              <option value="기타">기타</option>
+            </select>
+            <input type="text" id="career2Other" class="field-input" placeholder="직접 입력" style="display:none;width:120px;padding:7px 10px;font-size:13px;margin-left:6px">
+          </td>
+          <td style="white-space:nowrap;padding-right:8px;font-size:12px;font-weight:700;color:var(--text3);vertical-align:middle">3순위</td>
+          <td style="vertical-align:middle">
+            <select id="career3" class="field-input" style="min-width:140px;padding:7px 10px;font-size:13px;cursor:pointer" onchange="syncCareerSelects()">
+              <option value="">선택 안 함</option>
+              <option value="대학원 진학">대학원 진학</option>
+              <option value="국내 기업 취업">국내 기업 취업</option>
+              <option value="해외 기업 취업">해외 기업 취업</option>
+              <option value="연구소">연구소</option>
+              <option value="창업">창업</option>
+              <option value="미정">미정</option>
+              <option value="기타">기타</option>
+            </select>
+            <input type="text" id="career3Other" class="field-input" placeholder="직접 입력" style="display:none;width:120px;padding:7px 10px;font-size:13px;margin-left:6px">
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="field">
+      <div class="field-label">사업단 지원 요청 및 제안 <span class="field-hint">최대 2개 선택</span></div>
+      <div class="check-group" style="margin-bottom:10px">
+        <label class="check-item"><input type="checkbox" name="support" value="멘토링 연결"> 멘토링 연결</label>
+        <label class="check-item"><input type="checkbox" name="support" value="산업체 견학"> 산업체 견학</label>
+        <label class="check-item"><input type="checkbox" name="support" value="특강 개최"> 특강 개최</label>
+        <label class="check-item"><input type="checkbox" name="support" value="연구 장비 활용 지원"> 연구 장비 활용 지원</label>
+        <label class="check-item"><input type="checkbox" name="support" value="학술대회 참가 지원"> 학술대회 참가 지원</label>
+        <label class="check-item"><input type="checkbox" name="support" value="해외 프로그램 연계"> 해외 프로그램 연계</label>
+      </div>
+      <div class="field-wrap">
+        <textarea class="field-textarea" id="support-request" rows="3" placeholder="구체적 요청사항 또는 사업단 활동 제안을 작성해주세요." oninput="updateCounter(this,'cnt-support',30)"></textarea>
+        <div class="print-text" id="support-request-print"></div>
+        <div class="char-counter" id="cnt-support">0자 / 권장 30자 이상</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="sign-section">
+  <div class="sign-header">
+    <h3>서명</h3>
+    <ul style="margin-top:6px;padding-left:0;list-style:none;font-size:12px;color:var(--text2);line-height:1.9">
+      <li>· 흰 종이에 자필서명 후 사진 촬영하거나, 전자서명 이미지를 바로 업로드하세요</li>
+      <li>· JPG·PNG 모두 가능 / 흰 배경 + 검정 펜 서명 권장</li>
+    </ul>
+  </div>
+  <div class="sign-body">
+    <table class="sign-table">
+      <tr>
+        <td class="lbl">작&nbsp;성&nbsp;일&nbsp;자</td>
+        <td class="date-cell">
+          <span id="signDateDisplay" style="font-size:13px;color:var(--text)">—</span>
+        </td>
+        <td class="lbl">작&nbsp;성&nbsp;자</td>
+        <td>
+          <div class="name-cell">
+            <span style="font-size:13px">성명</span>
+            <span class="sign-name-text" id="sign-name-display" style="font-weight:700"></span>
+            <span style="font-size:13px">(인)</span>
+            <div class="sign-in-wrap" style="margin-left:4px">
+              <img class="sign-img-preview" id="signPreview" src="" alt="서명">
+            </div>
+            <label class="sign-upload-btn" id="signUploadBtn" for="signInput" style="margin-left:8px">
+              <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 1v8M3 4.5l3.5-3.5L10 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M1 10h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              <span id="signBtnText">서명 파일 업로드</span>
+            </label>
+            <input type="file" class="sign-input" id="signInput" accept="image/*" onchange="handleSignUpload(this)">
+          </div>
+        </td>
+      </tr>
+    </table>
+  </div>
+</div>
+
+<div style="display:flex;justify-content:flex-end;margin-bottom:0.5rem">
+  <button class="btn-print" id="btn-pdf" style="display:none" onclick="printWithDeadline()">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5V2h8v3M3 10H1V6h12v4h-2M3 8h8v4H3V8z" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    PDF로 저장
+  </button>
+</div>
+
+<div class="submit-area">
+  <div class="submit-note">본인은 위 계획을 성실히 실천하며, 차세대 AI 반도체 분야의 혁신적인 인재로 성장하기 위해 최선을 다할 것을 다짐합니다.</div>
+  <div class="btn-group">
+    <button class="btn-submit" onclick="submitForm()">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M8 3l4 4-4 4" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      제출하기
+    </button>
+  </div>
+  <div class="submit-result" id="submitResult"></div>
+</div>
+
+<div class="form-footer">
+  © 고려대학교 차세대AI반도체특성화대학사업단. All rights reserved. · ✉ kistar@korea.ac.kr · 🌐 kistar.korea.ac.kr
+</div>
+
+</div></div>
+
+<div class="draft-bar" id="draftBar">
+  <div class="draft-bar-left">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 2h8l2 2v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" stroke="rgba(255,255,255,.6)" stroke-width="1.3"/><path d="M4 2v4h6V2M4 8h6" stroke="rgba(255,255,255,.6)" stroke-width="1.3" stroke-linecap="round"/></svg>
+    임시저장
+    <span class="draft-status" id="draftStatus">—</span>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <button class="draft-btn draft-btn-save" onclick="saveDraft()">지금 저장</button>
+    <button class="draft-btn draft-btn-clear" onclick="clearDraft()">저장 삭제</button>
+  </div>
+</div>
+
+<div class="draft-modal-overlay" id="draftModal" style="display:none">
+  <div class="draft-modal">
+    <h3>💾 이전 작성 내용이 있습니다</h3>
+    <p id="draftModalDesc"></p>
+    <div class="draft-modal-note">
+      · 임시저장은 <strong>현재 기기의 브라우저에만</strong> 저장됩니다<br>
+      · 다른 기기 또는 다른 브라우저에서는 불러올 수 없습니다<br>
+      · 서명 이미지는 임시저장되지 않으므로 제출 시 다시 업로드해 주세요
+    </div>
+    <div style="background:#fdf0ee;border:1px solid #f5c6c0;border-radius:6px;padding:8px 10px;font-size:11px;color:#c8392b;line-height:1.7;margin-bottom:4px">⚠️ <strong>새로 작성</strong>을 누르면 이전에 입력한 내용이 <strong>모두 삭제</strong>됩니다.<br>이전 내용을 이어서 작성하려면 반드시 <strong>불러오기</strong>를 선택하세요.</div>
+    <div class="draft-modal-btns">
+      <button class="draft-modal-btn-discard" onclick="confirmDiscard()">새로 작성</button>
+      <button class="draft-modal-btn-load" onclick="loadDraft()">불러오기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const EXEC_URL = (localStorage.getItem('kistar_stg_hub')||'https://stg-not-set.invalid/exec');
+
+/* ★ 제출본 조회 인증 (2026-10-06)
+   getPlanByAdmin · getReportByAdmin 에 로그인한 사람의 학번·생년월일을 함께 보낸다.
+   GAS가 「본인 또는 관리자」만 내용을 돌려준다. 생년월일이 없는 세션(체크리스트 자동로그인)은
+   조회가 거절되고 폼은 빈 상태로 남는다 — 데이터 허브에 학번·생년월일로 다시 로그인하면 된다. */
+function _subAuthQS() {
+  try {
+    const a = JSON.parse(localStorage.getItem('kistar_auth_url2') || 'null') || {};
+    return '&reqId=' + encodeURIComponent(a.studentId || '') +
+           '&reqBirth=' + encodeURIComponent(a.birth || a.birthDate || '');
+  } catch (e) { return ''; }
+}
+const SCRIPT_URL_HUB = (localStorage.getItem('kistar_stg_hub')||'https://stg-not-set.invalid/exec');
+
+const DEPT_COURSES = {
+  '신소재공학부': ['--- [1] 전공트랙 ---','고급 AI 반도체소자','ASIC 설계','인공지능물리학','고급 AI 반도체공정및응용','반도체프로세스','디지털집적회로','AI반도체신소재개론','반도체재료','나노전자공학','반도체패키징 1','반도체패키징 2','--- [2] 공동운영 ---','AI반도체개론','반도체공정실습','진공장비실습','반도체머신러닝','--- [3] 산학연계 ---','PBL산학프로젝트 1','PBL산학프로젝트 2','차세대반도체콜로키움 1','차세대반도체콜로키움 2','--- [4] 자유이수(자과) ---','세라믹재료개론','유기재료화학 1','유기재료개론','X-선 결정학','고체물리','박막공학','반도체공정','광소재 및 소자','전자재료응용물성','디스플레이소재및공정','나노소재','--- [4] 자유이수(크로스) ---','VLSI설계 및 실험','정보기억소자','마이크로프로세서프로그래밍','나노공학입문','반도체화학공정','광학','--- [5] 학부인정 ---','반응속도론','융합기술및신소재응용','공학수학 1','공학수학 2','물리화학 1','물리화학 2','재료열역학','전자및반도체재료공학','재료구조물성','재료전자기물성','상평형론','열전달및확산'],
+  '전기전자공학부': ['--- [1] 전공트랙 ---','고급 AI 반도체소자','ASIC 설계','인공지능물리학','고급 AI 반도체공정및응용','반도체프로세스','디지털집적회로','AI반도체신소재개론','반도체재료','나노전자공학','반도체패키징 1','반도체패키징 2','--- [2] 공동운영 ---','AI반도체개론','반도체공정실습','진공장비실습','반도체머신러닝','--- [3] 산학연계 ---','PBL산학프로젝트 1','PBL산학프로젝트 2','차세대반도체콜로키움 1','차세대반도체콜로키움 2','--- [4] 자유이수(자과) ---','물성전자공학','반도체공학 1','반도체공학 2','전자회로 2','VLSI 설계 및 실험','정보기억소자','--- [4] 자유이수(크로스) ---','박막공학','반도체화학공정','반도체공정','광소재 및 소자','마이크로프로세서프로그래밍','광학','전자재료응용물성','디스플레이소재및공정','나노소재','나노공학입문','--- [5] 학부인정 ---','공학수학 1','공학수학 2','전자기학','전자회로 1','전자회로설계및실험 1','전자회로설계및실험 2'],
+  '화공생명공학과': ['--- [1] 전공트랙 ---','고급 AI 반도체소자','ASIC 설계','인공지능물리학','고급 AI 반도체공정및응용','반도체프로세스','디지털집적회로','AI반도체신소재개론','반도체재료','나노전자공학','반도체패키징 1','반도체패키징 2','--- [2] 공동운영 ---','AI반도체개론','반도체공정실습','진공장비실습','반도체머신러닝','--- [3] 산학연계 ---','PBL산학프로젝트 1','PBL산학프로젝트 2','차세대반도체콜로키움 1','차세대반도체콜로키움 2','--- [4] 자유이수(자과) ---','공학수학 2','화공재료과학','공정제어','양자 및 표면 화학','반도체화학공정','--- [4] 자유이수(크로스) ---','박막공학','반도체공정','광소재 및 소자','VLSI 설계 및 실험','마이크로프로세서프로그래밍','광학','전자재료응용물성','디스플레이소재및공정','나노소재','정보기억소자','나노공학입문','--- [5] 학부인정 ---','공학수학 1','물리화학','화공생명공학입문','화공생명공학연구방법및동향','공정및제품설계'],
+  '기계공학부': ['--- [1] 전공트랙 ---','고급 AI 반도체소자','ASIC 설계','인공지능물리학','고급 AI 반도체공정및응용','반도체프로세스','디지털집적회로','AI반도체신소재개론','반도체재료','나노전자공학','반도체패키징 1','반도체패키징 2','--- [2] 공동운영 ---','AI반도체개론','반도체공정실습','진공장비실습','반도체머신러닝','--- [3] 산학연계 ---','PBL산학프로젝트 1','PBL산학프로젝트 2','차세대반도체콜로키움 1','차세대반도체콜로키움 2','--- [4] 자유이수(자과) ---','공업수학 1','공업수학 2','전기전자공학개론','수치해석','마이크로프로세서프로그래밍','나노공학입문','--- [4] 자유이수(크로스) ---','박막공학','반도체화학공정','반도체공정','광소재 및 소자','VLSI 설계 및 실험','광학','전자재료응용물성','디스플레이소재및공정','나노소재','정보기억소자','--- [5] 학부인정 ---','열역학 1','유체역학 1','열역학 2','유체역학 2'],
+  '물리학과': ['--- [1] 전공트랙 ---','고급 AI 반도체소자','ASIC 설계','인공지능물리학','고급 AI 반도체공정및응용','반도체프로세스','디지털집적회로','AI반도체신소재개론','반도체재료','나노전자공학','반도체패키징 1','반도체패키징 2','--- [2] 공동운영 ---','AI반도체개론','반도체공정실습','진공장비실습','반도체머신러닝','--- [3] 산학연계 ---','PBL산학프로젝트 1','PBL산학프로젝트 2','차세대반도체콜로키움 1','차세대반도체콜로키움 2','--- [4] 자유이수(자과) ---','양자정보물리학','광학','고체물리학','원자물리학','--- [4] 자유이수(크로스) ---','박막공학','반도체화학공정','반도체공정','광소재 및 소자','VLSI 설계 및 실험','마이크로프로세서프로그래밍','전자재료응용물성','디스플레이소재및공정','나노소재','정보기억소자','나노공학입문','--- [5] 학부인정 ---','전자물리학및실험','전자기학 1','전자기학 2','양자역학 1','양자역학 2'],
+};
+
+const DEFAULT_COURSES = ['고급 AI 반도체소자','ASIC 설계','인공지능물리학','고급 AI 반도체공정및응용','반도체프로세스','AI반도체신소재개론','반도체패키징 1','반도체패키징 2','AI반도체개론','PBL산학프로젝트 1','PBL산학프로젝트 2','차세대반도체콜로키움 1','차세대반도체콜로키움 2'];
+
+let currentDept = '';
+let isAdmin = false;
+let adminViewMode = false;  // 관리자가 타 학생 조회 중인지
+let lookupStudentId = '';   // 현재 조회 중인 학생 학번
+
+// ── 관리자 학번 조회 ──
+function lookupStudent() {
+  const sid = document.getElementById('lookupId').value.trim();
+  if (!sid) { alert('학번을 입력해주세요.'); return; }
+  const resultEl = document.getElementById('lookupResult');
+  const nameEl = document.getElementById('lookupName');
+  const deptEl = document.getElementById('lookupDeptGrade');
+  const dateEl = document.getElementById('lookupSubmitDate');
+  resultEl.className = 'admin-lookup-result';
+  resultEl.style.display = 'flex';
+  nameEl.textContent = '조회 중...';
+  deptEl.textContent = '';
+  dateEl.textContent = '';
+  fetch(EXEC_URL + '?action=getPlanByAdmin&studentId=' + encodeURIComponent(sid) + _subAuthQS())
+    .then(r => r.json())
+    .then(data => {
+      if (data.status !== 'ok' || !data.found) {
+        resultEl.className = 'admin-lookup-result error';
+        nameEl.textContent = '⚠️ ' + (data.message || '제출 내역이 없습니다.');
+        deptEl.textContent = '';
+        adminViewMode = false;
+        document.getElementById('lookupResetBtn').style.display = 'none';
+        document.getElementById('adminReadonlyNotice').style.display = 'none';
+        return;
+      }
+      // 결과 표시
+      nameEl.textContent = data.name || sid;
+      deptEl.textContent = (data.dept || '') + (data.grade ? ' · ' + data.grade : '');
+      dateEl.textContent = data.submittedAt ? data.submittedAt.slice(0,16) + ' 제출' : '';
+      resultEl.className = 'admin-lookup-result';
+      // 폼 채우기
+      fillFormWithData(data);
+      setTimeout(autoResizeAll, 100);
+      // 작성자 표시를 학생 이름으로 업데이트
+      const dw = document.getElementById('docWriter');
+      if (dw) dw.textContent = data['이름'] || data.name || '';
+      lookupStudentId = sid;
+      adminViewMode = true;
+      document.getElementById('lookupResetBtn').style.display = 'inline-block';
+      document.getElementById('resubmitBtn').style.display = 'inline-block';
+      document.getElementById('adminReadonlyNotice').style.display = 'flex';
+      document.getElementById('btn-pdf').style.display = 'flex';
+      const sc=document.querySelector('.status-card');if(sc)sc.style.display='none';
+      setFormReadonly(true);
+    })
+    .catch(() => {
+      resultEl.className = 'admin-lookup-result error';
+      nameEl.textContent = '⚠️ 조회 중 오류가 발생했습니다.';
+    });
+}
+
+function allowResubmit() {
+  if (!lookupStudentId) return;
+  if (!confirm('학번 ' + lookupStudentId + ' 학생의 활동계획서 재제출을 허용하시겠습니까?\n학생이 다시 수정 후 제출할 수 있게 됩니다.')) return;
+  const btn = document.getElementById('resubmitBtn');
+  btn.textContent = '처리 중...'; btn.disabled = true;
+  fetch(EXEC_URL + '?action=allowResubmit&formType=plan&studentId=' + encodeURIComponent(lookupStudentId) + _subAuthQS())
+    .then(r => r.json())
+    .then(data => {
+      if (data.status === 'ok') {
+        alert('✅ 재제출이 허용되었습니다.\n학생이 다음 접속 시 수정하여 재제출할 수 있습니다.');
+        btn.textContent = '재제출 허용됨'; btn.style.background = '#2d7a4f';
+      } else {
+        alert('❌ 처리 실패: ' + (data.message || '오류'));
+        btn.textContent = '재제출 허용'; btn.disabled = false;
+      }
+    })
+    .catch(() => { alert('❌ 네트워크 오류'); btn.textContent = '재제출 허용'; btn.disabled = false; });
+}
+function resetLookup() {
+  adminViewMode = false;
+  lookupStudentId = '';
+  document.getElementById('lookupId').value = '';
+  document.getElementById('lookupResult').style.display = 'none';
+  document.getElementById('lookupResetBtn').style.display = 'none';
+  document.getElementById('resubmitBtn').style.display = 'none';
+  document.getElementById('adminReadonlyNotice').style.display = 'none';
+  document.getElementById('btn-pdf').style.display = 'none';
+  const sc=document.querySelector('.status-card');if(sc)sc.style.display='';
+  setFormReadonly(false);
+  // 내 폼(관리자 기본 상태)으로 복원
+  const auth = JSON.parse(localStorage.getItem('kistar_auth_url2') || 'null');
+  if (auth) {
+    document.getElementById('f-name').value = auth.name || '';
+    document.getElementById('f-id').value = auth.studentId || '';
+    const dw = document.getElementById('docWriter');
+    if (dw) dw.textContent = auth.name || '';
+    document.getElementById('f-dept').value = '';
+    document.getElementById('f-univ').value = '';
+    // 나머지 필드 초기화
+    ['f-phone','f-email','f-grade','f-semester','f-prev-result','goal1','goal2','goal3',
+     'tech-note','study-plan','self-project','career-plan','support-request'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.value = '';
+    });
+    syncSignName();
+  }
+}
+
+function setFormReadonly(readonly) {
+  document.querySelectorAll('#main-content input, #main-content textarea').forEach(el => {
+    if (readonly) { el.setAttribute('data-orig-ro', el.readOnly); el.readOnly = true; }
+    else { el.readOnly = el.getAttribute('data-orig-ro') === 'true'; el.removeAttribute('data-orig-ro'); }
+  });
+  document.querySelectorAll('#main-content select').forEach(el => {
+    el.style.pointerEvents = readonly ? 'none' : '';
+    el.style.opacity = readonly ? '0.7' : '';
+  });
+  const submitArea = document.querySelector('.submit-area');
+  if (submitArea) submitArea.style.display = readonly ? 'none' : '';
+  const draftBar = document.querySelector('.draft-bar');
+  if (draftBar) draftBar.style.display = readonly ? 'none' : '';
+}
+
+function fillFormWithData(data) {
+  const setVal = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined && val !== null) el.value = val; };
+
+  // 기본정보
+  setVal('f-id',   data['학번'] || data.studentId || '');
+  setVal('f-name', data['이름'] || data.name || '');
+  syncSignName();
+  setVal('f-phone', data['연락처'] || '');
+  setVal('f-email', data['이메일'] || '');
+  const gradeEl = document.getElementById('f-grade');
+  if (gradeEl && data['학년']) gradeEl.value = data['학년'];
+  const semEl = document.getElementById('f-semester-input');
+  if (semEl && data['학기']) semEl.value = data['학기'];
+  const gradYearEl = document.getElementById('f-grad-year');
+  const gradMonthEl = document.getElementById('f-grad-month');
+  if (gradYearEl && data['졸업예정년도']) gradYearEl.value = data['졸업예정년도'];
+  if (gradMonthEl && data['졸업예정월']) gradMonthEl.value = data['졸업예정월'];
+
+  // 학과 — onDeptChange 호출 금지 (테이블 리셋 방지), currentDept만 세팅
+  const dept = data['학과'] || data.dept || '';
+  if (dept) {
+    const deptSel = document.getElementById('f-dept');
+    if (deptSel) deptSel.value = dept;
+    currentDept = dept;
+    // 단과대학 자동 세팅
+    const univEl = document.getElementById('f-univ');
+    if (univEl && typeof COLLEGE_MAP !== 'undefined') univEl.value = COLLEGE_MAP[dept] || '';
+  }
+
+  // 텍스트 필드
+  setVal('prev-achievement', data['이전학기성과'] || '');
+  setVal('goal1', data['목표1'] || '');
+  setVal('goal2', data['목표2'] || '');
+  setVal('goal3', data['목표3'] || '');
+  setVal('academic-plan',   data['학술계획'] || '');
+  setVal('industry-plan',   data['산업계획'] || '');
+  setVal('project-plan',    data['프로젝트계획'] || '');
+  setVal('support-request', ''); // FIX4에서 지원요청 파싱 후 세팅
+
+  // [FIX 1] 기술분야 체크박스 — name="tech" 가 맞음 (techArea → tech)
+  if (data['기술분야']) {
+    let areas = [];
+    try { areas = typeof data['기술분야'] === 'string' ? JSON.parse(data['기술분야']) : data['기술분야']; }
+    catch(e) { areas = String(data['기술분야']).split(',').map(s=>s.trim()); }
+    document.querySelectorAll('input[name="tech"]').forEach(cb => {
+      if (cb.value === '기타') {
+        // "기타: 직접입력값" 형태 처리
+        const otherVal = areas.find(a => a.startsWith('기타:') || a === '기타');
+        cb.checked = !!otherVal;
+        if (otherVal && otherVal.includes(':')) {
+          const txt = document.getElementById('techOtherText');
+          if (txt) txt.value = otherVal.split(':')[1].trim();
+        }
+      } else {
+        cb.checked = areas.includes(cb.value);
+      }
+    });
+  }
+
+  // 인턴/프로젝트/지원 체크박스
+  if (data['인턴유형']) {
+    const vals = String(data['인턴유형']).split(',').map(s=>s.trim());
+    document.querySelectorAll('input[name="intern"]').forEach(cb => {
+      if (cb.value === '기타') {
+        const otherVal = vals.find(v => v.startsWith('기타:') || v === '기타');
+        cb.checked = !!otherVal;
+        if (otherVal && otherVal.includes(':')) {
+          const txt = document.getElementById('internOtherInputText');
+          if (txt) txt.value = otherVal.split(':')[1].trim();
+        }
+      } else {
+        cb.checked = vals.includes(cb.value);
+      }
+    });
+  }
+  if (data['프로젝트유형']) {
+    const vals = String(data['프로젝트유형']).split(',').map(s=>s.trim());
+    document.querySelectorAll('input[name="project"]').forEach(cb => { cb.checked = vals.includes(cb.value); });
+  }
+  if (data['지원유형']) {
+    const vals = String(data['지원유형']).split(',').map(s=>s.trim());
+    document.querySelectorAll('input[name="support"]').forEach(cb => { cb.checked = vals.includes(cb.value); });
+  }
+
+  // [FIX 2] 진로 순위 복원
+  const careerRaw = data['진로목표'] || '';
+  if (careerRaw) {
+    // "1순위값 / 2순위:xx / 3순위:xx" 형태 파싱
+    const parts = careerRaw.split('/').map(s=>s.trim());
+    const getCareerPart = (part, prefix) => {
+      if (!part) return '';
+      if (prefix && part.startsWith(prefix)) return part.slice(prefix.length).trim();
+      return part.trim();
+    };
+    const c1 = getCareerPart(parts[0], '');
+    const c2 = getCareerPart(parts[1], '2순위:');
+    const c3 = getCareerPart(parts[2], '3순위:');
+    const setCareer = (selId, otherId, val) => {
+      const sel = document.getElementById(selId);
+      if (!sel || !val) return;
+      // 드롭다운에 있는 값인지 확인
+      const opts = Array.from(sel.options).map(o=>o.value);
+      if (opts.includes(val)) { sel.value = val; }
+      else { sel.value = '기타'; const oth = document.getElementById(otherId); if(oth){oth.style.display='inline-block';oth.value=val;} }
+    };
+    setCareer('career1','career1Other', c1);
+    setCareer('career2','career2Other', c2);
+    setCareer('career3','career3Other', c3);
+    if (typeof syncCareerSelects === 'function') syncCareerSelects();
+  }
+
+  // [FIX 3] 교과 계획 테이블
+  // 저장 형식: "과목명(학점): 기대효과 | 과목명(학점): 기대효과 | ..."
+  if (data['이수과목계획']) {
+    const tbody = document.getElementById('coursePlanBody');
+    if (tbody) {
+      tbody.innerHTML = '';
+      let parsed = null;
+      // JSON 형식 먼저 시도 (임시저장 복원용)
+      try { parsed = JSON.parse(data['이수과목계획']); } catch(e) {}
+
+      if (parsed && Array.isArray(parsed)) {
+        // JSON 배열 형식
+        parsed.forEach(r => {
+          const tr = document.createElement('tr');
+          const opts = buildCourseOptions(dept);
+          tr.innerHTML = `<td><select disabled onchange="handleCourseSelect(this)">${opts}</select><input type="text" style="display:none;margin-top:4px" placeholder="교과목명 직접 입력" ${r.directName?'value="'+escAttr(r.directName)+'"':''}></td><td><select class="credit-select" style="width:55px" disabled><option value="">학점</option><option value="1" ${r.credit==='1'?'selected':''}>1</option><option value="2" ${r.credit==='2'?'selected':''}>2</option><option value="3" ${r.credit==='3'?'selected':''}>3</option></select></td><td><textarea placeholder="학습목표 및 기대효과" style="width:100%;border:none;outline:none;font-size:12px;background:transparent;font-family:inherit;resize:none;line-height:1.5;padding:2px 0;overflow:hidden;height:auto" disabled>${escAttr(r.goal||'')}</textarea><div class="print-text">${escAttr(r.goal||'')}</div></td>`;
+          const sel = tr.querySelector('select');
+          if (sel && r.course) { sel.value = r.course; }
+          tbody.appendChild(tr);
+        });
+      } else {
+        // 파이프 구분 문자열 형식: "과목명(학점): 기대효과 | ..."
+        const entries = data['이수과목계획'].split('|').map(s=>s.trim()).filter(Boolean);
+        entries.forEach(entry => {
+          // "과목명(학점): 기대효과" 파싱
+          const creditMatch = entry.match(/^(.+?)\(([^)]*학점[^)]*)\):\s*(.*)/);
+          let courseName = '', credit = '', goal = '';
+          if (creditMatch) {
+            courseName = creditMatch[1].trim();
+            credit     = creditMatch[2].replace('학점','').trim();
+            goal       = creditMatch[3].trim();
+          } else {
+            // 파싱 실패 시 전체를 기대효과로
+            goal = entry;
+          }
+          const tr = document.createElement('tr');
+          const opts = buildCourseOptions(dept);
+          tr.innerHTML = `<td><select disabled onchange="handleCourseSelect(this)">${opts}</select><input type="text" style="display:none;margin-top:4px" placeholder="교과목명 직접 입력"></td><td><select class="credit-select" style="width:55px" disabled><option value="">학점</option><option value="1" ${credit==='1'?'selected':''}>1</option><option value="2" ${credit==='2'?'selected':''}>2</option><option value="3" ${credit==='3'?'selected':''}>3</option></select></td><td><textarea placeholder="학습목표 및 기대효과" style="width:100%;border:none;outline:none;font-size:12px;background:transparent;font-family:inherit;resize:none;line-height:1.5;padding:2px 0;overflow:hidden;height:auto" disabled>${escAttr(goal)}</textarea><div class="print-text">${escAttr(goal)}</div></td>`;
+          const sel = tr.querySelector('select');
+          if (sel && courseName) {
+            // 드롭다운 옵션에 있으면 선택, 없으면 직접입력
+            const opts = Array.from(sel.options).map(o=>o.value);
+            if (opts.includes(courseName)) {
+              sel.value = courseName;
+            } else {
+              sel.value = '직접입력';
+              const directInput = sel.nextElementSibling;
+              if (directInput) { directInput.style.display='block'; directInput.value=courseName; }
+            }
+          }
+          tbody.appendChild(tr);
+        });
+      }
+      // 행이 없으면 빈 행 1개
+      if (!tbody.rows.length) addCourseRow();
+    }
+  }
+
+  // [FIX 4] 사업단 지원 체크박스 + textarea 분리
+  // 저장 형식: "멘토링 연결, 산업체 견학\n구체적 요청사항..."
+  if (data['지원요청']) {
+    const lines = data['지원요청'].split('\n');
+    const checkLine = lines[0] || '';
+    const textLine  = lines.slice(1).join('\n');
+    // 체크박스 복원
+    const checkVals = checkLine.split(',').map(s=>s.trim()).filter(Boolean);
+    document.querySelectorAll('input[name="support"]').forEach(cb => {
+      cb.checked = checkVals.includes(cb.value);
+    });
+    // textarea 복원
+    setVal('support-request', textLine);
+  }
+
+  // [FIX 5] 서명 이미지 복원 (base64) — 알파값 기준 크롭 (form_report와 동일)
+  // ★ 2026-10-24 T115 — 서명은 data:image 만 받는다 (외부 주소를 넣으면 관리자가 열 때 IP·브라우저가 밖으로 전송됨)
+  if (data['서명이미지Base64'] && data['서명이미지Base64'].length > 100 && /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(data['서명이미지Base64'])) {
+    const preview = document.getElementById('signPreview');
+    if (preview) {
+      const tmpImg = new Image();
+      tmpImg.onload = function() {
+        const c = document.createElement('canvas');
+        c.width = tmpImg.width; c.height = tmpImg.height;
+        const ctx = c.getContext('2d'); ctx.drawImage(tmpImg, 0, 0);
+        const d = ctx.getImageData(0, 0, c.width, c.height).data;
+        let minX=c.width, minY=c.height, maxX=0, maxY=0;
+        for(let y=0;y<c.height;y++) for(let x=0;x<c.width;x++){
+          const a = d[(y*c.width+x)*4+3];
+          if(a>20){ if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; }
+        }
+        if(maxX>minX && maxY>minY){
+          const pad=10;
+          minX=Math.max(0,minX-pad); minY=Math.max(0,minY-pad);
+          maxX=Math.min(c.width,maxX+pad); maxY=Math.min(c.height,maxY+pad);
+          const c2=document.createElement('canvas'); c2.width=maxX-minX; c2.height=maxY-minY;
+          c2.getContext('2d').drawImage(c, minX, minY, c2.width, c2.height, 0, 0, c2.width, c2.height);
+          preview.src = c2.toDataURL('image/png');
+        } else { preview.src = data['서명이미지Base64']; }
+        preview.style.display = 'block';
+      };
+      tmpImg.src = data['서명이미지Base64'];
+    }
+    const btn = document.getElementById('signUploadBtn');
+    if (btn) btn.classList.add('has-file');
+  }
+
+  // 서명 이름
+  const signEl = document.getElementById('signName');
+  if (signEl) signEl.textContent = data['이름'] || data.name || '';
+
+  // textarea 높이 자동 조정
+  setTimeout(autoResizeAll, 50);
+  setTimeout(syncAllPrintTexts, 150);
+}
+
+// HTML 속성 이스케이프 헬퍼
+function escAttr(str) {
+  return String(str||'').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function buildCourseOptions(dept) {
+  const courses = DEPT_COURSES[dept] || DEFAULT_COURSES;
+  let opts = '<option value="">과목 선택</option>';
+  courses.forEach(c => {
+    if (c.startsWith('---')) opts += `<option disabled style="color:#999;font-style:italic">${c}</option>`;
+    else opts += `<option value="${c}">${c}</option>`;
+  });
+  opts += '<option value="직접입력">직접 입력...</option>';
+  return opts;
+}
+
+function addCourseRow() {
+  const tbody = document.getElementById('coursePlanBody');
+  const tr = document.createElement('tr');
+  const opts = buildCourseOptions(currentDept);
+  tr.innerHTML = `<td><select onchange="handleCourseSelect(this)">${opts}</select><input type="text" style="display:none;margin-top:4px" placeholder="교과목명 직접 입력"></td><td><select class="credit-select" style="width:55px" onchange="scheduleDraftSave()"><option value="">학점</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></td><td><textarea placeholder="학습목표 및 기대효과" style="width:100%;border:none;outline:none;font-size:12px;background:transparent;font-family:inherit;resize:none;line-height:1.5;padding:2px 0;overflow:hidden;height:auto"></textarea><div class="print-text"></div></td><td><button class="del-row-btn" onclick="delCourseRow(this)">✕</button></td>`;
+  tbody.appendChild(tr);
+  const _ta = tr.querySelector('textarea');
+  if (_ta) {
+    _ta.addEventListener('input', function(){ scheduleDraftSave(); const _pt=_ta.parentNode.querySelector('.print-text');if(_pt)_pt.textContent=_ta.value; });
+    autoResizeTextarea(_ta);
+  }
+}
+
+function handleCourseSelect(sel) {
+  const directInput = sel.nextElementSibling;
+  if (sel.value === '직접입력') { directInput.style.display = 'block'; directInput.focus(); }
+  else directInput.style.display = 'none';
+}
+
+function delCourseRow(btn) {
+  const tbody = document.getElementById('coursePlanBody');
+  if (tbody.rows.length > 1) btn.closest('tr').remove();
+}
+
+function getChecked(name) {
+  return Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(el => {
+    if (el.value === '기타') {
+      const idMap = {tech:'techOtherText', intern:'internOtherInputText'};
+      const txt = idMap[name] ? document.getElementById(idMap[name]) : null;
+      return txt && txt.value.trim() ? '기타: ' + txt.value.trim() : '기타';
+    }
+    return el.value;
+  }).join(', ');
+}
+
+// [FIX G] getRadio - career 기타 처리
+function getRadio(name) {
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  if (!el) return '';
+  if (name === 'career_legacy' && el.value === '기타') {
+    const txt = document.getElementById('careerOtherText');
+    return txt && txt.value.trim() ? '기타: ' + txt.value.trim() : '기타';
+  }
+  return el.value;
+}
+
+function getCoursePlanRaw() {
+  const rows = document.querySelectorAll('#coursePlanBody tr');
+  const result = [];
+  rows.forEach(row => {
+    const sel = row.querySelector('select:not(.credit-select)');
+    const inputs = row.querySelectorAll('input[type=text]');
+    const directInput = inputs[0];
+    const creditSel = row.querySelector('select.credit-select');
+    const goalTextarea = row.querySelector('textarea');
+    result.push({
+      course: sel ? sel.value : '',
+      directName: directInput ? directInput.value : '',
+      credit: creditSel ? creditSel.value : '',
+      goal: goalTextarea ? goalTextarea.value : ''
+    });
+  });
+  return JSON.stringify(result);
+}
+
+function getCoursePlan() {
+  const rows = document.querySelectorAll('#coursePlanBody tr');
+  const result = [];
+  rows.forEach(row => {
+    const sel = row.querySelector('select:not(.credit-select)');
+    const inputs = row.querySelectorAll('input[type=text]');
+    let name = sel ? sel.value : '';
+    if (name === '직접입력' && inputs[0]) name = inputs[0].value.trim();
+    const creditSel2 = row.querySelector('select.credit-select');
+    const credit = creditSel2 ? creditSel2.value.trim() : '';
+    const goalTa2 = row.querySelector('textarea');
+    const goal = goalTa2 ? goalTa2.value.trim() : '';
+    if (name && !name.startsWith('---')) result.push(name + '(' + credit + '학점): ' + goal);
+  });
+  return result.join(' | ');
+}
+
+window.addEventListener('DOMContentLoaded', function() {
+  try {
+    const auth = JSON.parse(localStorage.getItem('kistar_auth_url2') || 'null');
+    if (!auth) { document.getElementById('access-denied').style.display = 'block'; return; }
+    const EXPIRE_MS = 8 * 60 * 60 * 1000;
+    if (Date.now() - (auth.loginTime || 0) > EXPIRE_MS||(auth.tokenExp&&Date.now()>auth.tokenExp)) {   // ★ 2026-10-16 관리자 출입증(6시간) 만료도 같이 본다
+      localStorage.removeItem('kistar_auth_url2');
+      document.getElementById('access-denied').innerHTML = '<p style="font-size:32px;margin-bottom:1rem">⏱️</p><h2 style="font-size:18px;margin-bottom:.5rem">로그인 만료</h2><p style="font-size:13px;color:var(--text2);margin-bottom:1.5rem">로그인 유효 시간이 지났습니다.<br>데이터허브에서 다시 로그인해주세요.</p><a href="portal_survey.html" style="display:inline-block;padding:10px 24px;background:var(--navy);color:#fff;border-radius:8px;text-decoration:none;font-size:13px;font-weight:600">← 홈으로 돌아가기</a>';
+      document.getElementById('access-denied').style.display = 'block';
+      return;
+    }
+    // (2026-10-06) 이전 제출 안내는 브라우저 기억 대신 서버 제출 상태로 판단한다 — _planBoot
+    document.getElementById('main-content').style.display = 'block';
+    isAdmin = auth.isAdmin || false;
+    currentDept = auth.dept || '';
+    if (isAdmin) {
+      const badge = document.getElementById('adminBadge');
+      if (badge) badge.style.display = 'inline-block';
+      const lookupBar = document.getElementById('adminLookupBar');
+      if (lookupBar) lookupBar.classList.add('show');
+    }
+    document.getElementById('f-name').value = auth.name || '';
+    syncSignName();
+    // [FIX F] 작성일자: 오늘 날짜 자동 세팅
+    const _pt = new Date();
+    const _pts = _pt.getFullYear() + '. ' + String(_pt.getMonth()+1).padStart(2,'0') + ' . ' + String(_pt.getDate()).padStart(2,'0') + ' .';
+    const sdd = document.getElementById('signDateDisplay'); if(sdd) sdd.textContent = _pts;
+    document.getElementById('f-id').value = auth.studentId || '';
+    if (!auth.isAdmin) { document.getElementById('f-id').readOnly = true; document.getElementById('f-name').readOnly = true; }   // ★ 2026-12-01 학번·이름은 로그인값 고정
+    const deptSelect = document.getElementById('f-dept');
+    if (auth.dept && DEPT_COURSES[auth.dept]) {
+      deptSelect.value = auth.dept; currentDept = auth.dept;
+      const univEl = document.getElementById('f-univ');
+      if (univEl) univEl.value = COLLEGE_MAP[auth.dept] || '';
+      loadChecklistStatus(auth.dept);
+    } else loadChecklistStatus('');
+    const today = new Date();
+    document.getElementById('docDate').textContent = today.getFullYear() + '.' + String(today.getMonth()+1).padStart(2,'0') + '.' + String(today.getDate()).padStart(2,'0');
+    document.getElementById('docWriter').textContent = auth.name || '';
+    if (isAdmin) document.getElementById('btn-pdf').style.display = 'flex';
+    addCourseRow(); addCourseRow(); addCourseRow();
+    const _sid = auth.studentId || 'guest';
+    _planBoot(_sid);
+  } catch(e) {
+    document.getElementById('access-denied').style.display = 'block';
+  }
+});
+
+const COLLEGE_MAP = {'신소재공학부':'공과대학','전기전자공학부':'공과대학','화공생명공학과':'공과대학','기계공학부':'공과대학','물리학과':'이과대학'};
+function onDeptChange(dept) {
+  currentDept = dept;
+  const univEl = document.getElementById('f-univ');
+  if (univEl) univEl.value = COLLEGE_MAP[dept] || '';
+  loadChecklistStatus(dept);
+  const tbody = document.getElementById('coursePlanBody');
+  tbody.innerHTML = '';
+  addCourseRow(); addCourseRow(); addCourseRow();
+}
+
+const DEPT_KEY_MAP = {'신소재공학부':'mseng','전기전자공학부':'ee','화공생명공학과':'cbe','기계공학부':'me','물리학과':'phys'};
+function loadChecklistStatus(dept) {
+  const wrap = document.getElementById('checklistStatusWrap'); if (!wrap) return;
+  const key = DEPT_KEY_MAP[dept];
+  if (!key) { wrap.innerHTML = '<div class="status-no-data">체크리스트 데이터 없음 (학과 미선택)</div>'; return; }
+  try {
+    const saved = localStorage.getItem('kistar_' + key);
+    if (!saved) { wrap.innerHTML = '<div class="status-no-data">체크리스트 미작성 또는 저장 데이터 없음</div>'; return; }
+    const state = JSON.parse(saved);
+    const raw = state.raw || {1:0,2:0,3:0,4:0,5:0};
+    const c1=Math.min(raw[1]||0,12),c2=Math.min(raw[2]||0,6),c3=Math.min(raw[3]||0,6),c4=Math.min(raw[4]||0,6),c5=Math.min(raw[5]||0,6);
+    const total=c1+c2+c3+c4+c5;
+    const labels=['[1]전공트랙','[2]공동운영','[3]산학연계','[4]자유이수','[5]학부인정'];
+    // 체크리스트 저장값은 raw[3]=학부인정 · raw[4]=산학연계 · raw[5]=자유이수 (화면 번호와 다름 — 마스터 §4)
+    const maxes=[12,6,6,6,6]; const vals=[c1,c2,c4,c5,c3];
+    wrap.innerHTML = '<div class="status-grid">' + vals.map((v,i)=>'<div class="status-item '+(v>=maxes[i]?'ok':'fail')+'"><div class="status-item-num">'+v+'</div><div class="status-item-label">'+labels[i]+'</div><div class="status-item-sub">/ '+maxes[i]+'학점 '+(v>=maxes[i]?'✓':'')+'</div></div>').join('') + '</div><div class="status-total"><span class="status-total-label">총 이수학점</span><span class="status-total-val '+(total>=36?'complete':'')+'">'+total+' / 36학점</span></div>';
+  } catch(e) { wrap.innerHTML = '<div class="status-no-data">데이터 읽기 오류</div>'; }
+}
+
+// 서명 이미지 배경제거 + 여백크롭 공통 함수
+function cropAndShowSign(dataUrl, onDone) {
+  const img = new Image();
+  img.onload = function() {
+    const MAX=900; let W=img.width, H=img.height;
+    if(W>MAX||H>MAX){if(W>H){H=Math.round(H*MAX/W);W=MAX;}else{W=Math.round(W*MAX/H);H=MAX;}}
+    const canvas=document.createElement('canvas'); canvas.width=W; canvas.height=H;
+    const ctx=canvas.getContext('2d'); ctx.drawImage(img,0,0,W,H);
+    const imageData=ctx.getImageData(0,0,W,H); const data=imageData.data;
+
+    // 이미 투명 배경(알파<250)인 픽셀이 충분히 있으면 → 이미 배경 제거된 이미지로 간주, 가공 생략
+    let transparentCount=0;
+    for(let i=3;i<data.length;i+=4){ if(data[i]<250) transparentCount++; }
+    const alreadyTransparent = transparentCount > (W*H*0.01); // 1% 이상 투명 픽셀 존재 시
+
+    if (!alreadyTransparent) {
+      // ── 불투명(흰 배경 사진) 서명 → 기존 명암대비 기반 알파 생성 ──
+      const gray=new Float32Array(W*H);
+      for(let i=0;i<data.length;i+=4) gray[i>>2]=data[i]*0.299+data[i+1]*0.587+data[i+2]*0.114;
+      const intImg=new Float64Array((W+1)*(H+1));
+      for(let y=0;y<H;y++) for(let x=0;x<W;x++) intImg[(y+1)*(W+1)+(x+1)]=gray[y*W+x]+intImg[y*(W+1)+(x+1)]+intImg[(y+1)*(W+1)+x]-intImg[y*(W+1)+x];
+      function boxAvg(x1,y1,x2,y2){x1=Math.max(0,x1);y1=Math.max(0,y1);x2=Math.min(W,x2);y2=Math.min(H,y2);const cnt=(x2-x1)*(y2-y1);if(cnt<=0)return 128;return(intImg[y2*(W+1)+x2]-intImg[y1*(W+1)+x2]-intImg[y2*(W+1)+x1]+intImg[y1*(W+1)+x1])/cnt;}
+      const R=18, EDGE_R=Math.min(W,H)*0.06;
+      for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+        const idx=(y*W+x)*4; const px=gray[y*W+x]; const avg=boxAvg(x-R,y-R,x+R,y+R);
+        const contrast=Math.max(0,(avg-px)/(avg+8)); const alpha=Math.min(255,Math.round(Math.pow(contrast*2.5,1.3)*280));
+        const distEdge=Math.min(x,W-1-x,y,H-1-y); const edgeFade=distEdge<EDGE_R?distEdge/EDGE_R:1.0;
+        data[idx]=15; data[idx+1]=15; data[idx+2]=15; data[idx+3]=Math.round(alpha*edgeFade);
+      }
+      ctx.putImageData(imageData,0,0);
+    }
+    // alreadyTransparent === true 인 경우: imageData를 건드리지 않고 원본 알파 그대로 사용
+
+    // 바운딩박스 크롭 (두 경우 모두 공통 — 알파>10 영역 기준)
+    const cropData = ctx.getImageData(0,0,W,H).data;
+    let minX=W, minY=H, maxX=0, maxY=0;
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+      if(cropData[(y*W+x)*4+3]>10){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
+    }
+    const PAD=8; minX=Math.max(0,minX-PAD); minY=Math.max(0,minY-PAD); maxX=Math.min(W,maxX+PAD); maxY=Math.min(H,maxY+PAD);
+    let finalUrl = canvas.toDataURL('image/png');
+    const cW=maxX-minX, cH=maxY-minY;
+    if(cW>10&&cH>10){const c2=document.createElement('canvas');c2.width=cW;c2.height=cH;c2.getContext('2d').drawImage(canvas,minX,minY,cW,cH,0,0,cW,cH);finalUrl=c2.toDataURL('image/png');}
+    if(onDone) onDone(finalUrl);
+  };
+  img.src = dataUrl;
+}
+
+let signFileBase64 = '';
+function handleSignUpload(input) {
+  const file = input.files[0]; if (!file) return;
+  const isHeic = file.type==='image/heic'||file.type==='image/heif'||/\.heic$/i.test(file.name)||/\.heif$/i.test(file.name);
+  if (isHeic) {
+    document.getElementById('signBtnText').textContent = 'HEIC 변환 중...';
+    heic2any({blob:file,toType:'image/jpeg',quality:0.92}).then(b=>processSignFile(b,file.name.replace(/\.heic$/i,'.jpg'))).catch(e=>{alert('HEIC 변환 실패: '+e.message);document.getElementById('signBtnText').textContent='서명 파일 업로드';});
+    return;
+  }
+  processSignFile(file, file.name);
+}
+function processSignFile(file, displayName) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    cropAndShowSign(e.target.result, function(finalUrl) {
+      signFileBase64 = finalUrl;
+      const preview=document.getElementById('signPreview'); preview.src=finalUrl; preview.style.display='block';
+      document.getElementById('signUploadBtn').classList.add('has-file');
+      document.getElementById('signBtnText').textContent='✓ '+displayName;
+    });
+  };
+  reader.readAsDataURL(file);
+}
+
+function syncSignName(){const n=document.getElementById('f-name');const s=document.getElementById('sign-name-display');if(n&&s)s.textContent=n.value.trim()||'학생명';}
+function validatePhone(input){const val=input.value.trim();const err=document.getElementById('phone-err');if(!val){err.style.display='none';input.style.color='';return;}const ok=/^01[0-9]-\d{3,4}-\d{4}$/.test(val);err.style.display=ok?'none':'block';input.style.color=ok?'':'#c8392b';}
+function validateEmail(input){const val=input.value.trim();const err=document.getElementById('email-err');if(!val){err.style.display='none';input.style.color='';return;}const ok=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);err.style.display=ok?'none':'block';input.style.color=ok?'':'#c8392b';}
+function autoResizeTextarea(ta) {
+  ta.style.height = 'auto';
+  ta.style.height = ta.scrollHeight + 'px';
+}
+function autoResizeAll() {
+  document.querySelectorAll('textarea').forEach(autoResizeTextarea);
+}
+function updateCounter(textarea,counterId,minLen){
+  autoResizeTextarea(textarea);
+  syncPrintText(textarea);
+  const len=textarea.value.length;const el=document.getElementById(counterId);if(!el)return;el.textContent=len+'자 / 권장 '+minLen+'자 이상';el.className='char-counter'+(len===0?'':len>=minLen?' ok':' warn');scheduleDraftSave();
+}
+
+let draftKey='',draftTimer=null,draftData=null;
+function initDraft(studentId){
+  draftKey='kistar_draft_plan_'+studentId + '_' + _planSem();
+  const saved=localStorage.getItem(draftKey);
+  const SUBMIT_KEY='kistar_plan_'+studentId+'_'+_planSem()+'_submitted';
+  const alreadySubmitted=localStorage.getItem(SUBMIT_KEY);
+  if(saved){try{draftData=JSON.parse(saved);
+    if(alreadySubmitted){
+      setTimeout(()=>{loadDraft();setFormReadonly(true);showSubmittedNotice();setTimeout(syncAllPrintTexts,200);},300);
+    } else {
+      const d=new Date(draftData.savedAt);const ts=d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+      document.getElementById('draftModalDesc').textContent=ts+'에 저장된 내용이 있습니다. 불러오시겠습니까?';
+      document.getElementById('draftModal').style.display='flex';
+    }
+  }catch(e){draftData=null;}}
+  document.querySelectorAll('textarea, input[type=text]').forEach(el=>el.addEventListener('input',scheduleDraftSave));
+  document.querySelectorAll('input[type=checkbox], input[type=radio], select').forEach(el=>el.addEventListener('change',scheduleDraftSave));
+}
+function showSubmittedNotice(){
+  const el=document.getElementById('submitResult');
+  if(!el)return;
+  try{
+    const auth=JSON.parse(localStorage.getItem('kistar_auth_url2')||'{}');
+    const SUBMIT_KEY='kistar_plan_'+(auth.studentId||'')+'_'+_planSem()+'_submitted';
+    const sub=JSON.parse(localStorage.getItem(SUBMIT_KEY)||'{}');
+    const ts=sub.submittedAt?new Date(sub.submittedAt).toLocaleString('ko-KR'):'';
+    el.className='submit-result show success';
+    el.innerHTML='✅ 활동계획서가 제출되었습니다.<br><span style="font-size:11px;opacity:.75">'+ts+'</span><br><span style="font-size:11px;color:#555;margin-top:4px;display:block">수정이 필요한 경우 사업단(☎ 02-3290-4988)에 문의하세요.</span>';
+  }catch(e){}
+}
+function scheduleDraftSave(){if(!draftKey||adminViewMode)return;clearTimeout(draftTimer);draftTimer=setTimeout(saveDraft,2000);}
+function isLocalStorageAvailable(){try{const t='__ls_test__';localStorage.setItem(t,t);localStorage.removeItem(t);return true;}catch(e){return false;}}
+function saveDraft(){if(!draftKey)return;clearTimeout(draftTimer);if(!isLocalStorageAvailable()){document.getElementById('draftStatus').textContent='⚠ 저장 불가 (브라우저 설정 확인)';return;}try{const data=collectFormData();data.savedAt=new Date().toISOString();localStorage.setItem(draftKey,JSON.stringify(data));const now=new Date();document.getElementById('draftStatus').textContent=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+':'+String(now.getSeconds()).padStart(2,'0')+' 저장됨';}catch(e){if(e.name==='QuotaExceededError'||e.code===22){document.getElementById('draftStatus').textContent='⚠ 저장 실패 (저장 공간 부족)';}else{document.getElementById('draftStatus').textContent='⚠ 저장 실패: '+e.message;}}}
+  function loadDraft(){
+  if(!draftData)return;document.getElementById('draftModal').style.display='none';
+  try{const d=draftData;
+    if(d.phone){const el=document.getElementById('f-phone');el.value=d.phone;validatePhone(el);}
+    if(d.email){const el=document.getElementById('f-email');el.value=d.email;validateEmail(el);}
+    if(d.grade)document.getElementById('f-grade').value=d.grade;
+    if(d.semester)document.getElementById('f-semester-input').value=d.semester;
+    if(d.gradYear)document.getElementById('f-grad-year').value=d.gradYear;
+    if(d.gradMonth)document.getElementById('f-grad-month').value=d.gradMonth;
+    if(d.prevAchievement){const el=document.getElementById('prev-achievement');el.value=d.prevAchievement;updateCounter(el,'cnt-prev',200);}
+    if(d.goal1)document.getElementById('goal1').value=d.goal1;
+    if(d.goal2)document.getElementById('goal2').value=d.goal2;
+    if(d.goal3)document.getElementById('goal3').value=d.goal3;
+    if(d.academicPlan){const el=document.getElementById('academic-plan');el.value=d.academicPlan;updateCounter(el,'cnt-academic',200);}
+    if(d.industryPlan){const el=document.getElementById('industry-plan');el.value=d.industryPlan;updateCounter(el,'cnt-industry',50);}
+    if(d.projectPlan){const el=document.getElementById('project-plan');el.value=d.projectPlan;updateCounter(el,'cnt-project',50);}
+    if(d.supportRequest){const el=document.getElementById('support-request');el.value=d.supportRequest;updateCounter(el,'cnt-support',30);}
+    if(d.tech){restoreChecks('tech',d.tech);
+      // 기타 직접입력 값 복원
+      if(d.tech.includes('기타')&&d.techOtherText){const el=document.getElementById('techOtherText');if(el){el.style.display='inline-block';el.value=d.techOtherText;const pt=document.getElementById('techOtherText-print');if(pt)pt.textContent=d.techOtherText;}}
+    }
+    if(d.intern){restoreChecks('intern',d.intern);
+      if(d.intern.includes('기타')&&d.internOtherText){const el=document.getElementById('internOtherInputText');if(el){el.style.display='inline-block';el.value=d.internOtherText;const pt=document.getElementById('internOtherInputText-print');if(pt)pt.textContent=d.internOtherText;}}
+    }
+    if(d.project)restoreChecks('project',d.project);
+    if(d.support)restoreChecks('support',d.support);
+    if(d.career1){document.getElementById('career1').value=d.career1;if(d.career1==='기타'&&d.career1Other){document.getElementById('career1Other').style.display='inline-block';document.getElementById('career1Other').value=d.career1Other;}}
+    if(d.career2){document.getElementById('career2').value=d.career2;if(d.career2==='기타'&&d.career2Other){document.getElementById('career2Other').style.display='inline-block';document.getElementById('career2Other').value=d.career2Other;}}
+    if(d.career3){document.getElementById('career3').value=d.career3;if(d.career3==='기타'&&d.career3Other){document.getElementById('career3Other').style.display='inline-block';document.getElementById('career3Other').value=d.career3Other;}}
+    syncCareerSelects();
+    // 교과 계획 테이블 복원 — 학과 먼저 세팅해야 옵션이 올바르게 채워짐
+    if(d.dept){
+      const deptSel=document.getElementById('f-dept');
+      if(deptSel)deptSel.value=d.dept;
+      currentDept=d.dept;
+      const univEl=document.getElementById('f-univ');
+      if(univEl&&typeof COLLEGE_MAP!=='undefined')univEl.value=COLLEGE_MAP[d.dept]||'';
+      loadChecklistStatus(d.dept);
+    }
+    if(d.coursePlanRaw){try{
+      const rows=JSON.parse(d.coursePlanRaw);
+      const tbody=document.getElementById('coursePlanBody');
+      if(tbody&&Array.isArray(rows)&&rows.length){
+        tbody.innerHTML='';
+        rows.forEach(r=>{
+          const tr=document.createElement('tr');
+          const opts=buildCourseOptions(d.dept||currentDept||'');
+          tr.innerHTML=`<td><select onchange="handleCourseSelect(this)">${opts}</select><input type="text" style="display:none;margin-top:4px" placeholder="교과목명 직접 입력"></td><td><select class="credit-select" style="width:55px" onchange="scheduleDraftSave()"><option value="">학점</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></td><td><textarea placeholder="학습목표 및 기대효과" style="width:100%;border:none;outline:none;font-size:12px;background:transparent;font-family:inherit;resize:none;line-height:1.5;padding:2px 0;overflow:hidden;height:auto"></textarea><div class="print-text"></div></td><td><button class="del-row-btn" onclick="delCourseRow(this)">✕</button></td>`;
+          const sel=tr.querySelector('select:not(.credit-select)');
+          const inputs=tr.querySelectorAll('input[type=text]');
+          const creditSel3=tr.querySelector('select.credit-select');
+          const goalTa=tr.querySelector('textarea');
+          if(sel&&r.course){sel.value=r.course;}
+          if(r.course==='직접입력'&&inputs[0]){inputs[0].style.display='block';inputs[0].value=r.directName||'';}
+          if(creditSel3)creditSel3.value=r.credit||'';
+          if(goalTa)goalTa.value=r.goal||'';
+          tbody.appendChild(tr);
+        });
+      }
+    }catch(e){}}
+    const savedTs=new Date(d.savedAt);document.getElementById('draftStatus').textContent=String(savedTs.getHours()).padStart(2,'0')+':'+String(savedTs.getMinutes()).padStart(2,'0')+' 불러옴';
+  }catch(e){}
+  setTimeout(autoResizeAll, 50);
+  setTimeout(syncAllPrintTexts, 150);
+}
+function discardDraft(){document.getElementById('draftModal').style.display='none';draftData=null;}
+function confirmDiscard(){if(confirm('⚠️ 이전에 입력한 내용이 모두 삭제됩니다.\n정말 새로 작성하시겠습니까?'))discardDraft();}
+
+let resetPending=false,resetTimer=null;
+function resetStep(){
+  if(!resetPending){resetPending=true;const btn=document.getElementById('resetBtn');btn.textContent='한번 더 누르면 초기화';btn.style.background='#7B1F2A';resetTimer=setTimeout(()=>{resetPending=false;btn.textContent='초기화';btn.style.background='transparent';},3000);}
+  else{clearTimeout(resetTimer);resetPending=false;document.querySelectorAll('input[type=text],input[type=email],input[type=tel],textarea').forEach(el=>el.value='');document.querySelectorAll('select').forEach(el=>el.selectedIndex=0);document.querySelectorAll('input[type=checkbox],input[type=radio]').forEach(el=>el.checked=false);document.querySelectorAll('.char-counter').forEach(el=>{el.textContent='0자';el.className='char-counter';});if(draftKey)localStorage.removeItem(draftKey);document.getElementById('draftStatus').textContent='—';document.getElementById('resetBtn').textContent='초기화';document.getElementById('resetBtn').style.background='transparent';}
+}
+
+function clearDraft(){if(!draftKey)return;if(!confirm('임시저장된 내용을 삭제하시겠습니까?'))return;localStorage.removeItem(draftKey);document.getElementById('draftStatus').textContent='삭제됨';draftData=null;}
+
+// 진로 순위 드롭다운 동기화 (중복 방지 + 기타 텍스트 표시)
+function syncCareerSelects(){
+  const ids = ['career1','career2','career3'];
+  const vals = ids.map(id => document.getElementById(id).value);
+  ids.forEach((id, i) => {
+    const sel = document.getElementById(id);
+    const otherEl = document.getElementById(id+'Other');
+    // 기타 텍스트 표시
+    otherEl.style.display = vals[i] === '기타' ? 'inline-block' : 'none';
+    if (vals[i] !== '기타') otherEl.value = '';
+    // 다른 순위에서 이미 선택된 값 비활성화 (1순위는 제외)
+    const others = vals.filter((v,j) => j !== i && v);
+    Array.from(sel.options).forEach(opt => {
+      if (!opt.value || opt.value === vals[i]) { opt.disabled = false; return; }
+      opt.disabled = others.includes(opt.value);
+    });
+  });
+}
+
+function getCareerGoal(){
+  const get = (id, otherId) => {
+    const v = document.getElementById(id).value;
+    if (!v) return '';
+    if (v === '기타') { const t = document.getElementById(otherId).value.trim(); return t ? '기타('+t+')' : '기타'; }
+    return v;
+  };
+  const r1 = get('career1','career1Other');
+  const r2 = get('career2','career2Other');
+  const r3 = get('career3','career3Other');
+  return [r1, r2 ? '2순위:'+r2 : '', r3 ? '3순위:'+r3 : ''].filter(Boolean).join(' / ');
+}
+
+function collectFormData(){return{phone:document.getElementById('f-phone').value,email:document.getElementById('f-email').value,grade:document.getElementById('f-grade').value,semester:document.getElementById('f-semester-input').value,gradYear:document.getElementById('f-grad-year').value,gradMonth:document.getElementById('f-grad-month').value,prevAchievement:document.getElementById('prev-achievement').value,goal1:document.getElementById('goal1').value,goal2:document.getElementById('goal2').value,goal3:document.getElementById('goal3').value,academicPlan:document.getElementById('academic-plan').value,industryPlan:document.getElementById('industry-plan').value,projectPlan:document.getElementById('project-plan').value,supportRequest:document.getElementById('support-request').value,tech:getChecked('tech'),intern:getChecked('intern'),project:getChecked('project'),support:getChecked('support'),techOtherText:document.getElementById('techOtherText')?document.getElementById('techOtherText').value:'',internOtherText:document.getElementById('internOtherInputText')?document.getElementById('internOtherInputText').value:'',career1:document.getElementById('career1').value,career1Other:document.getElementById('career1Other').value,career2:document.getElementById('career2').value,career2Other:document.getElementById('career2Other').value,career3:document.getElementById('career3').value,career3Other:document.getElementById('career3Other').value,coursePlanRaw:getCoursePlanRaw(),dept:document.getElementById('f-dept')?document.getElementById('f-dept').value:''};}
+function restoreChecks(name,csv){
+  if(!csv)return;
+  const vals=csv.split(', ');
+  document.querySelectorAll(`input[name="${name}"]`).forEach(el=>{
+    el.checked=vals.includes(el.value);
+    // 기타 체크 시 other-input 표시
+    if(el.value==='기타'&&el.checked){
+      const label=el.closest('label');
+      if(label){const oi=label.querySelector('.other-input');if(oi){oi.style.display='inline-block';}}
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════
+   ★ 다시 열 때 — 서버 제출 상태 기준 (A안 · 2026-10-06)
+   · 이번 학기 제출 기록이 있으면 본인 제출본을 채운 채 연다 (어느 기기에서든)
+   · 서명은 제출한 것을 그대로 함께 보낸다 — 새로 올리지 않아도 빈 칸으로 덮이지 않는다
+   · 마감(설문관리 form_plan E열)이 지났거나 카드가 꺼졌으면 읽기 전용
+   · 제출 기록은 있는데 내용을 못 불러오면(생년월일 없는 세션 등) 폼을 잠근다 —
+     빈 양식으로 다시 제출해 제출본을 덮어쓰는 사고를 막기 위해서다
+   · 학기 키는 서버(getDocStatus.sem)에서 받는다. 응답 전·실패 시만 'cur'
+   ═══════════════════════════════════════════════════════════ */
+let _planLocked = false;
+function _planSem(){ return window._PLAN_SEM || 'cur'; }
+function _planEsc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function _planParse(v){
+  const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2}))?/);
+  if(!m)return null;
+  return m[4]?new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]):new Date(+m[1],+m[2]-1,+m[3],23,59,59);
+}
+function _planFmt(d){
+  if(!d)return '';
+  const w=['일','월','화','수','목','금','토'][d.getDay()];
+  return String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+'('+w+') '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function _planBanner(kind,title,body,extra){
+  const el=document.getElementById('planStateBanner'); if(!el)return;
+  el.className='ps-'+kind;
+  el.innerHTML='<div class="ps-title">'+title+'</div><div class="ps-body">'+body+'</div>'+(extra||'');
+  el.style.display='block';
+  if(kind==='er') el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function _planBannerHide(){ const el=document.getElementById('planStateBanner'); if(el){el.style.display='none';el.innerHTML='';} }
+function _planRelogin(){ localStorage.removeItem('kistar_auth_url2'); location.href='portal_survey.html'; }
+function _planBoot(sid){
+  // 확인이 끝날 때까지 제출을 잠그고 안내를 띄운다 — 빈 화면을 「안 됐다」로 오해하지 않게 (2026-10-06)
+  _planLocked=true;
+  _planBanner('ld','제출 내역을 확인하는 중입니다','잠시만 기다려 주세요. 이미 제출했다면 제출한 내용이 채워집니다 (보통 5~10초).');
+  const j=function(u){return fetch(u).then(function(r){return r.json();}).catch(function(){return null;});};
+  // 세 요청을 동시에 보낸다 — 제출본 조회는 제출 기록이 없으면 버린다
+  const pPrev=fetch(EXEC_URL+'?action=getPlanByAdmin&studentId='+encodeURIComponent(sid)+_subAuthQS()).then(function(r){return r.json();});
+  pPrev.catch(function(){});
+  Promise.all([
+    j(EXEC_URL+'?action=getDocStatus&studentId='+encodeURIComponent(sid)),
+    j(EXEC_URL),
+    j(EXEC_URL+'?action=getDeadline&studentId='+encodeURIComponent(sid))   // ★ T185 개인 마감(명단 F열)
+  ]).then(function(res){
+    const doc=res[0], fl=res[1], pdl=res[2];
+    if(doc&&doc.status==='ok'&&doc.sem) window._PLAN_SEM=doc.sem;
+    // ★ 2026-12-01 상태 확인 자체가 실패하면 「미제출」로 보지 않는다 — 빈 양식으로 기존 제출본을 덮어쓰지 않게
+    if(!doc||doc.status!=='ok'){
+      _planLocked=true;
+      _planBanner('er','제출 내역을 확인하지 못했습니다',
+        '인터넷 연결이 잠시 불안정했거나 서버가 바빴습니다. 이미 제출했을 수도 있어 제출을 잠시 막아 두었습니다.<br>잠시 뒤 아래 버튼을 눌러 다시 확인해 주세요.',
+        '<button type="button" class="ps-btn" onclick="location.reload()">다시 확인하기 →</button>');
+      return;
+    }
+    const st=(doc&&doc.status==='ok'&&doc.plan)?doc.plan:null;
+    if(!st||st.state==='none'){                       // 이번 학기 미제출 — 예전과 같이 시작
+      localStorage.removeItem('kistar_plan_'+sid+'_'+_planSem()+'_submitted');
+      _planLocked=false; _planBannerHide();
+      initDraft(sid); return;
+    }
+    const f=(fl&&Array.isArray(fl.forms))?fl.forms.find(function(x){return x.id==='form_plan';}):null;
+    // ★ T185 — 설문관리 form_plan이 꺼져 있으면 명단 F열 개인 마감으로 판단한다 (4기 12/4 마감 · 대문 개인 카드와 같은 기준)
+    //   getDeadline은 날짜만 준다 → 그날 23:59까지 열어 두고 표기는 날짜만. 기존 학생(F열 10/20)은 예전처럼 읽기 전용
+    const pDue=(!f&&pdl&&pdl.status==='ok')?_planParse(pdl.deadline):null;
+    const due=f?_planParse(f.deadline):pDue;
+    const closed=f?(due&&new Date()>due):(!pDue||new Date()>pDue);
+    const dueTxt=function(){ if(!due)return ''; return (pDue&&!/\d:\d/.test(String(pdl.deadline)))?_planFmt(due).replace(/\s\d{2}:\d{2}$/,''):_planFmt(due); };
+    const at=_planEsc(_planFmt(_planParse(st.at)));
+    pPrev
+      .then(function(prev){
+        if(!prev||prev.status!=='ok'||!prev.found) throw new Error('nodata');
+        fillFormWithData(prev);
+        if(prev['서명이미지Base64']&&prev['서명이미지Base64'].length>100) signFileBase64=prev['서명이미지Base64'];
+        // 글자 수 표시도 채운 내용 기준으로 (input 이벤트로 기존 카운터 갱신)
+        document.querySelectorAll('#main-content textarea').forEach(function(t){ t.dispatchEvent(new Event('input')); });
+        setTimeout(autoResizeAll,100); setTimeout(syncAllPrintTexts,200);
+        localStorage.removeItem('kistar_draft_plan_'+sid+'_'+_planSem());   // 제출본이 기준 — 예전 임시저장으로 덮지 않게
+        if(closed){
+          _planLocked=true; setFormReadonly(true);
+          _planBanner('wn','제출 마감'+(due?'('+_planEsc(dueTxt())+')':'')+'이 지났습니다',
+            at+'에 제출한 내용을 읽기 전용으로 보여 드립니다. 수정이 필요하면 사업단(☎ 02-3290-4988)에 문의하세요.');
+          return;
+        }
+        _planLocked=false;
+        let note='';
+        if(st.state==='nosign') note='<div class="ps-note">⚠ 서명이 확인되지 않았습니다 — 서명 파일을 올리고 다시 제출해야 제출로 인정됩니다.</div>';
+        if(st.state==='late')   note='<div class="ps-note">⚠ 개인 제출기한이 지난 뒤 제출된 것으로 기록되어 있습니다. 사업단에 문의하세요.</div>';
+        _planBanner('ok','✓ '+at+'에 제출했습니다',
+          '아래는 제출한 내용입니다. 마감 '+(due?_planEsc(dueTxt()):'')+' 전까지 고쳐서 다시 제출할 수 있고, 다시 제출하면 이 내용으로 바뀝니다. 서명은 바꿀 때만 다시 올리면 됩니다.', note);
+        initDraft(sid);
+      })
+      .catch(function(){
+        _planLocked=true; setFormReadonly(true);
+        _planBanner('er','제출 기록은 있지만 내용을 불러오지 못했습니다',
+          '<b>'+at+'</b>에 제출한 기록이 있습니다. 이 상태로 다시 제출하면 <b>빈 칸이 그대로 기존 제출본을 덮어써</b> 장학금 서류 요건을 잃을 수 있어 제출을 막아 두었습니다.<br>'+
+          '데이터 허브에서 <b>다시 로그인</b>(학생은 학번·생년월일, 관리자는 학번·비밀번호)하면 제출한 내용이 채워집니다.<br>'+
+          '생년월일을 여러 번 틀리면 <b>10분 동안 잠기니</b>, 그때는 잠시 후 다시 로그인해 주세요.',
+          '<button type="button" class="ps-btn" onclick="_planRelogin()">다시 로그인하기 →</button>');
+      });
+  });
+}
+
+function submitForm(){
+  if(_planLocked){showResult('error','지금은 제출할 수 없습니다 — 화면 맨 위 안내를 확인해 주세요.');return;}
+  if(!signFileBase64){showResult('error','서명 이미지를 올려 주세요. 서명이 없으면 제출로 인정되지 않습니다.');const sb=document.getElementById('signUploadBtn');if(sb)sb.scrollIntoView({behavior:'smooth',block:'center'});return;}
+  const sid=document.getElementById('f-id').value.trim();const sname=document.getElementById('f-name').value.trim();
+  if(!sid||!sname){showResult('error','학번과 이름을 확인해주세요.');return;}
+  // ★ 기본정보 필수 선택 (2026-10-06) — 비어도 제출되던 칸
+  const _req=[['f-grade','학년'],['f-semester-input','학기'],['f-grad-year','졸업예정 년도'],['f-grad-month','졸업예정 월'],['f-phone','연락처(010-0000-0000)'],['f-email','이메일']];
+  // ★ 2026-12-01 연락처·이메일도 필수 + 형식 확인 (비어 있던 제출이 많았다)
+  const _fmt={'f-phone':/^01[0-9]-?\d{3,4}-?\d{4}$/,'f-email':/^[^\s@]+@[^\s@]+\.[^\s@]+$/};
+  const _miss=_req.filter(function(r){const el=document.getElementById(r[0]);if(!el)return false;const v=String(el.value||'').trim();return !v||(_fmt[r[0]]&&!_fmt[r[0]].test(v));});
+  _req.forEach(function(r){const el=document.getElementById(r[0]);if(el)el.classList.remove('req-miss');});
+  if(_miss.length){
+    _miss.forEach(function(r){const el=document.getElementById(r[0]);if(el){el.classList.add('req-miss');el.addEventListener('change',function(){el.classList.remove('req-miss');},{once:true});}});
+    showResult('error','기본정보를 선택해 주세요 — '+_miss.map(function(r){return r[1];}).join(', '));
+    const f=document.getElementById(_miss[0][0]); if(f){f.scrollIntoView({behavior:'smooth',block:'center'}); try{f.focus();}catch(e){}}
+    return;
+  }
+  const warnings=[];
+  const shortFields=[{id:'goal1',label:'핵심 목표 ①',min:20},{id:'goal2',label:'핵심 목표 ②',min:20},{id:'goal3',label:'핵심 목표 ③',min:20}];
+  const longFields=[{id:'prev-achievement',label:'지난 학기 주요 성과',min:100},{id:'academic-plan',label:'학업 역량 강화 계획',min:100},{id:'industry-plan',label:'실무 경험 및 외부 연계 활동',min:50},{id:'project-plan',label:'자기 주도형 프로젝트 계획',min:50},{id:'support-request',label:'사업단 지원 요청',min:30}];
+  [...shortFields,...longFields].forEach(f=>{const val=(document.getElementById(f.id).value||'').trim();if(val.length<f.min)warnings.push('· '+f.label+' (현재 '+val.length+'자 / 최소 '+f.min+'자 권장)');});
+  if(warnings.length>0&&!confirm('다음 항목의 내용이 너무 짧습니다.\n\n'+warnings.join('\n')+'\n\n그래도 제출하시겠습니까?'))return;
+  const params=new URLSearchParams({action:'submitPlan',signatureImage:signFileBase64,studentId:sid,studentName:sname,dept:document.getElementById('f-dept').value,gradYear:document.getElementById('f-grad-year').value,gradMonth:document.getElementById('f-grad-month').value,grade:document.getElementById('f-grade').value,phone:document.getElementById('f-phone').value,email:document.getElementById('f-email').value,semester:document.getElementById('f-semester-input').value,prevAchievement:document.getElementById('prev-achievement').value,goal1:document.getElementById('goal1').value,goal2:document.getElementById('goal2').value,goal3:document.getElementById('goal3').value,techField:getChecked('tech'),coursePlan:getCoursePlan(),academicPlan:document.getElementById('academic-plan').value,internType:getChecked('intern'),industryPlan:document.getElementById('industry-plan').value,projectType:getChecked('project'),projectPlan:document.getElementById('project-plan').value,careerGoal:getCareerGoal(),supportRequest:getChecked('support')+'\n'+document.getElementById('support-request').value});
+  showResult('success','제출 중...');
+  fetch(SCRIPT_URL_HUB,{method:'POST',body:params}).then(r=>r.json()).then(result=>{
+    if(result.status==='ok'){showResult('success','✅ 활동계획서가 제출되었습니다! ('+sname+')');}
+    else showResult('error','제출 실패 — '+String(result.message||'알 수 없는 오류').replace(/^Error:\s*/,'')+' (작성한 내용은 화면에 그대로 있습니다)');
+  }).catch(()=>showResult('error','네트워크 오류. 다시 시도해주세요.'));
+}
+
+function showResult(type,msg){
+  const el=document.getElementById('submitResult');el.className='submit-result show '+type;
+  if(type==='success'&&msg.includes('제출되었습니다')){
+    try{const auth=JSON.parse(localStorage.getItem('kistar_auth_url2')||'{}');const now=new Date();const ts=now.getFullYear()+'.'+String(now.getMonth()+1).padStart(2,'0')+'.'+String(now.getDate()).padStart(2,'0')+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');const SUBMIT_KEY='kistar_plan_'+(auth.studentId||'')+'_'+_planSem()+'_submitted';localStorage.setItem(SUBMIT_KEY,JSON.stringify({submittedAt:now.toISOString(),name:auth.name}));el.innerHTML='✅ 활동계획서가 제출되었습니다!<br><span style="font-size:11px;opacity:.75">'+(auth.name||'')+' · '+(auth.studentId||'')+' · '+ts+'</span><br><a href="portal_survey.html" style="display:inline-flex;align-items:center;gap:5px;margin-top:10px;padding:7px 16px;background:var(--navy);color:#fff;border-radius:7px;text-decoration:none;font-size:12px;font-weight:600">← 홈으로 돌아가기</a>';}
+    catch(e){el.textContent=msg;}
+  }else el.textContent=msg;
+}
+
+function printWithDeadline(){
+  const auth=JSON.parse(localStorage.getItem('kistar_auth_url2')||'null');
+  if(!auth||!auth.studentId){alert('로그인 정보가 없습니다.');return;}
+  const ok=confirm(
+    '📄 PDF 저장 안내\n\n' +
+    '인쇄 다이얼로그에서 아래 설정을 확인해주세요:\n\n' +
+    '  ① 대상: "PDF로 저장"\n' +
+    '  ② 머리글 및 바닥글:\n' +
+    '     · 웨일/크롬: 체크 해제하거나\n' +
+    '       "맞춤" 선택 후 바닥글 왼쪽에\n' +
+    '       "고려대학교 차세대AI반도체특성화대학사업단"\n' +
+    '       입력 권장\n\n' +
+    '확인을 누르면 인쇄 창이 열립니다.'
+  );
+  if(!ok)return;
+  const targetId = (adminViewMode && lookupStudentId) ? lookupStudentId : auth.studentId;
+  fetch(SCRIPT_URL_HUB+'?action=getDeadline&studentId='+encodeURIComponent(targetId)).then(r=>r.json()).then(data=>{
+    if(data.status!=='ok'||!data.deadline){alert('⚠️ 제출기한일시가 설정되지 않았습니다.\n구글 시트 명단 탭 F열을 확인해주세요.');return;}
+    const parts=data.deadline.split('-');const formatted=parts.length===3?parts[0]+'. '+parts[1]+' . '+parts[2]+' .':data.deadline;
+    document.getElementById('signDateDisplay').textContent=formatted;
+    setTimeout(()=>window.print(),100);
+  }).catch(()=>{alert('제출기한일시 조회 중 오류가 발생했습니다.');});
+}
+
+
+// ── textarea → print-text 동기화 ──
+function syncPrintText(ta) {
+  if (!ta) return;
+  // ID 기반 print-text 먼저 시도 (techOtherText-print, internOtherInputText-print 등)
+  const ptById = ta.id ? document.getElementById(ta.id + '-print') : null;
+  const pt = ptById || ta.parentNode.querySelector('.print-text');
+  if (pt) pt.textContent = ta.value;
+}
+function syncAllPrintTexts() {
+  document.querySelectorAll('textarea').forEach(syncPrintText);
+}
+
+// ── other-input textarea 실시간 동기화 ──
+['techOtherText','internOtherInputText'].forEach(function(id){
+  const el = document.getElementById(id);
+  if(el) el.addEventListener('input', function(){ syncPrintText(this); });
+});
+
+// ── 인쇄 직전 최종 동기화 ──
+window.addEventListener('beforeprint', syncAllPrintTexts);
+
+window.addEventListener('pageshow',function(e){
+  if(e.persisted){const auth=JSON.parse(localStorage.getItem('kistar_auth_url2')||'null');const EXPIRE_MS=8*60*60*1000;if(!auth||Date.now()-(auth.loginTime||0)>EXPIRE_MS||(auth.tokenExp&&Date.now()>auth.tokenExp)){document.getElementById('main-content').style.display='none';document.getElementById('access-denied').style.display='block';}}
+});
+</script>
+</body>
+</html>

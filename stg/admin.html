@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<script>/* [시험용] make_stg.py — 저장소 분리(stg:) */
+(function(){var P='stg:';['localStorage','sessionStorage'].forEach(function(n){try{var s=window[n];
+var g=s.getItem.bind(s),st=s.setItem.bind(s),r=s.removeItem.bind(s),k=s.key.bind(s);
+s.getItem=function(x){return g(P+x)};s.setItem=function(x,v){return st(P+x,v)};s.removeItem=function(x){return r(P+x)};
+s.clear=function(){for(var i=s.length-1;i>=0;i--){var y=k(i);if(y&&y.indexOf(P)===0)r(y)}};}catch(e){}});
+document.addEventListener('DOMContentLoaded',function(){var b=document.createElement('div');
+b.textContent='시험용(스테이징) 화면 — 실제 학생 화면이 아닙니다 · 학생에게 공유 금지'+(localStorage.getItem('kistar_stg_hub')?'':' · 시험용 GAS 주소 미설정(setup.html)');
+b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#c62828;color:#fff;font:700 12px/1.6 "Malgun Gothic",sans-serif;text-align:center;padding:2px 6px;pointer-events:none';
+document.body.appendChild(b);document.body.style.paddingTop=(parseInt(getComputedStyle(document.body).paddingTop)||0)+22+'px';});})();
+</script>
+
+<meta charset="UTF-8">
+<script src="admin_guard.js"></script><!-- ★ 2026-10-20 직원은 권한 있는 화면·링크만 (T94) -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KI-STAR 융합전공 관리자 체크리스트</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f4f0;--surface:#fff;--surface2:#f0efe9;--border:#dddbd3;
+  --text:#1a1916;--text2:#6b6960;--text3:#9a9890;
+  --accent:#c8392b;--accent-light:#fdf0ee;
+  --green:#2d7a4f;--green-light:#edf7f1;
+  --blue:#1a5fa8;--blue-light:#eaf1fb;
+  --amber:#a0620a;--amber-light:#fdf5e6;
+  --purple:#5b3fa6;--purple-light:#f2effe;
+  --teal:#1a7a6e;--teal-light:#eaf7f5;
+  --navy:#0b1f3a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:1.5rem 1rem 6rem}
+
+/* 헤더 */
+.header{max-width:900px;margin:0 auto 1.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.header-left h1{font-size:20px;font-weight:700}
+.header-left p{font-size:12px;color:var(--text2);margin-top:3px}
+.admin-badge{background:var(--accent);color:#fff;font-size:11px;font-weight:700;padding:3px 9px;border-radius:4px;display:inline-block;margin-bottom:6px}
+.back-btn{display:flex;align-items:center;gap:5px;padding:7px 14px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text2);font-size:12px;font-family:'Noto Sans KR',sans-serif;cursor:pointer;text-decoration:none;transition:all .15s}
+.back-btn:hover{border-color:var(--accent);color:var(--accent)}
+.header-nav{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.back-btn.hub{border-color:var(--accent);color:var(--accent);font-weight:600}
+.back-btn.hub:hover{background:var(--accent);color:#fff}
+
+/* 학과 탭 */
+.dept-tabs{max-width:900px;margin:0 auto 1.25rem;display:flex;gap:6px;flex-wrap:wrap}
+.dept-tab{padding:8px 16px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text2);font-size:13px;font-family:'Noto Sans KR',sans-serif;cursor:pointer;transition:all .15s;font-weight:500}
+.dept-tab:hover{border-color:var(--teal);color:var(--teal)}
+.dept-tab.active{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+
+/* 학생 정보 입력 */
+.student-bar{max-width:900px;margin:0 auto 1.25rem;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.info-field{background:var(--surface);border:0.5px solid var(--border);border-radius:8px;padding:10px 14px}
+.info-field label{font-size:11px;color:var(--text3);display:block;margin-bottom:4px}
+.info-field input{width:100%;border:none;outline:none;font-size:14px;font-family:'Noto Sans KR',sans-serif;background:transparent;color:var(--text)}
+
+/* 성적 입력 패널 */
+.grade-panel{max-width:900px;margin:0 auto 1.25rem;background:var(--surface);border:0.5px solid var(--border);border-radius:12px;overflow:hidden}
+.grade-panel-header{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:0.5px solid var(--border);cursor:pointer;user-select:none}
+.grade-panel-header:hover{background:var(--surface2)}
+.grade-panel-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.grade-panel-badge{font-size:10px;font-weight:700;background:var(--blue);color:#fff;padding:2px 7px;border-radius:99px}
+.grade-panel-body{padding:14px 18px}
+.grade-desc{font-size:12px;color:var(--text2);line-height:1.7;margin-bottom:10px}
+.grade-desc ol{padding-left:1.2rem}
+.grade-textarea{width:100%;min-height:80px;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12px;font-family:'JetBrains Mono',monospace;resize:vertical;background:var(--surface2);color:var(--text);outline:none;transition:border-color .15s}
+.grade-textarea:focus{border-color:var(--blue);background:var(--surface)}
+.grade-actions{display:flex;gap:8px;margin-top:10px}
+.grade-run-btn{display:flex;align-items:center;gap:6px;padding:8px 18px;border-radius:8px;border:none;background:var(--blue);color:#fff;font-size:13px;font-family:'Noto Sans KR',sans-serif;cursor:pointer;font-weight:500;transition:background .15s}
+.grade-run-btn:hover{background:#154e8a}
+.grade-clear-btn{padding:8px 14px;border-radius:8px;border:0.5px solid var(--border);background:var(--surface);color:var(--text2);font-size:13px;font-family:'Noto Sans KR',sans-serif;cursor:pointer}
+.grade-result{margin-top:10px;font-size:12px;line-height:1.6;padding:10px 12px;border-radius:8px;display:none;white-space:pre-line}
+.grade-result.show{display:block}
+.grade-result.success{background:var(--green-light);color:var(--green);border:0.5px solid #b7e4c7}
+.grade-result.warn{background:var(--amber-light);color:var(--amber);border:0.5px solid #f0d9a8}
+
+/* 체크리스트 컨테이너 */
+.checklist-wrap{max-width:900px;margin:0 auto;display:none}
+.checklist-wrap.active{display:block}
+
+/* 섹션 */
+.section{margin-bottom:1.25rem;background:var(--surface);border:0.5px solid var(--border);border-radius:12px;overflow:hidden}
+.section-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:0.5px solid var(--border);cursor:pointer;user-select:none}
+.section-header:hover{background:var(--surface2)}
+.section-title{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}
+.section-num{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.section-right{display:flex;align-items:center;gap:6px}
+.section-credits{font-family:'JetBrains Mono',monospace;font-size:12px;padding:3px 10px;border-radius:99px;font-weight:600}
+.section-status{font-size:11px;padding:2px 9px;border-radius:99px;font-weight:500;background:var(--surface2);color:var(--text3)}
+.section-status.satisfied{background:var(--green-light);color:var(--green)}
+.collapse-icon{font-size:12px;color:var(--text3);transition:transform .2s}
+.section.collapsed .collapse-icon{transform:rotate(-90deg)}
+.section.collapsed .section-body{display:none}
+.s1 .section-num,.s1 .section-credits{background:var(--purple-light);color:var(--purple)}
+.s2 .section-num,.s2 .section-credits{background:var(--teal-light);color:var(--teal)}
+.s3 .section-num,.s3 .section-credits{background:var(--amber-light);color:var(--amber)}
+.s4 .section-num,.s4 .section-credits{background:var(--blue-light);color:var(--blue)}
+.s5 .section-num,.s5 .section-credits{background:var(--accent-light);color:var(--accent)}
+
+/* 트랙 */
+.track-group{border-bottom:0.5px solid var(--border)}
+.track-group:last-child{border-bottom:none}
+.track-label{padding:10px 18px 6px;font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.track-status{font-size:10px;padding:2px 7px;border-radius:99px;font-weight:500;background:var(--surface2);color:var(--text3);text-transform:none;letter-spacing:0}
+.track-status.satisfied{background:var(--green-light);color:var(--green)}
+
+/* 과목 행 */
+.course-row{display:flex;align-items:center;gap:10px;padding:10px 18px;border-top:0.5px solid var(--border);transition:background .15s;cursor:pointer}
+.course-row:hover{background:var(--surface2)}
+.course-row.checked{background:#f0faf4}
+.course-row.auto-free{background:#fff8ed}
+.course-row.dim{opacity:.32;pointer-events:none}
+/* [패치] 관리자 표시용 — 이수했으나 영역 상한/트랙 중복으로 학점 미반영 */
+.course-row.taken-only{opacity:1;background:#f7f8fa}
+.course-row.taken-only .checkbox{background:#aeb6c2;border-color:#aeb6c2}
+.course-row.taken-only .checkbox svg{display:block}
+.course-row.taken-only .course-name{color:#5a6a7e}
+.over-tag{font-size:10px;font-weight:700;color:#8a6d1f;background:#fdf3d6;
+  border:1px solid #ecdcae;border-radius:20px;padding:1px 7px;margin-left:6px;white-space:nowrap}
+.checkbox{width:18px;height:18px;border:1.5px solid var(--border);border-radius:4px;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s;background:var(--surface)}
+.course-row.checked .checkbox{background:var(--green);border-color:var(--green)}
+.course-row.auto-free .checkbox{background:var(--amber);border-color:var(--amber)}
+.checkbox svg{display:none}
+.course-row.checked .checkbox svg,.course-row.auto-free .checkbox svg{display:block}
+.dept-tag{font-size:10px;font-weight:700;width:20px;height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tag-융{background:#ede9fe;color:#5b21b6}
+.tag-신{background:#edf7f1;color:#2d7a4f}
+.tag-전{background:#eaf1fb;color:#1a5fa8}
+.tag-물{background:#fdf5e6;color:#a0620a}
+.tag-고{background:#eaf7f5;color:#1a7a6e}
+.tag-인{background:#fce7f3;color:#be185d}
+.tag-화{background:#fff3e0;color:#e65100}
+.tag-기{background:#e8f5e9;color:#2e7d32}
+.course-name{flex:1;font-size:13px}
+.course-sub{font-size:11px;color:var(--text3)}
+.course-credit{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text3);background:var(--surface2);padding:2px 7px;border-radius:99px;white-space:nowrap}
+.course-row.checked .course-credit{color:var(--green);background:var(--green-light)}
+.course-row.auto-free .course-credit{color:var(--amber);background:var(--amber-light)}
+.required-badge{font-size:10px;font-weight:700;background:var(--accent);color:#fff;padding:2px 7px;border-radius:99px;white-space:nowrap;margin-left:4px}
+.auto-tag{display:none;font-size:10px;font-weight:600;background:var(--amber-light);color:var(--amber);padding:2px 7px;border-radius:99px;white-space:nowrap;margin-left:4px}
+.course-row.auto-free .auto-tag{display:inline-block}
+.note-box{padding:10px 18px;font-size:12px;color:var(--text2);background:var(--surface2);border-top:0.5px solid var(--border);line-height:1.6}
+.required-note{padding:10px 18px;font-size:12px;color:var(--accent);background:#fdf0ee;border-bottom:0.5px solid #f5c6c0;line-height:1.6;display:flex;align-items:flex-start;gap:6px}
+.pbl-note{padding:12px 18px;font-size:12px;color:var(--blue);background:var(--blue-light);border-bottom:0.5px solid var(--border);line-height:1.6}
+.recog-cap-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 18px;font-size:12px;background:var(--amber-light);color:var(--amber);border-top:0.5px solid #f0d9a8}
+.free-divider{padding:8px 18px 4px;font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.05em;text-transform:uppercase;border-top:0.5px solid var(--border);background:var(--surface2)}
+.course-row.readonly-free{background:#fff8ed;cursor:default;pointer-events:none}
+.readonly-check{width:18px;height:18px;border-radius:4px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--amber);border:1.5px solid var(--amber)}
+.reflected-tag{font-size:10px;font-weight:600;background:var(--amber-light);color:var(--amber);padding:2px 7px;border-radius:99px;white-space:nowrap;margin-left:4px}
+
+/* 저장 버튼 */
+.save-bar{max-width:900px;margin:1.5rem auto 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.save-btn{display:flex;align-items:center;gap:8px;padding:12px 28px;background:linear-gradient(135deg,var(--teal),#0d8a80);border:none;border-radius:10px;color:#fff;font-size:14px;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer;transition:opacity .15s}
+.save-btn:hover{opacity:.88}
+.reset-btn{display:flex;align-items:center;gap:6px;padding:10px 18px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text2);font-size:13px;font-family:'Noto Sans KR',sans-serif;cursor:pointer;transition:all .15s}
+.reset-btn:hover{border-color:var(--accent);color:var(--accent)}
+.save-result{font-size:13px;padding:8px 14px;border-radius:8px;display:none}
+.save-result.show{display:block}
+.save-result.success{background:var(--green-light);color:var(--green)}
+.save-result.error{background:var(--accent-light);color:var(--accent)}
+
+/* 플로팅 카드 */
+.float-card{position:fixed;bottom:24px;right:20px;z-index:999;background:var(--surface);border:0.5px solid var(--border);border-radius:14px;box-shadow:0 4px 24px rgba(0,0,0,.12);min-width:200px;overflow:hidden}
+.float-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;cursor:pointer;user-select:none;gap:10px}
+.float-title{font-size:12px;font-weight:700;color:var(--text2)}
+.float-total{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;color:var(--text)}
+.float-total.complete{color:var(--green)}
+.float-toggle{font-size:10px;color:var(--text3);transition:transform .2s}
+.float-card.open .float-toggle{transform:rotate(180deg)}
+.float-body{display:none;padding:6px 0 8px;border-top:0.5px solid var(--border)}
+.float-card.open .float-body{display:block}
+.float-row{display:flex;align-items:center;justify-content:space-between;padding:5px 14px;gap:12px}
+.float-row-name{font-size:11px;color:var(--text2)}
+.float-row-right{display:flex;align-items:center;gap:6px}
+.float-row-credits{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3)}
+.float-dot{width:7px;height:7px;border-radius:50%;background:var(--border);flex-shrink:0}
+.float-dot.done{background:var(--green)}
+.float-bar{height:3px;background:var(--surface2);border-radius:99px;margin:6px 14px 2px;overflow:hidden}
+.float-bar-fill{height:100%;background:linear-gradient(90deg,var(--green),#4caf82);border-radius:99px;transition:width .3s;width:0%}
+
+/* 접근 차단 */
+#access-denied{display:none;max-width:400px;margin:4rem auto;text-align:center;padding:2rem;background:var(--surface);border-radius:16px;border:1px solid var(--border)}
+</style>
+</head>
+<body>
+
+<div id="access-denied">
+  <p style="font-size:32px;margin-bottom:1rem">🔒</p>
+  <h2 style="font-size:18px;margin-bottom:.5rem">접근 권한 없음</h2>
+  <p style="font-size:13px;color:var(--text2);margin-bottom:1.5rem">데이터허브 대문에서 관리자(학번 + 비밀번호)로 로그인한 뒤 이용하세요.<br>로그인은 6시간 유지됩니다.</p>
+  <a href="portal_survey.html" style="display:inline-block;padding:10px 24px;background:var(--navy);color:#fff;border-radius:8px;text-decoration:none;font-size:13px;font-weight:600">데이터허브 대문으로</a>
+</div>
+
+<div id="main-content" style="display:none">
+
+<div class="header">
+  <div class="header-left">
+    <span class="admin-badge">관리자 모드</span>
+    <h1>KI-STAR 융합전공 이수현황 체크리스트</h1>
+    <p id="admin-user-info">로딩 중...</p>
+  </div>
+  <div class="header-nav">
+    <a href="admin_progress.html" target="_blank" rel="noopener" class="back-btn">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1.5" y="1.5" width="9" height="9" rx="1.8" stroke="currentColor" stroke-width="1.4"/><path d="M4 8V5.5M6 8V3.5M8 8V6.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      이수 현황
+    </a>
+    <a href="portal_survey.html" class="back-btn hub">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 5.5L6 2l4 3.5V10a.5.5 0 0 1-.5.5h-7A.5.5 0 0 1 2 10z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      데이터허브
+    </a>
+  </div>
+</div>
+
+<!-- 학과 탭 -->
+<div class="dept-tabs">
+  <button class="dept-tab active" onclick="switchDept('mseng',this)">신소재공학부</button>
+  <button class="dept-tab" onclick="switchDept('ee',this)">전기전자공학부</button>
+  <button class="dept-tab" onclick="switchDept('cbe',this)">화공생명공학과</button>
+  <button class="dept-tab" onclick="switchDept('me',this)">기계공학부</button>
+  <button class="dept-tab" onclick="switchDept('phys',this)">물리학과</button>
+</div>
+
+<!-- 학생 정보 -->
+<div class="student-bar">
+  <div class="info-field"><label>학번</label><input type="text" id="f-id" placeholder="학번 입력"></div>
+  <div class="info-field"><label>이름</label><input type="text" id="f-name" placeholder="이름 입력"></div>
+  <div class="info-field"><label>작성일</label><input type="text" id="f-date"></div>
+</div>
+
+<!-- 성적 입력 패널 -->
+<div class="grade-panel">
+  <div class="grade-panel-header" onclick="toggleGradePanel()">
+    <div class="grade-panel-title">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M8 3l4 4-4 4" stroke="#1a5fa8" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      포털 성적 자동 인식
+      <span class="grade-panel-badge">자동체크</span>
+    </div>
+    <span class="collapse-icon" id="gradePanelIcon">▾</span>
+  </div>
+  <div class="grade-panel-body" id="gradePanelBody">
+    <div class="grade-desc">
+      <strong>전체성적_학번.xlsx 파일을 끌어다 놓으면</strong> 학번·이름·학과가 자동으로 채워집니다.<br>
+      또는 고려대학교 포털 → 학사정보 → 성적조회 → 전체성적 화면에서
+      <strong>Ctrl+A → Ctrl+C</strong>로 복사 후 붙여넣기
+    </div>
+    <div id="dropZone" style="border:1.5px dashed var(--border);border-radius:10px;padding:16px;
+  text-align:center;margin-bottom:10px;cursor:pointer;transition:.15s;background:var(--surface2)">
+  <div style="font-size:22px;line-height:1;margin-bottom:6px">📄</div>
+  <div style="font-size:13px;font-weight:600;color:var(--text2)" id="dropText">
+    성적 파일을 끌어다 놓거나 클릭해서 선택</div>
+  <div style="font-size:11px;color:var(--text3);margin-top:4px">
+    전체성적_2022170155.xlsx · 파일명의 학번으로 학생을 찾습니다</div>
+  <input type="file" id="gradeFile" accept=".xlsx,.xls,.csv" style="display:none">
+</div>
+<!-- ★ 2026-10-27 KUPID 일괄 입력 (T19) — KUPID 조회 결과 파일(json) 하나로 여러 학생을 판정·저장 -->
+<div id="batchBox" style="border:1.5px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:var(--surface2)">
+  <div style="font-size:13px;font-weight:700;color:var(--text1,#1f2937);margin-bottom:4px">KUPID 일괄 입력</div>
+  <div style="font-size:11px;color:var(--text3);margin-bottom:8px;line-height:1.5">
+    이수현황_KUPID_*.json 파일을 고르면 학생마다 학과 전환 → 성적 판정 → 저장을 차례로 합니다.<br>
+    이번 학기 수강 과목(2026-2 신청과목 · 신청 건수)도 같이 갱신하고, 이수과목코드·수강학기는 최신 성적으로 전부 바꿉니다.</div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+    <input type="file" id="batchFile" accept=".json" style="font-size:12px;max-width:100%">
+    <label style="font-size:12px">처음 <input type="number" id="batchLimit" value="3" min="0" style="width:56px"> 명만 (0 = 전체)</label>
+    <label style="font-size:12px"><input type="checkbox" id="batchDry" checked> 저장 없이 미리보기</label>
+    <button type="button" class="grade-run-btn" id="batchRun" onclick="runBatch()">일괄 실행</button>
+    <button type="button" class="grade-clear-btn" id="batchCsv" onclick="batchCsv()" disabled>결과 CSV</button>
+  </div>
+  <div id="batchMsg" style="font-size:12px;margin-top:8px;color:var(--text2);white-space:pre-wrap"></div>
+</div>
+<textarea class="grade-textarea" id="gradeInput" placeholder="여기에 성적 데이터를 붙여넣으세요..."></textarea>
+    <div class="grade-actions">
+      <button class="grade-run-btn" onclick="runAutoCheck()">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 6.5h9M7.5 3l3.5 3.5L7.5 10" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        자동 체크
+      </button>
+      <button class="grade-clear-btn" onclick="clearGrade()">지우기</button>
+    </div>
+    <div class="grade-result" id="gradeResult"></div>
+  </div>
+</div>
+
+<!-- 체크리스트 (학과별) -->
+<div class="checklist-wrap active" id="cl-mseng"></div>
+<div class="checklist-wrap" id="cl-ee"></div>
+<div class="checklist-wrap" id="cl-cbe"></div>
+<div class="checklist-wrap" id="cl-me"></div>
+<div class="checklist-wrap" id="cl-phys"></div>
+
+<!-- 저장 -->
+<div class="save-bar">
+  <button class="save-btn" onclick="saveResult()">
+    <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M12 13H3a1 1 0 01-1-1V3a1 1 0 011-1h7l3 3v8a1 1 0 01-1 1z" stroke="white" stroke-width="1.4"/><path d="M9 13V9H6v4M5 2v4h5" stroke="white" stroke-width="1.4" stroke-linecap="round"/></svg>
+    시트에 저장
+  </button>
+  <button class="reset-btn" id="resetBtn" onclick="resetStep()">
+    <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 6.5A4.5 4.5 0 1 0 6.5 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M2 2.5v4h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span id="resetBtnText">초기화</span>
+  </button>
+  <div class="save-result" id="saveResult"></div>
+</div>
+
+
+<!-- 푸터 -->
+<div style="max-width:900px;margin:2rem auto 0;padding:1rem 0;border-top:0.5px solid var(--border);text-align:center;font-size:11px;color:var(--text3);line-height:1.8">
+  <p style="display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 16px;margin-bottom:6px">
+    <span>차세대AI반도체특성화대학사업단</span>
+    <span style="opacity:.35">·</span>
+    <span>☎ 02-3290-4988</span>
+    <span style="opacity:.35">·</span>
+    <span style="display:inline-flex;align-items:center;gap:4px">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="2.5" width="10" height="7.5" rx="1.5" stroke="currentColor" stroke-width="1.1"/><path d="M1 4l5 3.5L11 4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+      <a href="mailto:kistar@korea.ac.kr" style="color:inherit;text-decoration:none">kistar@korea.ac.kr</a>
+    </span>
+    <span style="opacity:.35">·</span>
+    <span style="display:inline-flex;align-items:center;gap:4px">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.1"/><path d="M1 6h10M6 1a7 7 0 0 1 0 10M6 1a7 7 0 0 0 0 10" stroke="currentColor" stroke-width="1.1"/></svg>
+      <a href="https://kistar.korea.ac.kr" target="_blank" style="color:inherit;text-decoration:none">kistar.korea.ac.kr</a>
+    </span>
+  </p>
+  <p style="font-size:10px;border-top:0.5px solid var(--border);padding-top:8px;margin-top:6px">
+    © 고려대학교 차세대AI반도체특성화대학사업단. All rights reserved.<br>
+    본 체크리스트의 저작권은 고려대학교 차세대AI반도체특성화대학사업단에 있습니다. 무단 복제·배포·공유를 금합니다.
+  </p>
+</div>
+</div><!-- /main-content -->
+
+<!-- 플로팅 카드 -->
+<div class="float-card open" id="floatCard">
+  <div class="float-head" onclick="document.getElementById('floatCard').classList.toggle('open')">
+    <div style="display:flex;align-items:center;gap:8px">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1" y="1" width="12" height="12" rx="2.5" stroke="#6b6960" stroke-width="1.3"/><path d="M4 7l2 2 4-4" stroke="#6b6960" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="float-title">이수현황</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span class="float-total" id="floatTotal">0 / 36학점</span>
+      <span class="float-toggle">▲</span>
+    </div>
+  </div>
+  <div class="float-body">
+    <div class="float-bar"><div class="float-bar-fill" id="floatBarFill"></div></div>
+    <div class="float-row"><span class="float-row-name">[1] 전공트랙</span><div class="float-row-right"><span class="float-row-credits" id="fc1">0/12</span><div class="float-dot" id="fd1"></div></div></div>
+    <div class="float-row"><span class="float-row-name">[2] 공동운영</span><div class="float-row-right"><span class="float-row-credits" id="fc2">0/6</span><div class="float-dot" id="fd2"></div></div></div>
+    <div class="float-row"><span class="float-row-name">[3] 산학연계</span><div class="float-row-right"><span class="float-row-credits" id="fc3">0/6</span><div class="float-dot" id="fd3"></div></div></div>
+    <div class="float-row"><span class="float-row-name">[4] 자유이수</span><div class="float-row-right"><span class="float-row-credits" id="fc4">0/6</span><div class="float-dot" id="fd4"></div></div></div>
+    <div class="float-row"><span class="float-row-name">[5] 학부인정</span><div class="float-row-right"><span class="float-row-credits" id="fc5">0/6</span><div class="float-dot" id="fd5"></div></div></div>
+  </div>
+</div>
+
+<script src="course_map.js"></script><!-- ★ 2026-12-02 T208 학수번호 연결표 한 벌 -->
+<script>
+const EXEC_URL = 'https://stg-blocked.invalid/exec';
+
+// ── 접근 권한 체크 (서버사이드 재검증) ──
+const HUB_URL = (localStorage.getItem('kistar_stg_hub')||'https://stg-not-set.invalid/exec');
+
+// [패치] 이수현황 탭 저장용 JSONP 헬퍼
+// GAS 는 CORS 를 안 열어 주므로 JSONP 로 호출한다.
+function hubCall(params){
+  return new Promise(function(resolve, reject){
+    var cb = 'hcb_' + Math.random().toString(36).slice(2);
+    var sc = document.createElement('script'); sc.crossOrigin = 'anonymous';   // 구글 계정 여러 개여도 정상 (2026-10-13)
+    var t  = setTimeout(function(){ cleanup(); reject(new Error('응답 시간 초과')); }, 30000);
+    function cleanup(){ clearTimeout(t); try{ delete window[cb]; }catch(e){} if(sc.parentNode) sc.remove(); }
+    window[cb] = function(d){ cleanup(); resolve(d); };
+    params.callback = cb;
+    var q = Object.keys(params).map(function(k){
+      return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+    }).join('&');
+    sc.src = HUB_URL + '?' + q;
+    sc.onerror = function(){ cleanup(); reject(new Error('네트워크 오류')); };
+    document.head.appendChild(sc);
+  });
+}
+
+// 성적 붙여넣기에서 읽은 수강학기 (학수번호 → '2025-2')
+var gradeSemMap = {};
+function normSem(txt){
+  var s = String(txt || '');
+  var m = s.match(/(\d{4})\s*학년도\s*(\d)\s*학기/);
+  if (m) return m[1] + '-' + m[2];
+  m = s.match(/(\d{4})[^\d]*계절[^()]*\(([가-힣]+)\)/);
+  if (m) return m[1] + '-' + m[2];
+  m = s.match(/(\d{4})[-.\/](\d)\b/);
+  if (m) return m[1] + '-' + m[2];
+  return '';
+}
+// ★ 2026-10-15 T40 후속 — 관리자 정보는 데이터허브 대문 로그인(kistar_auth_url2)에서 읽는다.
+//   10-08부터 관리자는 대문에서 학번+비밀번호로 로그인하고 24자리 출입증(6시간)을 받는다.
+//   체크리스트 로그인(kistar_auth)의 생년월일은 서버가 거절하므로 더 이상 쓰지 않는다.
+function _admAuth(){
+  try{
+    var u = JSON.parse(localStorage.getItem('kistar_auth_url2') || 'null');
+    if(!u || !u.studentId) return null;
+    if(!/^\d{24}$/.test(String(u.birth || ''))) return null;      // 출입증 없음 = 관리자 로그인 아님
+    if(u.tokenExp && Date.now() > u.tokenExp) return null;         // 6시간 만료
+    return u;
+  }catch(e){ return null; }
+}
+(function(){
+  try {
+    const auth = _admAuth();
+    if (!auth) {
+      document.getElementById('access-denied').style.display = 'block'; return;
+    }
+    // GAS 서버사이드 관리자 검증 (다른 관리자 화면과 같은 방식). 데이터 요청은 서버가 출입증을 다시 확인한다
+    const cbName = 'adminVerifyCb_' + Date.now();
+    window[cbName] = function(result) {
+      delete window[cbName]; document.head.removeChild(s);
+      if (result && result.isAdmin) {
+        document.getElementById('main-content').style.display = 'block';
+        document.getElementById('admin-user-info').textContent = (auth.name || '관리자') + (auth.dept ? ' · ' + auth.dept : '');
+      } else {
+        document.getElementById('access-denied').style.display = 'block';
+      }
+    };
+    const s = document.createElement('script'); s.crossOrigin = 'anonymous';   // 구글 계정 여러 개여도 정상 (2026-10-13)
+    s.src = HUB_URL + '?action=verifyAdmin&studentId=' + encodeURIComponent(auth.studentId)
+      + '&page=admin_dashboard&callback=' + cbName;
+    s.onerror = () => { document.getElementById('access-denied').style.display = 'block'; };
+    document.head.appendChild(s);
+  } catch(e) {
+    document.getElementById('access-denied').style.display = 'block';
+  }
+})();
+
+// ── 날짜 ──
+const today = new Date();
+document.getElementById('f-date').value =
+  `${today.getFullYear()}.${String(today.getMonth()+1).padStart(2,'0')}.${String(today.getDate()).padStart(2,'0')}`;
+
+// ── 상태 변수 ──
+let currentDept = 'mseng';
+const raw = {1:0,2:0,3:0,4:0,5:0};
+const trackCounts = {socha:0,gongjeong:0,sojai:0,packaging:0};
+const autoState = {bando:'unchecked',pkg1:'unchecked',pkg2:'unchecked'};
+let aiChecked = false, gdChecked = {}, pblChecked = null, colChecked = null;
+
+// ── 학과별 COURSE_CODE_MAP ── ★ 2026-12-02 (T208) 공용 파일 course_map.js 로 옮겼다 (학생 체크리스트·이수현황과 한 벌)
+const COURSE_CODE_MAPS = window.KISTAR_COURSE.MAPS;
+
+// ── 학과 전환 ──
+function switchDept(dept, tabEl) {
+  currentDept = dept;
+  document.querySelectorAll('.dept-tab').forEach(t => t.classList.remove('active'));
+  tabEl.classList.add('active');
+  document.querySelectorAll('.checklist-wrap').forEach(w => w.classList.remove('active'));
+  document.getElementById('cl-' + dept).classList.add('active');
+
+  // 상태 초기화
+  Object.keys(raw).forEach(k => raw[k] = 0);
+  Object.keys(trackCounts).forEach(k => trackCounts[k] = 0);
+  Object.assign(autoState, {bando:'unchecked',pkg1:'unchecked',pkg2:'unchecked'});
+  aiChecked = false; gdChecked = {}; pblChecked = null; colChecked = null;
+
+  // 체크리스트가 아직 렌더링 안됐으면 렌더링
+  const wrap = document.getElementById('cl-' + dept);
+  if (!wrap.dataset.rendered) {
+    renderChecklist(dept, wrap);
+    wrap.dataset.rendered = 'true';
+  }
+  updateUI();
+  document.getElementById('gradeInput').value = '';
+  document.getElementById('gradeResult').className = 'grade-result';
+}
+
+// ── 체크리스트 렌더링 (학과별 동적 생성) ──
+// 공통 섹션은 동일, [3] 학부인정만 학과별로 다름
+// ★ 2026-12-02 (T208) 학부인정·자유이수 과목표도 course_map.js 로 옮겼다
+const RECOG_DATA = window.KISTAR_COURSE.RECOG_DATA;
+const FREE_DATA = window.KISTAR_COURSE.FREE_DATA;
+
+function chk(){return `<div class="checkbox"><svg width="10" height="8" viewBox="0 0 10 8"><path d="M1 4l2.5 2.5L9 1" stroke="white" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></div>`;}
+function roChk(){return `<div class="readonly-check"><svg width="10" height="8" viewBox="0 0 10 8"><path d="M1 4l2.5 2.5L9 1" stroke="white" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></div>`;}
+function tag(t){return `<span class="dept-tag tag-${t}">${t}</span>`;}
+function cred(n){return `<span class="course-credit">${n}학점</span>`;}
+
+function renderChecklist(dept, wrap) {
+  const recog = RECOG_DATA[dept];
+  const free = FREE_DATA[dept];
+  const deptTag = {mseng:'신',ee:'전',cbe:'화',me:'기',phys:'물'}[dept];
+
+  wrap.innerHTML = `
+<!-- [1] 전공트랙 -->
+<div class="section s1" id="${dept}-sec1">
+  <div class="section-header" onclick="toggleSection('${dept}-sec1')">
+    <div class="section-title"><div class="section-num">1</div>전공트랙 — 4개 트랙 각 1과목 이수</div>
+    <div class="section-right">
+      <span class="section-status" id="${dept}-ss1">미충족</span>
+      <span class="section-credits" id="${dept}-cred1">0 / 12학점</span>
+      <span class="collapse-icon">▾</span>
+    </div>
+  </div>
+  <div class="section-body">
+    <div class="note-box">각 트랙에서 <strong>1과목씩</strong> 선택 이수</div>
+    <div class="track-group">
+      <div class="track-label">소자 트랙 <span class="track-status" id="${dept}-ts-socha">미충족</span></div>
+      <div class="course-row" onclick="toggleTrack(this,'socha')" data-track="socha" data-credit="3">${chk()}${tag('융')}<span class="course-name">고급 AI 반도체소자</span>${cred(3)}</div>
+      <div class="course-row" onclick="toggleTrack(this,'socha')" data-track="socha" data-credit="3">${chk()}${tag('전')}<span class="course-name">ASIC 설계</span>${cred(3)}</div>
+      <div class="course-row" onclick="toggleTrack(this,'socha')" data-track="socha" data-credit="3">${chk()}${tag('물')}<span class="course-name">인공지능물리학</span>${cred(3)}</div>
+    </div>
+    <div class="track-group">
+      <div class="track-label">공정 트랙 <span class="track-status" id="${dept}-ts-gongjeong">미충족</span></div>
+      <div class="course-row" onclick="toggleTrack(this,'gongjeong')" data-track="gongjeong" data-credit="3">${chk()}${tag('융')}<span class="course-name">고급 AI 반도체공정및응용</span>${cred(3)}</div>
+      <div class="course-row" onclick="toggleTrack(this,'gongjeong')" data-track="gongjeong" data-credit="3">${chk()}${tag('전')}<span class="course-name">반도체프로세스</span>${cred(3)}</div>
+      <div class="course-row" onclick="toggleTrack(this,'gongjeong')" data-track="gongjeong" data-credit="3" id="row-digital">${chk()}${tag('전')}<span class="course-name">디지털집적회로<span class="auto-tag">→ 자유이수</span></span>${cred(3)}</div>
+    </div>
+    <div class="track-group">
+      <div class="track-label">소재 트랙 <span class="track-status" id="${dept}-ts-sojai">미충족</span></div>
+      <div class="course-row" onclick="toggleTrack(this,'sojai')" data-track="sojai" data-credit="3">${chk()}${tag('융')}<span class="course-name">AI반도체신소재개론</span>${cred(3)}</div>
+      <div class="course-row" onclick="toggleTrack(this,'sojai')" data-track="sojai" data-credit="3" id="row-bando">${chk()}${tag('신')}<span class="course-name">반도체재료<span class="auto-tag">→ 자유이수</span></span>${cred(3)}</div>
+      <div class="course-row" onclick="toggleTrack(this,'sojai')" data-track="sojai" data-credit="3">${chk()}${tag('전')}<span class="course-name">나노전자공학</span>${cred(3)}</div>
+    </div>
+    <div class="track-group">
+      <div class="track-label">패키징 트랙 <span class="track-status" id="${dept}-ts-packaging">미충족</span></div>
+      <div class="course-row" onclick="togglePackaging(this,'pkg1')" data-track="packaging" data-credit="3" id="row-pkg1">${chk()}${tag('융')}<span class="course-name">반도체패키징 1<span class="auto-tag">→ 자유이수</span></span>${cred(3)}</div>
+      <div class="course-row" onclick="togglePackaging(this,'pkg2')" data-track="packaging" data-credit="3" id="row-pkg2">${chk()}${tag('융')}<span class="course-name">반도체패키징 2<span class="auto-tag">→ 자유이수</span></span>${cred(3)}</div>
+    </div>
+  </div>
+</div>
+
+<!-- [2] 공동운영 -->
+<div class="section s2" id="${dept}-sec2">
+  <div class="section-header" onclick="toggleSection('${dept}-sec2')">
+    <div class="section-title"><div class="section-num">2</div>공동운영 교과목</div>
+    <div class="section-right">
+      <span class="section-status" id="${dept}-ss2">미충족</span>
+      <span class="section-credits" id="${dept}-cred2">0 / 6학점</span>
+      <span class="collapse-icon">▾</span>
+    </div>
+  </div>
+  <div class="section-body">
+    <div class="required-note"><span><strong>AI반도체개론은 전공필수</strong>입니다.</span></div>
+    <div class="note-box"><strong>AI반도체개론(필수, 3학점) + 나머지 1과목(3학점)</strong>으로 6학점 충족</div>
+    <div class="course-row" id="row-ai" onclick="toggleAI()">${chk()}${tag('고')}<span class="course-name">AI반도체개론 <span class="required-badge">★ 전공필수</span></span>${cred(3)}</div>
+    <div class="course-row" id="row-gd1" onclick="toggleGD(this,'gd1')">${chk()}${tag('고')}<span class="course-name">반도체공정실습</span>${cred(3)}</div>
+    <div class="course-row" id="row-gd2" onclick="toggleGD(this,'gd2')">${chk()}${tag('인')}<span class="course-name">진공장비실습</span>${cred(3)}</div>
+    <div class="course-row" id="row-gd3" onclick="toggleGD(this,'gd3')">${chk()}${tag('인')}<span class="course-name">반도체머신러닝</span>${cred(3)}</div>
+  </div>
+</div>
+
+<!-- [3] 산학연계 -->
+<div class="section s3" id="${dept}-sec3">
+  <div class="section-header" onclick="toggleSection('${dept}-sec3')">
+    <div class="section-title"><div class="section-num">3</div>산학연계 과목</div>
+    <div class="section-right">
+      <span class="section-status" id="${dept}-ss3">미충족</span>
+      <span class="section-credits" id="${dept}-cred3">0 / 6학점</span>
+      <span class="collapse-icon">▾</span>
+    </div>
+  </div>
+  <div class="section-body">
+    <div class="pbl-note">PBL과 콜로키움을 각 1과목씩 이수 (6학점)</div>
+    <div class="course-row" id="pbl1" onclick="togglePBL(this,'pbl')" data-pbl-type="pbl">${chk()}${tag('융')}<span class="course-name">PBL산학프로젝트 1</span>${cred(3)}</div>
+    <div class="course-row" id="pbl2" onclick="togglePBL(this,'pbl')" data-pbl-type="pbl">${chk()}${tag('융')}<span class="course-name">PBL산학프로젝트 2</span>${cred(3)}</div>
+    <div class="course-row" id="col1" onclick="togglePBL(this,'col')" data-pbl-type="col">${chk()}${tag('융')}<span class="course-name">차세대반도체콜로키움 1</span>${cred(3)}</div>
+    <div class="course-row" id="col2" onclick="togglePBL(this,'col')" data-pbl-type="col">${chk()}${tag('융')}<span class="course-name">차세대반도체콜로키움 2</span>${cred(3)}</div>
+  </div>
+</div>
+
+<!-- [4] 자유이수 -->
+<div class="section s4" id="${dept}-sec4">
+  <div class="section-header" onclick="toggleSection('${dept}-sec4')">
+    <div class="section-title"><div class="section-num">4</div>자유이수</div>
+    <div class="section-right">
+      <span class="section-status" id="${dept}-ss4">미충족</span>
+      <span class="section-credits" id="${dept}-cred4">0 / 6학점</span>
+      <span class="collapse-icon">▾</span>
+    </div>
+  </div>
+  <div class="section-body">
+    <div class="note-box">[1]~[4] 필수 이수 과목 제외한 나머지 융합전공 운영 과목 자유 선택 (6학점)</div>
+    <div class="free-divider">자과 과목</div>
+    ${buildFreeRows(free.self, free.selfTag)}
+    <div class="course-row readonly-free" id="row-bando-free" style="display:none">${roChk()}${tag('신')}<span class="course-name">반도체재료 <span class="reflected-tag">자유이수 반영됨</span></span>${cred(3)}</div>
+    <div class="free-divider">타 학과 크로스 수강</div>
+    ${buildCrossRows(free.cross)}
+    <div class="free-divider">조건 충족 후 추가 이수 시 자유이수 인정</div>
+    <div class="note-box" style="border-top:none">아래 과목은 조건 충족 시 자동으로 자유이수에 반영됩니다</div>
+    <div class="course-row readonly-free" id="row-pkg1-free" style="display:none">${roChk()}${tag('융')}<span class="course-name">반도체패키징 1 <span class="reflected-tag">자유이수 반영됨</span></span>${cred(3)}</div>
+    <div class="course-row readonly-free" id="row-pkg2-free" style="display:none">${roChk()}${tag('융')}<span class="course-name">반도체패키징 2 <span class="reflected-tag">자유이수 반영됨</span></span>${cred(3)}</div>
+    <div class="course-row readonly-free" id="row-gd1-free" style="display:none">${roChk()}${tag('고')}<span class="course-name">반도체공정실습 <span class="reflected-tag">자유이수 반영됨</span></span>${cred(3)}</div>
+    <div class="course-row readonly-free" id="row-gd2-free" style="display:none">${roChk()}${tag('인')}<span class="course-name">진공장비실습 <span class="reflected-tag">자유이수 반영됨</span></span>${cred(3)}</div>
+    <div class="course-row readonly-free" id="row-gd3-free" style="display:none">${roChk()}${tag('인')}<span class="course-name">반도체머신러닝 <span class="reflected-tag">자유이수 반영됨</span></span>${cred(3)}</div>
+  </div>
+</div>
+
+<!-- [5] 학부인정 -->
+<div class="section s5" id="${dept}-sec5">
+  <div class="section-header" onclick="toggleSection('${dept}-sec5')">
+    <div class="section-title"><div class="section-num">5</div>학부인정 교과목</div>
+    <div class="section-right">
+      <span class="section-status" id="${dept}-ss5">미충족</span>
+      <span class="section-credits" id="${dept}-cred5">0 / 6학점</span>
+      <span class="collapse-icon">▾</span>
+    </div>
+  </div>
+  <div class="section-body">
+    <div class="note-box">기이수 전공과목 중 <strong>최대 6학점까지</strong> 융합전공 학점으로 인정</div>
+    <div class="recog-cap-bar"><span>인정 학점</span><span id="recogCapLabel">0 / 6학점</span></div>
+    ${buildRecogRows(recog, deptTag)}
+  </div>
+</div>`;
+}
+
+// 초기 신소재 렌더링
+renderChecklist('mseng', document.getElementById('cl-mseng'));
+document.getElementById('cl-mseng').dataset.rendered = 'true';
+
+// ── 체크리스트 로직 (학생용과 동일) ──
+// ── [패치] 현재 학과 블록 안에서만 id/선택자를 찾는다.
+// 5개 학과 체크리스트가 한 페이지에 모두 렌더링되어 같은 id가 5벌 존재하므로,
+// document.getElementById 를 쓰면 항상 첫 번째(신소재) 블록이 잡힌다.
+function $d(id){
+  const w=document.getElementById('cl-'+currentDept);
+  return (w && w.querySelector('[id="'+id+'"]')) || document.getElementById(id);
+}
+function $$d(sel){
+  const w=document.getElementById('cl-'+currentDept);
+  return w ? w.querySelectorAll(sel) : document.querySelectorAll(sel);
+}
+function toggleSection(id){document.getElementById(id).classList.toggle('collapsed');}
+
+function toggleTrack(row, track) {
+  if (row.id==='row-bando'){toggleBando();return;}
+  const credit=parseInt(row.dataset.credit);
+  const isChecked=row.classList.toggle('checked');
+  trackCounts[track]+=isChecked?1:-1;
+  raw[1]+=isChecked?credit:-credit;
+  updateTrackUI(track);
+  if(track==='sojai') reevaluateBando();
+  updateUI();
+}
+
+function togglePackaging(row, key) {
+  const otherKey=key==='pkg1'?'pkg2':'pkg1';
+  const cur=autoState[key];
+  if(cur==='unchecked'){
+    if(autoState[otherKey]==='track'){row.classList.add('auto-free');raw[5]+=3;autoState[key]='free';showPkgFree(key,true);}
+    else{row.classList.add('checked');raw[1]+=3;trackCounts.packaging+=1;autoState[key]='track';}
+  }else if(cur==='track'){
+    row.classList.remove('checked');raw[1]-=3;trackCounts.packaging=Math.max(0,trackCounts.packaging-1);autoState[key]='unchecked';
+    if(autoState[otherKey]==='free'){const or=$d('row-'+otherKey);or.classList.remove('auto-free');or.classList.add('checked');raw[5]-=3;raw[1]+=3;trackCounts.packaging+=1;autoState[otherKey]='track';showPkgFree(otherKey,false);}
+  }else if(cur==='free'){row.classList.remove('auto-free');raw[5]-=3;autoState[key]='unchecked';showPkgFree(key,false);}
+  updateTrackUI('packaging');updateUI();
+}
+
+function showPkgFree(key,show){const el=$d('row-'+key+'-free');if(el)el.style.display=show?'flex':'none';}
+
+function toggleBando(){
+  const row=$d('row-bando');
+  const freeRow=$d('row-bando-free');
+  if(autoState.bando==='unchecked'){
+    const others=countOtherSojai();
+    if(others>=1){row.classList.add('auto-free');raw[5]+=3;autoState.bando='free';freeRow.style.display='flex';}
+    else{row.classList.add('checked');raw[1]+=3;trackCounts.sojai+=1;autoState.bando='track';}
+  }else{
+    if(autoState.bando==='track'){row.classList.remove('checked');raw[1]-=3;trackCounts.sojai=Math.max(0,trackCounts.sojai-1);}
+    else{row.classList.remove('auto-free');raw[5]-=3;freeRow.style.display='none';}
+    autoState.bando='unchecked';
+  }
+  updateTrackUI('sojai');updateUI();
+}
+
+function reevaluateBando(){
+  if(autoState.bando==='unchecked')return;
+  const row=$d('row-bando');
+  const freeRow=$d('row-bando-free');
+  const others=countOtherSojai();
+  if(others>=1&&autoState.bando==='track'){row.classList.remove('checked');row.classList.add('auto-free');raw[1]-=3;raw[5]+=3;trackCounts.sojai=Math.max(0,trackCounts.sojai-1);autoState.bando='free';freeRow.style.display='flex';updateTrackUI('sojai');}
+  else if(others===0&&autoState.bando==='free'){row.classList.remove('auto-free');row.classList.add('checked');raw[5]-=3;raw[1]+=3;trackCounts.sojai+=1;autoState.bando='track';freeRow.style.display='none';updateTrackUI('sojai');}
+}
+
+function countOtherSojai(){let c=0;$$d('[data-track="sojai"]').forEach(r=>{if(r.id!=='row-bando'&&r.classList.contains('checked'))c++;});return c;}
+
+function updateTrackUI(track){
+  const el=document.getElementById(currentDept+'-ts-'+track);
+  if(el){el.textContent=trackCounts[track]>=1?'충족 ✓':'미충족';el.classList.toggle('satisfied',trackCounts[track]>=1);}
+  const allOk=['socha','gongjeong','sojai','packaging'].every(t=>trackCounts[t]>=1);
+  const ss1=document.getElementById(currentDept+'-ss1');
+  if(ss1){ss1.textContent=allOk?'충족 ✓':'미충족';ss1.classList.toggle('satisfied',allOk);}
+}
+
+function toggleAI(){
+  const row=$d('row-ai');
+  aiChecked=row.classList.toggle('checked');
+  raw[2]+=aiChecked?3:-3;
+  updateGDFreeRows();updateUI();
+}
+
+function toggleGD(row,key){
+  const wasChecked=gdChecked[key]||false;
+  if(!wasChecked){
+    const otherGd=Object.entries(gdChecked).filter(([k,v])=>k!==key&&v===true).length;
+    const isExtra=aiChecked&&otherGd>=1;
+    if(isExtra)raw[5]+=3;else raw[2]+=3;
+    gdChecked[key]=true;row.classList.add('checked');
+  }else{
+    const otherGd=Object.entries(gdChecked).filter(([k,v])=>k!==key&&v===true).length;
+    const wasExtra=aiChecked&&otherGd>=1;
+    gdChecked[key]=false;row.classList.remove('checked');
+    if(wasExtra)raw[5]-=3;else raw[2]-=3;
+  }
+  updateGDFreeRows();updateUI();
+}
+
+function updateGDFreeRows(){
+  const map={gd1:'row-gd1-free',gd2:'row-gd2-free',gd3:'row-gd3-free'};
+  // [패치 2026-08-11] 체크된 공동운영 과목 중 앞의 한 과목만 공동운영 6학점에 쓰이고
+  //   나머지가 자유이수로 넘어간다. 예전에는 과목마다 "나 말고 다른 게 체크됐나"만
+  //   따로 봐서, 두 과목이 체크되면 서로를 근거로 둘 다 '자유이수 반영됨'이 됐다.
+  //   학점 계산(raw)은 정상이었고 표시만 틀렸다.
+  const order=['gd1','gd2','gd3'];
+  const checked=order.filter(k=>gdChecked[k]===true);
+  const freeKeys=aiChecked?checked.slice(1):[];   // 첫 과목은 공동운영, 나머지는 자유이수
+  order.forEach(k=>{
+    const freeRow=document.getElementById(map[k]);if(!freeRow)return;
+    freeRow.style.display=freeKeys.indexOf(k)>=0?'flex':'none';
+  });
+}
+
+function togglePBL(row,type){
+  const id=row.id;
+  if(type==='pbl'){
+    if(pblChecked===id){row.classList.remove('checked');raw[4]-=3;pblChecked=null;}
+    else{if(pblChecked){document.getElementById(pblChecked).classList.remove('checked');raw[4]-=3;}row.classList.add('checked');raw[4]+=3;pblChecked=id;}
+  }else{
+    if(colChecked===id){row.classList.remove('checked');raw[4]-=3;colChecked=null;}
+    else{if(colChecked){document.getElementById(colChecked).classList.remove('checked');raw[4]-=3;}row.classList.add('checked');raw[4]+=3;colChecked=id;}
+  }
+  updateUI();
+}
+
+function toggleRecog(row){
+  if(row.classList.contains('dim'))return;
+  const credit=parseInt(row.dataset.credit);
+  const isChecked=row.classList.toggle('checked');
+  raw[3]+=isChecked?credit:-credit;
+  updateRecogDim();updateUI();
+}
+
+function updateRecogDim(){
+  const cap=6,cur=Math.min(raw[3],cap);
+  { const _l=$d('recogCapLabel'); if(_l)_l.textContent=`${cur} / 6학점`; }
+  document.querySelectorAll(`#${currentDept}-sec5 .course-row`).forEach(r=>{
+    if(r.classList.contains('checked')){r.classList.remove('dim');return;}
+    r.classList.toggle('dim',raw[3]>=cap);
+  });
+}
+
+function toggleFree(row){
+  const credit=parseInt(row.dataset.credit);
+  const isChecked=row.classList.toggle('checked');
+  raw[5]+=isChecked?credit:-credit;
+  updateUI();
+}
+
+function updateUI(){
+  const c1=Math.min(raw[1],12),c2=Math.min(raw[2],6),c3=Math.min(raw[3],6),c4=Math.min(raw[4],6),c5=Math.min(raw[5],6);
+  const total=c1+c2+c3+c4+c5;
+  const pbl4ok=pblChecked!==null&&colChecked!==null;
+  const gd6=aiChecked&&Object.values(gdChecked).filter(Boolean).length>=1;
+  const allOk1=['socha','gongjeong','sojai','packaging'].every(t=>trackCounts[t]>=1);
+
+  document.getElementById(currentDept+'-cred1').textContent=`${c1} / 12학점`;
+  document.getElementById(currentDept+'-cred2').textContent=`${c2} / 6학점`;
+  // [패치] 화면 영역번호 = [3]산학연계 [4]자유이수 [5]학부인정
+  //        내부 변수      = raw[3]학부인정 raw[4]산학연계 raw[5]자유이수
+  document.getElementById(currentDept+'-cred3').textContent=`${c4} / 6학점`; // [3] 산학연계
+  document.getElementById(currentDept+'-cred4').textContent=`${c5} / 6학점`; // [4] 자유이수
+  const cred5=document.getElementById(currentDept+'-cred5');
+  if(cred5)cred5.textContent=`${c3} / 6학점`;                                // [5] 학부인정
+
+  [{id:currentDept+'-ss2',ok:gd6},
+   {id:currentDept+'-ss3',ok:pbl4ok},
+   {id:currentDept+'-ss4',ok:c5>=6},
+   {id:currentDept+'-ss5',ok:c3>=6}].forEach(s=>{
+    const el=document.getElementById(s.id);if(el){el.textContent=s.ok?'충족 ✓':'미충족';el.classList.toggle('satisfied',s.ok);}
+  });
+
+  const floatTotal=document.getElementById('floatTotal');
+  floatTotal.textContent=`${total} / 36학점`;
+  floatTotal.classList.toggle('complete',total>=36);
+  document.getElementById('floatBarFill').style.width=Math.min(total/36*100,100)+'%';
+
+  const segs=[
+    {fc:'fc1',fd:'fd1',v:c1,m:12,ok:allOk1},
+    {fc:'fc2',fd:'fd2',v:c2,m:6,ok:gd6},
+    {fc:'fc3',fd:'fd3',v:c4,m:6,ok:pbl4ok},   // [3] 산학연계
+    {fc:'fc4',fd:'fd4',v:c5,m:6,ok:c5>=6},    // [4] 자유이수
+    {fc:'fc5',fd:'fd5',v:c3,m:6,ok:c3>=6},    // [5] 학부인정
+  ];
+  segs.forEach(s=>{
+    document.getElementById(s.fc).textContent=`${s.v}/${s.m}`;
+    const dot=document.getElementById(s.fd);
+    dot.classList.toggle('done',s.ok);
+  });
+}
+
+// ── 성적 자동 체크 ──
+// [패치] 행에서 순수 과목명만 뽑는다.
+// .auto-tag('→ 자유이수')·.course-sub(개설학과)가 textContent 에 섞여 들어가
+// 실제로는 트랙으로 인정됐는데 결과 메시지에 '→ 자유이수'로 찍히는 문제가 있었다.
+function rowLabel(row){
+  const n=row&&row.querySelector('.course-name'); if(!n)return '';
+  const c=n.cloneNode(true);
+  c.querySelectorAll('.auto-tag,.course-sub,.sub,.badge,.req-badge,.over-tag').forEach(e=>e.remove());
+  return c.textContent.replace(/\s+/g,' ').trim();
+}
+// [패치] 관리자 화면에서는 학점에 반영되지 않는 과목도 '이수함'을 남긴다.
+//   학생 화면은 6학점을 채우면 나머지를 흐리게 처리하지만,
+//   관리자는 이 학생이 실제로 무엇을 이수했는지 전부 보여야 한다.
+//   학점 합산에는 넣지 않으므로 총점은 그대로다.
+function markTaken(row, reason){
+  if(!row || row.classList.contains('checked') || row.classList.contains('auto-free')) return false;
+  const label=rowLabel(row);   // 뱃지를 붙이기 전에 과목명을 먼저 확보
+  row.classList.remove('dim');
+  row.classList.add('taken-only');
+  const n=row.querySelector('.course-name');
+  if(n && !n.querySelector('.over-tag')){
+    const t=document.createElement('span');
+    t.className='over-tag'; t.textContent=reason;
+    n.appendChild(t);
+  }
+  return label;
+}
+function clearTakenMarks(){
+  document.querySelectorAll('.course-row.taken-only').forEach(r=>r.classList.remove('taken-only'));
+  document.querySelectorAll('.over-tag').forEach(e=>e.remove());
+}
+// ── [패치] 성적 파일 끌어놓기 ─────────────────────────────
+// 파일명(전체성적_2022170155.xlsx)에서 학번을 읽어
+// 이수현황 명단에서 이름·학과를 찾아 학과 탭까지 자동으로 맞춘다.
+// 학과를 잘못 고른 채 판정하는 사고를 막는 게 목적이다.
+
+const DEPT_KEY = {'신소재공학부':'mseng','전기전자공학부':'ee','화공생명공학과':'cbe',
+                  '기계공학부':'me','물리학과':'phys'};
+
+function dropMsg(t, color){
+  var el=document.getElementById('dropText');
+  if(el){ el.textContent=t; el.style.color=color||'var(--text2)'; }
+}
+
+// ★ 2026-10-07 T37 — 관리자 생년월일. 체크리스트 로그인에 없으면 데이터허브 로그인 값을 쓴다
+function _admBirth(auth){
+  // ★ 2026-10-08 T40 — 데이터허브 대문 관리자 로그인의 출입증(24자리)을 먼저 쓴다. 생년월일로는 서버가 거절한다
+  try{
+    var u0 = JSON.parse(localStorage.getItem('kistar_auth_url2') || 'null');
+    if(u0 && auth && String(u0.studentId) === String(auth.studentId) && /^\d{24}$/.test(String(u0.birth || ''))
+       && (!u0.tokenExp || Date.now() < u0.tokenExp)) return String(u0.birth);
+  }catch(e){}
+  if(auth && (auth.birth || auth.birthDate)) return auth.birth || auth.birthDate;
+  try{
+    var u = JSON.parse(localStorage.getItem('kistar_auth_url2') || 'null');
+    if(u && auth && String(u.studentId) === String(auth.studentId)) return u.birth || u.birthDate || '';
+  }catch(e){}
+  return '';
+}
+
+// 학번으로 이름·학과 조회 → 입력칸과 학과 탭을 채운다
+function lookupStudent(sid){
+  var auth = _admAuth();   // ★ 2026-10-15 T40 후속
+  if(!auth || !auth.studentId) return Promise.resolve(null);
+  return hubCall({action:'getProgressOne', studentId:sid, adminId:auth.studentId, adminBirth:_admBirth(auth)})
+    .then(function(r){
+      if(!r || r.status!=='ok' || !r.student) return null;
+      var st=r.student;
+      document.getElementById('f-id').value   = st.sid;
+      document.getElementById('f-name').value = st.name;
+      var key = DEPT_KEY[st.dept];
+      if(key && key !== currentDept){
+        var btn = document.querySelector("button[onclick*=\"'"+key+"'\"]");
+        switchDept(key, btn);
+      }
+      return st;
+    }).catch(function(){ return null; });
+}
+
+// xlsx → 탭 구분 텍스트. SheetJS 는 파일을 놓았을 때만 불러온다.
+function loadSheetJS(){
+  if (window.XLSX) return Promise.resolve();
+  return new Promise(function(resolve, reject){
+    var s=document.createElement('script');
+    s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload=resolve;
+    s.onerror=function(){ reject(new Error('엑셀 판독기를 불러오지 못했습니다. 성적을 복사해서 붙여넣어 주세요.')); };
+    document.head.appendChild(s);
+  });
+}
+
+function handleGradeFile(file){
+  if(!file) return;
+  var m = String(file.name).match(/(\d{10})/);
+  dropMsg('읽는 중… ' + file.name);
+
+  var reader = new FileReader();
+  reader.onload = function(e){
+    // switchDept 가 gradeInput 을 비우므로
+    // 학번 조회·학과 전환을 먼저 끝낸 뒤에 성적 텍스트를 넣는다.
+    var run = function(text){
+      var finish = function(warn){
+        document.getElementById('gradeInput').value = text;
+        runAutoCheck();
+        if (warn) { dropMsg('⚠ ' + warn, '#b45309'); return; }
+        var nm = document.getElementById('f-name').value;
+        dropMsg('✓ ' + file.name + (nm ? ' · ' + nm : ''), '#2d7a4f');
+      };
+      if (m) lookupStudent(m[1]).then(function(st){
+        finish(st ? '' : '파일명 학번(' + m[1] + ')을 명단에서 찾지 못했습니다. 학번·이름·학과를 직접 확인해 주세요.');
+      });
+      else finish('파일명에서 학번을 찾지 못했습니다. 학번·이름을 직접 입력해 주세요.');
+    };
+
+    if (/\.csv$/i.test(file.name)) { run(e.target.result); return; }
+
+    loadSheetJS().then(function(){
+      var wb = XLSX.read(new Uint8Array(e.target.result), {type:'array'});
+      var ws = wb.Sheets[wb.SheetNames[0]];
+      run(XLSX.utils.sheet_to_csv(ws, {FS:'\t'}));
+    }).catch(function(err){ dropMsg('⚠ ' + err.message, '#b91c1c'); });
+  };
+  reader.onerror = function(){ dropMsg('⚠ 파일을 읽지 못했습니다.', '#b91c1c'); };
+
+  if (/\.csv$/i.test(file.name)) reader.readAsText(file, 'utf-8');
+  else reader.readAsArrayBuffer(file);
+}
+
+window.addEventListener('DOMContentLoaded', function(){
+  var dz = document.getElementById('dropZone');
+  var fi = document.getElementById('gradeFile');
+  if(!dz || !fi) return;
+  dz.onclick = function(){ fi.click(); };
+  fi.onchange = function(){ handleGradeFile(fi.files[0]); fi.value=''; };
+  ['dragenter','dragover'].forEach(function(ev){
+    dz.addEventListener(ev, function(e){ e.preventDefault();
+      dz.style.borderColor='var(--blue,#1a5fa8)'; dz.style.background='#eef4ff'; });
+  });
+  ['dragleave','drop'].forEach(function(ev){
+    dz.addEventListener(ev, function(e){ e.preventDefault();
+      dz.style.borderColor='var(--border)'; dz.style.background='var(--surface2)'; });
+  });
+  dz.addEventListener('drop', function(e){
+    if(e.dataTransfer && e.dataTransfer.files.length) handleGradeFile(e.dataTransfer.files[0]);
+  });
+  // 학번을 직접 입력했을 때도 이름·학과를 채운다
+  var fid = document.getElementById('f-id');
+  if(fid) fid.addEventListener('change', function(){
+    var v=(fid.value||'').trim();
+    if(/^\d{10}$/.test(v)) lookupStudent(v);
+  });
+});
+
+function currentDeptName(){
+  return {mseng:'신소재공학부',ee:'전기전자공학부',cbe:'화공생명공학과',
+          me:'기계공학부',phys:'물리학과'}[currentDept]||currentDept;
+}
+function runAutoCheck(){
+  const text=document.getElementById('gradeInput').value.trim();
+  if(!text){showGradeResult('warn','성적 데이터를 먼저 붙여넣어 주세요.');return;}
+
+  const CMAP=COURSE_CODE_MAPS[currentDept];
+  const foundCodes=new Set();
+  const excluded=[];
+  const capped=[];   // [패치] 상한 초과로 반영되지 않은 과목
+
+  // [패치] 행 단위로 읽어 F·재수강·학점포기·수강포기를 제외한다.
+  //   포털 전체성적 표를 그대로 붙여넣으면 한 줄에
+  //   학년도학기 / 학수번호 / 분반 / 교과목명 / 이수구분 / … / 등급 / 평점 / 삭제구분 이 들어온다.
+  //   학수번호만 모으면 F 받은 과목·중도포기 과목까지 이수로 잡힌다.
+  const DROP=/재수강|학점포기|수강포기/;
+  gradeSemMap = {};
+  text.split(/\r?\n/).forEach(line=>{
+    const cells=line.split(/\t|\s{2,}|,/).map(s=>s.trim()).filter(Boolean);
+    if(!cells.length)return;
+    const code=cells.map(c=>c.toUpperCase()).find(c=>CMAP[c]);
+    if(!code)return;
+    const isF   = cells.some(c=>c.trim()==='F');
+    // [패치 2026-08-11] 제외 사유를 실제 값 그대로 보여준다.
+    //   예전에는 셋을 뭉뚱그려 '중도포기·재수강'으로 적어, 왜 빠졌는지 확인하려면
+    //   성적 파일을 다시 열어야 했다.
+    let dropWhy='';
+    cells.some(c=>{const m=String(c).match(DROP); if(m){dropWhy=m[0];return true;} return false;});
+    if(isF||dropWhy){excluded.push(code+' ('+(isF?'F 등급':dropWhy)+')');return;}
+    var sem = normSem(cells[0]) || normSem(line);
+    if (sem) gradeSemMap[code] = sem;      // 이수현황 탭 수강학기 열에 쓴다
+    foundCodes.add(code);
+  });
+
+  // 표 형태가 아니라 학수번호만 붙여넣은 경우 대비
+  if(foundCodes.size===0&&excluded.length===0){
+    text.split(/[\s\t\n,]+/).forEach(t=>{const u=t.trim().toUpperCase();if(CMAP[u])foundCodes.add(u);});
+  }
+
+  if(foundCodes.size===0){
+    showGradeResult('warn', excluded.length
+      ? '인식된 과목이 모두 F 또는 중도포기·재수강 처리된 과목입니다.\n'+excluded.map(e=>'· '+e).join('\n')
+      : '인식된 융합전공 관련 과목이 없습니다.');
+    return;
+  }
+
+  resetAll();
+  clearTakenMarks();
+  const matched=[];
+  const trackRows={
+    socha:$$d('[data-track="socha"]'),
+    gongjeong:$$d('[data-track="gongjeong"]'),
+    sojai:$$d('[data-track="sojai"]'),
+    packaging:$$d('[data-track="packaging"]'),
+  };
+  const activeWrap=document.getElementById('cl-'+currentDept);
+  const freeRows=activeWrap.querySelectorAll('.section-body .course-row:not(.readonly-free)');
+  // 섹션5 자과 행들
+  const sec4=document.getElementById(currentDept+'-sec4');
+  const sec4FreeRows=sec4?Array.from(sec4.querySelectorAll('.course-row:not(.readonly-free)')):[];
+
+  // [패치 2026-08-11] 처리 순서를 고정한다.
+  //   Set 은 성적 파일에 나온 순서대로 돌기 때문에, 같은 학생이라도 파일 정렬이
+  //   다르면 어느 과목이 영역에 잡히고 어느 과목이 자유이수로 넘어가는지가 달라졌다.
+  //   학점 합계는 같지만 화면 문구가 매번 바뀌어 확인이 어렵다.
+  const ACT_ORDER={ai:0,gd:1,track:2,pkg:3,pbl:4,recog:5,free:6,crossFree:7};
+  const slot=i=>String(i.key||i.id||i.rowId||i.name||
+                       (i.rowIndex??i.freeIndex??i.crossIndex??''));
+  const orderedCodes=[...foundCodes].sort((a,b)=>{
+    const ia=CMAP[a],ib=CMAP[b];
+    const d=(ACT_ORDER[ia.action]??9)-(ACT_ORDER[ib.action]??9);
+    return d||slot(ia).localeCompare(slot(ib))||a.localeCompare(b);
+  });
+
+  orderedCodes.forEach(code=>{
+    const info=CMAP[code];if(!info)return;
+    switch(info.action){
+      case 'ai':
+        if(!aiChecked){$d('row-ai').click();matched.push('AI반도체개론');}break;
+      case 'gd':{
+        const gdMap={gd1:'row-gd1',gd2:'row-gd2',gd3:'row-gd3'};
+        const gdName={gd1:'반도체공정실습',gd2:'진공장비실습',gd3:'반도체머신러닝'};
+        if(!gdChecked[info.key]){
+          const gr=$d(gdMap[info.key]);
+          // [패치 2026-08-11] 공동운영 6학점 충족 후 추가 이수분은 자유이수로 간다.
+          //   toggleGD 와 같은 기준으로 판정한다. 예전에는 raw[2]>=6 이면 무조건
+          //   상한 초과로 처리해 학점을 아예 주지 않았고, 진공장비실습·반도체머신러닝을
+          //   함께 들은 학생의 3학점이 사라졌다.
+          const otherGd=Object.entries(gdChecked).filter(([k,v])=>k!==info.key&&v===true).length;
+          const isExtra=aiChecked&&otherGd>=1;          // → 자유이수로 갈 과목인가
+          const isFull = isExtra ? (raw[5]>=6) : (raw[2]>=6);
+          if(isFull){
+            const L=markTaken(gr, isExtra?'자유이수 6학점 상한 초과':'공동운영 6학점 상한 초과');
+            if(L)capped.push(gdName[info.key]);
+          } else {
+            gr.click();
+            matched.push(gdName[info.key]+(isExtra?' → 자유이수 전환':''));
+          }
+        }break;}
+      case 'track':{
+        const rows=trackRows[info.track];if(!rows)break;
+        const row=info.rowId?$d(info.rowId):rows[info.rowIndex];
+        if(!row)break;
+        if(!row.classList.contains('checked')&&!row.classList.contains('auto-free')){
+          if(trackCounts[info.track]>=1){                       // 트랙 이미 충족 → 학점 미반영
+            {const L=markTaken(row,'트랙 충족분 초과'); if(L)capped.push(L);}
+          }else{ row.click();matched.push(rowLabel(row)); }
+        }break;}
+      case 'pkg':{
+        const row=$d('row-'+info.key);
+        if(row&&autoState[info.key]==='unchecked'){togglePackaging(row,info.key);matched.push(rowLabel(row)+(autoState[info.key]==='free'?' → 자유이수 전환':''));}break;}
+      case 'recog':{
+        const recogRows=document.querySelectorAll(`#${currentDept}-sec5 .course-row`);
+        recogRows.forEach(r=>{
+          const n=r.querySelector('.course-name');if(!n)return;
+          if(n.textContent.replace(/ /g,'').includes(info.name.replace(/ /g,''))){
+            if(r.classList.contains('checked'))return;
+            if(r.classList.contains('dim')){markTaken(r,'6학점 상한 초과');capped.push(info.name);return;}
+            toggleRecog(r);matched.push(info.name);}});break;}
+      case 'pbl':{
+        const row=$d(info.id);
+        if(row&&!row.classList.contains('checked')){
+          const done = info.type==='pbl' ? pblChecked!==null : colChecked!==null;
+          if(done){ {const L=markTaken(row,'영역 충족분 초과'); if(L)capped.push(L);} }
+          else { togglePBL(row,info.type);matched.push(rowLabel(row)); }
+        }break;}
+      case 'free':{
+        const row=sec4FreeRows[info.freeIndex];
+        if(row&&!row.classList.contains('checked')){
+          if(raw[5]>=6){ {const L=markTaken(row,'6학점 상한 초과'); if(L)capped.push(L);} }
+          else { toggleFree(row);matched.push(rowLabel(row)); }
+        }break;}
+      case 'crossFree':{
+        // 크로스 수강: self 과목 다음
+        const selfCount=FREE_DATA[currentDept].self.length;
+        const allFree=sec4FreeRows;
+        const row=allFree[selfCount+info.crossIndex];
+        if(row&&!row.classList.contains('checked')){
+          if(raw[5]>=6){ {const L=markTaken(row,'6학점 상한 초과'); if(L)capped.push(L);} }
+          else { toggleFree(row);matched.push(rowLabel(row)); }
+        }break;}
+    }
+  });
+
+  const uniq=[...new Set(matched)];
+  const exMsg=(excluded.length?`\n\n⚠ 제외 ${excluded.length}건 (이수로 보지 않음)\n${[...new Set(excluded)].map(e=>'· '+e).join('\n')}`:'')
+    +(capped.length?`\n\nℹ 이수했으나 학점에 반영되지 않은 과목 ${[...new Set(capped)].length}건 — 영역 상한·트랙 충족 초과\n${[...new Set(capped)].map(e=>'· '+e).join('\n')}\n(화면에는 회색 체크로 표시됩니다. 어떤 과목을 인정할지는 수동으로 바꿀 수 있습니다)`:'');
+  if(uniq.length>0){showGradeResult('success',`✓ ${uniq.length}개 과목 자동 체크 완료 — ${currentDeptName()}\n${uniq.map(m=>'· '+m).join('\n')}${exMsg}`);}
+  else{showGradeResult('warn','인식된 학수번호가 있지만 체크 가능한 과목을 찾지 못했습니다.'+exMsg);}
+}
+
+function showGradeResult(type,msg){
+  const el=document.getElementById('gradeResult');
+  el.className=`grade-result show ${type}`;
+  el.style.whiteSpace='pre-line';
+  el.textContent=msg;
+}
+
+function clearGrade(){
+  document.getElementById('gradeInput').value='';
+  document.getElementById('gradeResult').className='grade-result';
+}
+
+function toggleGradePanel(){
+  const body=document.getElementById('gradePanelBody');
+  const icon=document.getElementById('gradePanelIcon');
+  const hidden=body.style.display==='none';
+  body.style.display=hidden?'block':'none';
+  icon.style.transform=hidden?'':'rotate(-90deg)';
+}
+
+// ── 시트 저장 ──
+// [패치] 현재 화면에서 이수로 표시된 학수번호를 모은다.
+//   checked      학점 인정
+//   auto-free    자유이수 자동전환
+//   taken-only   이수했으나 상한 초과 (관리자 표시용)
+function collectCodes(){
+  var CMAP = COURSE_CODE_MAPS[currentDept] || {};
+  var out = [];
+  var trackRows = {
+    socha:$$d('[data-track="socha"]'), gongjeong:$$d('[data-track="gongjeong"]'),
+    sojai:$$d('[data-track="sojai"]'), packaging:$$d('[data-track="packaging"]')
+  };
+  // ★ 2026-12-02 (T208) 읽기 전용 행(반도체재료·패키징·공동운영 「자유이수 반영됨」)을 빼고 센다 — runAutoCheck 와 같은 기준.
+  //   예전에는 자과 과목 뒤의 반도체재료 읽기 전용 행이 섞여 타 학과 크로스 과목이 한 칸씩 밀려 이수과목코드(V열)에 적혔다.
+  //   (학점은 화면 계산이라 맞았고, 어느 크로스 과목인지만 틀렸다 — 11명)
+  var allFree = $$d('#'+currentDept+'-sec4 .course-row:not(.readonly-free)');
+  var selfCount = (FREE_DATA[currentDept] && FREE_DATA[currentDept].self.length) || 0;
+  var gdMap = {gd1:'row-gd1', gd2:'row-gd2', gd3:'row-gd3'};
+
+  Object.keys(CMAP).forEach(function(code){
+    var info = CMAP[code], row = null;
+    switch(info.action){
+      case 'ai':   row = $d('row-ai'); break;
+      case 'gd':   row = $d(gdMap[info.key]); break;
+      case 'pkg':  row = $d('row-' + info.key); break;
+      case 'pbl':  row = $d(info.id); break;
+      case 'track':
+        var rows = trackRows[info.track];
+        row = info.rowId ? $d(info.rowId) : (rows ? rows[info.rowIndex] : null); break;
+      case 'recog':
+        $$d('#'+currentDept+'-sec5 .course-row').forEach(function(r){
+          var n = r.querySelector('.course-name');
+          if (n && n.textContent.replace(/ /g,'').indexOf(info.name.replace(/ /g,'')) !== -1) row = r;
+        }); break;
+      case 'free':      row = allFree[info.freeIndex]; break;
+      case 'crossFree': row = allFree[selfCount + info.crossIndex]; break;
+    }
+    if (row && (row.classList.contains('checked') || row.classList.contains('auto-free')
+                || row.classList.contains('taken-only'))) out.push(code);
+  });
+  return out;
+}
+
+// ★ 2026-10-27 — 화면 저장(saveResult)과 KUPID 일괄 저장(runBatch)이 같은 계산을 쓰도록 분리
+function _buildSaveParams(){
+  const c1=Math.min(raw[1],12), c2=Math.min(raw[2],6), c3=Math.min(raw[3],6),
+        c4=Math.min(raw[4],6), c5=Math.min(raw[5],6);
+  // raw[3]=학부인정  raw[4]=산학연계  raw[5]=자유이수  (화면 번호와 다름에 주의)
+  const total  = c1+c2+c3+c4+c5;
+  const codes = collectCodes();
+  const sems  = codes.filter(c=>gradeSemMap[c]).map(c=>c+':'+gradeSemMap[c]).join('|');
+  const T = t => trackCounts[t]>=1 ? 'O' : 'X';
+  return { total: total, codes: codes, sems: sems, p: {
+    total:    total,
+    track:    c1, joint: c2, industry: c4, free: c5, recog: c3,
+    required: aiChecked ? '이수' : '미이수',
+    t1: T('socha'), t2: T('gongjeong'), t3: T('sojai'), t4: T('packaging'),
+    codes:     codes.join('|'),
+    semesters: sems,
+    source:    sems ? '성적확정' : '수동입력'
+  }};
+}
+
+function saveResult(){
+  const sid=document.getElementById('f-id').value.trim();
+  const sname=document.getElementById('f-name').value.trim();
+  if(!sid||!sname){
+    showSaveResult('error','학번과 이름을 입력해주세요.');return;
+  }
+
+  const B = _buildSaveParams();
+  const total = B.total, codes = B.codes, sems = B.sems;
+
+  const el = document.getElementById('saveResult');
+  el.className = 'save-result show success';
+  el.textContent = '저장 중...';
+
+  const auth = _admAuth();   // ★ 2026-10-15 T40 후속
+  if (!auth) { showSaveResult('error','관리자 로그인이 만료됐습니다. 데이터허브 대문에서 다시 로그인한 뒤 저장해 주세요. (입력한 내용은 이 창에 그대로 있습니다)'); return; }
+
+  hubCall(Object.assign({
+    action:'saveProgress',
+    studentId: sid,
+    adminId:   auth.studentId,     // 서버가 이 값으로 관리자 여부를 재확인한다
+    adminBirth: _admBirth(auth)    // ★ 2026-10-07 T37 — 생년월일까지 확인
+  }, B.p)).then(function(r){
+    if (r && r.status === 'ok') {
+      showSaveResult('success',
+        '✅ ' + sname + '(' + sid + ') 이수현황 저장 완료 — 총 ' + total + '학점 · 과목 ' + codes.length + '개'
+        + (sems ? '' : '  ※ 수강학기 정보가 없어 「수동입력」으로 기록됩니다.'));
+    } else {
+      showSaveResult('error','저장 실패: ' + ((r && r.message) || '알 수 없는 오류'));
+    }
+  }).catch(function(e){ showSaveResult('error','저장 실패: ' + e.message); });
+}
+
+// ── ★ 2026-10-27 KUPID 일괄 입력 (T19) ───────────────────────────────
+//   파일: KUPID 탭에서 만든 json — students[{sid, grades[], enroll2026_2[], dropped2026_2[], ml312KISE}]
+//   · 성적 → 기존 판정 로직(runAutoCheck) 그대로. 성적 칸이 빈 행은 이수로 세지 않고 결과에 따로 적는다
+//   · 이번 학기 수강 과목 = KUPID 수강신청(포기 제외) ∩ 이 학과 체크리스트 과목 + 융합전공 과목(KISE·312KISE·313KISE)
+//     312KISE(반도체머신러닝·인제대)는 고려대 수강신청에 안 잡혀 데이터허브 확정자 명단으로 붙인다(ml312KISE)
+//   · 저장은 saveProgress 그대로 + wishCodes(X·T열) + full=1(V·W열을 빈 값이어도 덮어씀) — progress.gs 2026-10-27
+//   · 성적 텍스트·결과는 이 창 메모리에만 있다. 어디에도 올리지 않는다
+var _batchRows = [];
+function _bmsg(t){ document.getElementById('batchMsg').textContent = t; }
+function _batchGradeText(st){
+  var empty = [];
+  var lines = st.grades.map(function(g){
+    if(!g.grade && !g.del){ empty.push(g.code); return ''; }
+    var sem = g.syy + '-' + g.smt;                       // '2025-2학기' · '2025-계절수업(여름)' → normSem 이 읽는다
+    return [sem, g.code, g.name, g.div, g.cdt, g.grade, g.del].join('\t');
+  }).filter(Boolean);
+  return { text: lines.join('\n'), empty: empty };
+}
+function _batchWish(st){
+  var CMAP = COURSE_CODE_MAPS[currentDept] || {};
+  var codes = (st.enroll2026_2 || []).map(function(e){ return String(e.code || '').toUpperCase(); })
+    .filter(function(c){ return CMAP[c] || /^KISE\d|^31[23]KISE$/.test(c); });
+  if(st.ml312KISE && codes.indexOf('312KISE') < 0) codes.push('312KISE');
+  return codes.filter(function(c, i){ return codes.indexOf(c) === i; });
+}
+function runBatch(){
+  var f = document.getElementById('batchFile').files[0];
+  if(!f){ _bmsg('json 파일을 먼저 골라 주세요.'); return; }
+  var auth = _admAuth();
+  if(!auth){ _bmsg('관리자 로그인이 만료됐습니다. 데이터허브 대문에서 다시 로그인해 주세요.'); return; }
+  var dry = document.getElementById('batchDry').checked;
+  var lim = parseInt(document.getElementById('batchLimit').value, 10) || 0;
+  if(!dry && !confirm((lim ? lim + '명' : '전체') + '을 이수현황 탭에 저장합니다. 진행할까요?')) return;
+  var btn = document.getElementById('batchRun'); btn.disabled = true;
+  var rd = new FileReader();
+  rd.onload = async function(){
+    var data;
+    try{ data = JSON.parse(rd.result); }catch(e){ _bmsg('json 을 읽지 못했습니다.'); btn.disabled = false; return; }
+    if(!data || data.kind !== 'kistar-kupid-batch'){ _bmsg('KUPID 일괄 입력 파일이 아닙니다.'); btn.disabled = false; return; }
+    var list = data.students.slice(0, lim || undefined);
+    _batchRows = [];
+    for(var i = 0; i < list.length; i++){
+      var st = list[i], row = { sid: st.sid };
+      _bmsg((dry ? '미리보기 ' : '저장 ') + (i + 1) + ' / ' + list.length + ' · ' + st.sid);
+      try{
+        var before = await hubCall({action:'getProgressOne', studentId:st.sid, adminId:auth.studentId, adminBirth:_admBirth(auth)});
+        var b = (before && before.student) || {};
+        row.name = b.name || ''; row.dept = b.dept || '';
+        row.beforeTotal = b.total; row.beforeSource = b.source || ''; row.beforeCodes = (Array.isArray(b.codes) ? b.codes : String(b.codes || '').split('|')).filter(String).length;
+        var stObj = await lookupStudent(st.sid);
+        if(!stObj){ row.result = '명단에서 학번을 찾지 못함'; _batchRows.push(row); continue; }
+        var gt = _batchGradeText(st);
+        resetAll();                                        // 앞 학생 판정이 남지 않게 (과목이 하나도 없으면 runAutoCheck 가 중간에 멈춘다)
+        document.getElementById('gradeInput').value = gt.text;
+        runAutoCheck();
+        var B = _buildSaveParams();
+        var wish = _batchWish(st);
+        row.total = B.total; row.codes = B.codes.length; row.wish = wish.join('|');
+        row.emptyGrade = gt.empty.join('|'); row.dropped = (st.dropped2026_2 || []).join('|');
+        if(dry){ row.result = '미리보기'; }
+        else{
+          var r = await hubCall(Object.assign({action:'saveProgress', studentId:st.sid, adminId:auth.studentId,
+                    adminBirth:_admBirth(auth), wishCodes: wish.join('|'), full:'1'}, B.p));
+          row.result = (r && r.status === 'ok') ? '저장' : ('실패: ' + ((r && r.message) || '응답 없음'));
+        }
+      }catch(e){ row.result = '오류: ' + e.message; }
+      _batchRows.push(row);
+    }
+    var ok = _batchRows.filter(function(r){ return r.result === '저장' || r.result === '미리보기'; }).length;
+    var lines = _batchRows.map(function(r){
+      var diff = (r.beforeTotal !== undefined && r.beforeTotal !== '' && Number(r.beforeTotal) !== r.total)
+        ? ' (전 ' + r.beforeTotal + '학점 · ' + (r.beforeSource || '') + ')' : '';
+      return r.sid + ' ' + (r.name || '') + ' — ' + (r.total !== undefined ? r.total + '학점' : '') + diff
+        + (r.wish ? ' · 수강 중 ' + r.wish : '') + (r.emptyGrade ? ' · 성적 빈칸 ' + r.emptyGrade : '') + ' · ' + r.result;
+    });
+    _bmsg((dry ? '미리보기 끝' : '저장 끝') + ' — ' + ok + ' / ' + _batchRows.length + '명\n' + lines.join('\n'));
+    document.getElementById('batchCsv').disabled = false;
+    btn.disabled = false;
+  };
+  rd.readAsText(f, 'utf-8');
+}
+function batchCsv(){
+  var H = ['학번','이름','학과','이전 학점','이전 출처','새 학점','이수과목 수','2026-2 수강 중','성적 빈칸','2026-2 포기','결과'];
+  var esc = function(v){ v = (v === undefined || v === null) ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; };
+  var csv = [H.join(',')].concat(_batchRows.map(function(r){
+    return [r.sid, r.name, r.dept, r.beforeTotal, r.beforeSource, r.total, r.codes, r.wish, r.emptyGrade, r.dropped, r.result].map(esc).join(',');
+  })).join('\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + csv], {type:'text/csv'}));
+  a.download = '이수현황_일괄결과.csv'; a.setAttribute('data-dl','1');
+  document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+
+function showSaveResult(type,msg){
+  const el=document.getElementById('saveResult');
+  el.className=`save-result show ${type}`;
+  el.textContent=msg;
+}
+
+// ── 초기화 ──
+let resetConfirmPending=false,resetTimer=null;
+function resetStep(){
+  if(!resetConfirmPending){
+    resetConfirmPending=true;
+    const btn=document.getElementById('resetBtn');
+    const txt=document.getElementById('resetBtnText');
+    btn.style.borderColor='var(--accent)';btn.style.color='var(--accent)';
+    txt.textContent='한번 더 누르면 초기화';
+    resetTimer=setTimeout(()=>{cancelReset();},3000);
+  }else{
+    clearTimeout(resetTimer);resetConfirmPending=false;cancelReset();resetAll();
+  }
+}
+function cancelReset(){
+  resetConfirmPending=false;
+  if(resetTimer){clearTimeout(resetTimer);resetTimer=null;}
+  const btn=document.getElementById('resetBtn');const txt=document.getElementById('resetBtnText');
+  btn.style.borderColor='';btn.style.color='';txt.textContent='초기화';
+}
+function resetAll(){
+  clearTakenMarks();
+  document.querySelectorAll('.course-row').forEach(r=>r.classList.remove('checked','auto-free','dim','taken-only'));
+  ['row-bando-free','row-gd1-free','row-gd2-free','row-gd3-free','row-pkg1-free','row-pkg2-free'].forEach(id=>{
+    const el=$d(id);if(el)el.style.display='none';
+  });
+  Object.keys(raw).forEach(k=>raw[k]=0);
+  Object.keys(trackCounts).forEach(k=>trackCounts[k]=0);
+  Object.assign(autoState,{bando:'unchecked',pkg1:'unchecked',pkg2:'unchecked'});
+  aiChecked=false;gdChecked={};pblChecked=null;colChecked=null;
+  ['socha','gongjeong','sojai','packaging'].forEach(t=>{
+    const el=document.getElementById(currentDept+'-ts-'+t);
+    if(el){el.textContent='미충족';el.classList.remove('satisfied');}
+  });
+  ['ss1','ss2','ss3','ss4','ss4'].forEach(id=>{
+    const el=document.getElementById(currentDept+'-'+id);
+    if(el){el.textContent='미충족';el.classList.remove('satisfied');}
+  });
+  const rcl=$d('recogCapLabel');if(rcl)rcl.textContent='0 / 6학점';
+  document.getElementById('saveResult').className='save-result';
+  updateUI();
+}
+
+  // ── 행 빌더 함수 (중첩 템플릿 리터럴 대체) ──
+  function buildRecogRows(recog, deptTag) {
+    return recog.map(function(c) {
+      var cr = c.credit || 3;   // ★ 2026-11-10 실제 학점 (1·2학점 과목이 3학점으로 잡히던 것)
+      return '<div class="course-row" onclick="toggleRecog(this)" data-credit="' + cr + '">' +
+        chk() + tag(deptTag) +
+        '<span class="course-name">' + c.name +
+        (c.sub ? ' <span class="course-sub">' + c.sub + '</span>' : '') +
+        '</span>' + cred(cr) + '</div>';
+    }).join('');
+  }
+  function buildFreeRows(items, tagCode) {
+    return items.map(function(c) {
+      return '<div class="course-row" onclick="toggleFree(this)" data-credit="3">' +
+        chk() + tag(tagCode) +
+        '<span class="course-name">' + c.name + '</span>' + cred(3) + '</div>';
+    }).join('');
+  }
+  function buildCrossRows(items) {
+    return items.map(function(c) {
+      return '<div class="course-row" onclick="toggleFree(this)" data-credit="3">' +
+        chk() + tag(c.tag) +
+        '<span class="course-name">' + c.name +
+        (c.sub ? ' <span class="course-sub">' + c.sub + '</span>' : '') +
+        '</span>' + cred(3) + '</div>';
+    }).join('');
+  }
+</script>
+</body>
+</html>
