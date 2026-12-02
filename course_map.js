@@ -1132,7 +1132,12 @@ function _render(dept, r, ctx) {
              names: names.slice(0, 600), total: last.pro.total, need: last.nd.join(' / ').slice(0, 600) }, 30000)
       .then(function (res) {
         sb.disabled = sb2.disabled = false;
-        if (res && res.status === 'ok') msg.textContent = '✅ 이수 계획을 제출했습니다 (' + res.date + ' · ' + res.count + '과목). 상담 때 이 계획을 함께 봅니다.';
+        if (res && res.status === 'ok') {
+          // 6차 — 방금 낸 제출을 이 기기 계획의 기준(base)으로 삼는다 (제출 뒤 더 고치고 새로고침해도 유지)
+          r.lastPlan = { date: String(res.date || ''), codes: codes };
+          try { last = paint(); } catch (eP) {}
+          msg.textContent = '✅ 이수 계획을 제출했습니다 (' + res.date + ' · ' + res.count + '과목). 상담 때 이 계획을 함께 봅니다.';
+        }
         else msg.textContent = '⚠ 제출하지 못했습니다 — ' + ((res && res.message) || '다시 눌러 주세요.');
       }).catch(function () { sb.disabled = sb2.disabled = false; msg.textContent = '⚠ 응답이 없어 제출 여부를 확인하지 못했습니다. 잠시 후 다시 눌러 주세요.'; });
   };

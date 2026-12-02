@@ -535,7 +535,7 @@ async function loadPlans_(){
 function planHtml(d){
   const K=window.KISTAR_COURSE; if(!K) return '';
   const pv=`<button class="memo-btn" style="margin-left:auto" onclick="kvPreview_(${jsA(d.sid)},${jsA(d.dk)})"><span class="kvl">학생 화면 </span>미리보기</button>`;
-  if(!d.plan) return `<div class="sec" style="display:flex;align-items:center;white-space:nowrap">학생 <span class="kvl">이수 </span>계획${pv}</div><div class="memo-none">제출한 이수 계획이 없습니다.</div>`;
+  if(!d.plan) return `<div class="sec" style="display:flex;align-items:center"><span style="white-space:nowrap">학생 <span class="kvl">이수 </span>계획</span>${pv}</div><div class="memo-none">제출한 이수 계획이 없습니다.</div>`;
   const cellName=c=>{ const ids=K.cellsOfCode(d.dk,c); const x=K.cells(d.dk).find(y=>y.id===ids[0]); return x?x.name:c; };
   const names=[...new Set((d.plan.codes||[]).map(cellName))];
   const nd=d.pj?K.needs(d.pj):[];
