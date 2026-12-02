@@ -813,6 +813,10 @@ function _jsonp(params, ms) {
     sc.onerror = function () { done(); reject(new Error('network')); };
     // 5차 — 응답이 JSONP 가 아니면(로그인·오류 HTML 등) 콜백 없이 끝난다 → 25초 기다리지 않고 바로 실패
     sc.onload = function () { setTimeout(function () { if (!called) { done(); reject(new Error('bad response')); } }, 0); };
+    // 6차 — 응답이 HTML 이면 스크립트로 읽히며 문법 오류가 난다. 이 요청에서 난 오류는 화면 오류로 올리지 않고 위 실패 처리로 넘긴다
+    var onErr = function (ev) { if (ev && ev.filename && ev.filename.indexOf(KV.HUB) === 0) { ev.preventDefault(); ev.stopImmediatePropagation(); } };
+    window.addEventListener('error', onErr, true);
+    var done0 = done; done = function () { window.removeEventListener('error', onErr, true); done0(); };
     document.head.appendChild(sc);
   });
 }
