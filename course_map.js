@@ -904,7 +904,7 @@ function myView(dept) {
         if (otherDept) return;
         var n = el('div', 'kv-note', '');
         n.appendChild(document.createTextNode('사업단이 성적으로 확인한 이수 내역을 보려면 '));
-        var b = el('b', '', '학번·\u2060생년월일로 다시 로그인');   /* ★ 8차③ — 가운데점 뒤에서 줄이 갈리지 않게 */ n.appendChild(b);
+        var b = el('b', '', '학번·생년월일로 다시 로그인'); b.style.whiteSpace = 'nowrap';   /* ★ 9차③ — 이 문구는 한 줄로(가운데점 앞뒤에서 줄이 갈리지 않게) */ n.appendChild(b);
         n.appendChild(document.createTextNode('해 주세요. (데이터허브에서 바로 넘어오면 생년월일 확인이 없어 보이지 않습니다)'));
         _panel(dept).appendChild(n); return;
       }
