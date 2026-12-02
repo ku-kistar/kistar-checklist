@@ -830,7 +830,7 @@ var CSS = [
   '#kv-panel{max-width:1000px;margin:0 auto 1rem;font-family:"Noto Sans KR",sans-serif}',
   '#kv-panel .kv-box{background:#fff;border:1px solid #c9d9ec;border-radius:12px;padding:14px 16px}',
   '#kv-panel,#kv-freenote,#kv-bar{word-break:keep-all;overflow-wrap:break-word}',   // 8차 — 안내 글도 단어 단위로 줄바꿈
-  '#kv-panel .kv-note{font-size:12.5px;line-height:1.7;color:#3d4a5c;background:#f5f8fc;border:1px solid #dde6f0;border-radius:10px;padding:10px 14px}',
+  '#kv-panel .kv-note{white-space:pre-line;font-size:12.5px;line-height:1.7;color:#3d4a5c;background:#f5f8fc;border:1px solid #dde6f0;border-radius:10px;padding:10px 14px}',
   '#kv-panel .kv-warn{background:#fff8ed;border-color:#f0d9a8;color:#7a4b06}',
   '#kv-panel .kv-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
   '#kv-panel .kv-card{border-radius:10px;padding:12px 14px}',
