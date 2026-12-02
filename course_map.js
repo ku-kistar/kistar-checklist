@@ -868,7 +868,7 @@ var CSS = [
   '#kv-bar .kv-bar-t{font-size:13px;color:#1f3a5f;font-weight:700}',
   'body.kv-on{padding-bottom:72px}',
   'body.kv-on .kv-sec .kv-s{display:none}',
-  '@media (max-width:600px){#kv-panel .kv-cards{grid-template-columns:1fr}#kv-panel .kv-num{font-size:22px}#kv-panel{padding:0 10px}body.kv-on .kv-sec{font-size:10.5px;padding:2px 7px}body.kv-on .kv-sec .kv-l{display:none}body.kv-on .section-title{white-space:normal;overflow:visible;min-width:0;line-height:1.3}body.kv-on .kv-sec{flex-shrink:0}body.kv-on .kv-sec .kv-s{display:inline}#kv-bar .kv-bar-t{font-size:12px}}',
+  '@media (max-width:600px){#kv-panel .kv-cards{grid-template-columns:1fr}#kv-panel .kv-num{font-size:22px}#kv-panel{padding:0 10px}body.kv-on .kv-sec{font-size:10.5px;padding:2px 7px}body.kv-on .kv-sec .kv-l{display:none}body.kv-on .section-title{white-space:normal;overflow:visible;min-width:0;line-height:1.3;word-break:keep-all}body.kv-on .kv-sec{flex-shrink:0}body.kv-on .kv-sec .kv-s{display:inline}#kv-bar .kv-bar-t{font-size:12px}}',
   '@media print{#kv-bar,#kv-panel .kv-btns{display:none!important}}'
 ].join('\n');
 
