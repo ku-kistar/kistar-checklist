@@ -804,19 +804,24 @@ function _jsonp(params, ms) {
   return new Promise(function (resolve, reject) {
     var cb = '__kv_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
     var sc = document.createElement('script'); sc.crossOrigin = 'anonymous';
-    var t = setTimeout(function () { done(); reject(new Error('timeout')); }, ms || 25000);
-    function done() { clearTimeout(t); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (sc.parentNode) sc.parentNode.removeChild(sc); }
-    var called = false;
-    window[cb] = function (r) { called = true; done(); resolve(r); };
-    var q = Object.keys(params).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
-    sc.src = KV.HUB + '?' + q + '&callback=' + cb;
-    sc.onerror = function () { done(); reject(new Error('network')); };
-    // 5차 — 응답이 JSONP 가 아니면(로그인·오류 HTML 등) 콜백 없이 끝난다 → 25초 기다리지 않고 바로 실패
-    sc.onload = function () { setTimeout(function () { if (!called) { done(); reject(new Error('bad response')); } }, 0); };
-    // 6차 — 응답이 HTML 이면 스크립트로 읽히며 문법 오류가 난다. 이 요청에서 난 오류는 화면 오류로 올리지 않고 위 실패 처리로 넘긴다
+    var settled = false, called = false;
+    // 응답이 HTML 이면 스크립트로 읽히며 문법 오류가 난다 — 이 요청 주소에서 난 오류는 페이지 오류로 올리지 않는다
     var onErr = function (ev) { if (ev && ev.filename && ev.filename.indexOf(KV.HUB) === 0) { ev.preventDefault(); ev.stopImmediatePropagation(); } };
     window.addEventListener('error', onErr, true);
-    var done0 = done; done = function () { window.removeEventListener('error', onErr, true); done0(); };
+    // 정리(콜백 이름·오류 감시)는 스크립트가 실제로 끝났을 때만 한다 — 시간초과 뒤 늦게 온 응답도 오류 없이 흘려보냄(7차)
+    function cleanup() {
+      window.removeEventListener('error', onErr, true);
+      try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+      if (sc.parentNode) sc.parentNode.removeChild(sc);
+    }
+    function finish(ok, v) { if (settled) return; settled = true; clearTimeout(t); if (ok) resolve(v); else reject(v); }
+    var t = setTimeout(function () { finish(false, new Error('timeout')); }, ms || 25000);
+    window[cb] = function (r) { called = true; finish(true, r); };
+    var q = Object.keys(params).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
+    sc.src = KV.HUB + '?' + q + '&callback=' + cb;
+    sc.onerror = function () { finish(false, new Error('network')); setTimeout(cleanup, 0); };
+    // 응답이 JSONP 가 아니면(로그인·오류 HTML 등) 콜백 없이 끝난다 → 25초 기다리지 않고 바로 실패
+    sc.onload = function () { setTimeout(function () { if (!called) finish(false, new Error('bad response')); cleanup(); }, 0); };
     document.head.appendChild(sc);
   });
 }
