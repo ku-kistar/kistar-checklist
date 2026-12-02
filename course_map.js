@@ -993,7 +993,8 @@ function _render(dept, r, ctx) {
   var planKey = 'kistar_plan_' + dept + '_' + r.sid;
   var plan = {};
   try {
-    var saved = ctx.preview ? null : JSON.parse(localStorage.getItem(planKey) || 'null');
+    var saved = null;                                         // 7차 — 로컬 값이 깨져도 서버 계획 복원은 그대로 하게 따로 감싼다
+    if (!ctx.preview) { try { saved = JSON.parse(localStorage.getItem(planKey) || 'null'); } catch (eJ) { saved = null; } }
     // 5차 — 이 기기의 계획은 「같은 서버 제출본 위에서 고친 것」일 때만 쓴다. 다른 기기에서 새로 제출했으면 서버 것을 쓴다
     var lpDate = (r.lastPlan && r.lastPlan.date) ? String(r.lastPlan.date) : '';
     var src = (saved && saved.cells && String(saved.base || '') === lpDate) ? saved.cells : null;
