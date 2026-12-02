@@ -1704,7 +1704,7 @@ function doAuth() {
       btn.disabled = false;
     } else {
       showMsg('error', _pwTry ? '생년월일은 8자리 숫자로 입력해주세요. 관리자는 비밀번호를 다시 확인하세요.'
-                       : (result && result.status === 'fail' && result.message && (_authAdminMode || /관리자/.test(result.message))) ? result.message
+                       : (result && result.status === 'fail' && result.message && (_authAdminMode || /관리자|잠겼/.test(result.message))) ? result.message
                        : (_authAdminMode ? '학번 또는 비밀번호가 맞지 않습니다.' : '학번 또는 생년월일이 일치하지 않습니다.'));
       btn.disabled = false;
     }
@@ -2632,6 +2632,7 @@ window.addEventListener('pageshow', function(e) {
       showUserBar();
     } else {
       document.getElementById('auth-overlay').classList.remove('hidden');
+      { const _ab = document.getElementById('auth-btn'); if (_ab) _ab.disabled = false; }   // ★ 2026-12-02 T208 — 뒤로 가기로 돌아와도 다시 로그인되게
       document.getElementById('admin-section').classList.remove('show');
       const _ts2 = document.getElementById('todo-strip');
       if (_ts2) { _ts2.classList.remove('show'); _ts2.innerHTML = ''; }
