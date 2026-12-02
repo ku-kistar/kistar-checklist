@@ -522,6 +522,7 @@ function doAuth() {
   const birth = document.getElementById('auth-birth').value.trim();
   const msg   = document.getElementById('auth-msg');
   const btn   = document.getElementById('auth-btn');
+  if (btn.disabled) return;   // ★ 2026-12-02 T208 — 「확인 중」에 Enter 를 또 눌러도 다시 보내지 않는다 (연타로 5회 잠금 방지)
 
   if (!sid || !birth) {
     msg.className = 'auth-msg error';
