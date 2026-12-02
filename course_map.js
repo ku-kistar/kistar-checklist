@@ -806,10 +806,13 @@ function _jsonp(params, ms) {
     var sc = document.createElement('script'); sc.crossOrigin = 'anonymous';
     var t = setTimeout(function () { done(); reject(new Error('timeout')); }, ms || 25000);
     function done() { clearTimeout(t); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (sc.parentNode) sc.parentNode.removeChild(sc); }
-    window[cb] = function (r) { done(); resolve(r); };
+    var called = false;
+    window[cb] = function (r) { called = true; done(); resolve(r); };
     var q = Object.keys(params).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
     sc.src = KV.HUB + '?' + q + '&callback=' + cb;
     sc.onerror = function () { done(); reject(new Error('network')); };
+    // 5차 — 응답이 JSONP 가 아니면(로그인·오류 HTML 등) 콜백 없이 끝난다 → 25초 기다리지 않고 바로 실패
+    sc.onload = function () { setTimeout(function () { if (!called) { done(); reject(new Error('bad response')); } }, 0); };
     document.head.appendChild(sc);
   });
 }
@@ -987,7 +990,9 @@ function _render(dept, r, ctx) {
   var plan = {};
   try {
     var saved = ctx.preview ? null : JSON.parse(localStorage.getItem(planKey) || 'null');
-    var src = (saved && saved.cells) ? saved.cells : null;
+    // 5차 — 이 기기의 계획은 「같은 서버 제출본 위에서 고친 것」일 때만 쓴다. 다른 기기에서 새로 제출했으면 서버 것을 쓴다
+    var lpDate = (r.lastPlan && r.lastPlan.date) ? String(r.lastPlan.date) : '';
+    var src = (saved && saved.cells && String(saved.base || '') === lpDate) ? saved.cells : null;
     if (!src && r.lastPlan && r.lastPlan.codes) {           // 제출한 계획을 다시 칸으로
       src = []; r.lastPlan.codes.forEach(function (c) { var i = COURSE_CODE_MAPS[dept][c]; if (i) src = src.concat(_cellOfInfo(dept, i)); });
     }
@@ -1048,7 +1053,7 @@ function _render(dept, r, ctx) {
         row.classList.add('kv-ok'); row.setAttribute('data-kv-area', toFree ? 'free' : '');
         tagOf('ok', toFree ? '사업단 확인 · 자유이수 반영' : '사업단 확인'); tagOf('lock', '🔒');
         var proFree = (pro.state[id] === 'auto-free' || pro.gdFree[id]);
-        if (proFree && !toFree) tagOf('plan', '계획까지 더하면 자유이수로 계산');
+        if (proFree && !toFree) tagOf('plan', '수강 중·계획까지 더하면 자유이수로 계산');
       } else if (o === 'taken') {
         row.classList.add('kv-over'); tagOf('over', '이수 · 학점 미반영 (' + (conf.why[id] || '상한 초과') + ')');
         // 계획을 더하면 반영될 수 있는 경우 (예: AI반도체개론을 계획하면 넘친 공동운영 실습이 자유이수로 반영) — 점검팀 ③
@@ -1093,7 +1098,7 @@ function _render(dept, r, ctx) {
       var ul = el('ul', 'kv-need'); nd.forEach(function (t) { ul.appendChild(el('li', '', t)); }); needWrap.appendChild(ul);
     }
     bt.textContent = '확인 ' + rec.total + ' · 계획 포함 ' + pro.total + ' / 36';
-    try { if (!ctx.preview) localStorage.setItem(planKey, JSON.stringify({ cells: Object.keys(plan), at: Date.now() })); } catch (e) {}
+    try { if (!ctx.preview) localStorage.setItem(planKey, JSON.stringify({ cells: Object.keys(plan), at: Date.now(), base: (r.lastPlan && r.lastPlan.date) ? String(r.lastPlan.date) : '' })); } catch (e) {}
     return { pro: pro, nd: nd, proCodes: proCodes };
   };
   var last = paint();
