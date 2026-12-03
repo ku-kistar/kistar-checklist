@@ -837,7 +837,7 @@ let draftKey='',draftTimer=null,draftData=null;
    · 이번 학기 제출 기록이 있으면 본인 제출본(서명 포함)을 채운 채 연다 — 어느 기기에서든
      (예전엔 이 기기에 남은 표시만 보고, 다시 낼 때 서명·카드 내용이 빈 칸으로 덮였다)
    · 상태 확인이 실패하거나 제출본을 못 불러오면 폼을 잠근다 — 빈 양식으로 덮어쓰지 않게
-   · 마감(설문관리 form_report 또는 명단 G열 개인 마감)이 지났으면 읽기 전용.
+   · 기간(설문관리 form_report 카드 — J 시작일~E 마감) 밖이면 읽기 전용. 미제출 학생도 같음(T219 · 명단 G열은 안 씀).
      관리자가 「재제출 허용」을 켠 학생은 마감 뒤에도 고쳐 낼 수 있다
    · 학기 키는 서버(getDocStatus.sem)에서 받는다
    ═══════════════════════════════════════════════════════════ */
@@ -857,8 +857,8 @@ function _rptBoot(sid){
   pPrev.catch(()=>{});
   Promise.all([
     j(EXEC_URL+'?action=getDocStatus&studentId='+encodeURIComponent(sid)),
-    j(EXEC_URL),
-    j(EXEC_URL+'?action=getDeadline&formType=report&studentId='+encodeURIComponent(sid)),
+    j(EXEC_URL+'?studentId='+encodeURIComponent(sid)),   // 카드 목록 — 학번을 넘겨 N열 「대상」 카드도 같은 기준으로 (T219)
+    Promise.resolve(null),                                // (T219) 명단 G열 개인 마감은 쓰지 않음 — 자리만 유지
     j(EXEC_URL+'?action=checkResubmit&formType=report&studentId='+encodeURIComponent(sid))
   ]).then(res=>{
     const doc=res[0],fl=res[1],pdl=res[2],rs=res[3];
@@ -870,16 +870,34 @@ function _rptBoot(sid){
     }
     if(doc.sem)window._RPT_SEM=doc.sem;
     const st=doc.report||null;
+    const f=(fl&&Array.isArray(fl.forms))?fl.forms.find(x=>x.id==='form_report'):null;
+    // ★ T219 (2026-12-03) 기간 판정을 미제출 학생에게도 적용 — 전에는 제출 기록이 없으면 기간과 상관없이 열렸다(주소 직접 입력 시)
+    //   카드 목록 조회가 통신 실패(null)면 「기간 아님」으로 잘못 막지 않게 다시 확인을 안내한다
+    //   기간 = 설문관리 form_report 카드(D=ON · J 시작일 이후 · E 마감 전)만 본다. 명단 G열 개인 마감은 전원 12/18로 같아서
+    //   카드가 열리기 전(시작일 전)에도 열어 버리므로 쓰지 않는다 — 개별 연장은 관리자 「재제출 허용」으로
+    if(!fl||fl.result!=='success'){
+      _rptBanner('er','제출 기간을 확인하지 못했습니다',
+        '인터넷 연결이 잠시 불안정했거나 서버가 바빴습니다. 잠시 뒤 아래 버튼을 눌러 다시 확인해 주세요.',
+        '<button type="button" class="ps-btn" onclick="location.reload()">다시 확인하기 →</button>');
+      return;
+    }
+    const due=f?_rptParse(f.deadline):null;
+    const allowed=!!(rs&&rs.status==='ok'&&rs.allowed);
+    const closed=!allowed&&(f?!!(due&&new Date()>due):true);
+    const dueTxt=()=>due?_rptFmt(due):'';
     if(!st||st.state==='none'){
       localStorage.removeItem('kistar_report_'+sid+'_'+_rptSem()+'_submitted');
+      let _adm=false;try{_adm=!!JSON.parse(localStorage.getItem('kistar_auth_url2')||'{}').isAdmin;}catch(e){}
+      if(closed&&!_adm){   // 관리자 본인 화면은 잠그지 않음 — 학생 조회 칸까지 막히지 않게
+        _rptLocked=true;setFormReadonly(true);
+        if(due)_rptBanner('wn','제출 마감('+_rptEsc(dueTxt())+')이 지났습니다',
+          '결과보고서 제출 기간이 끝났습니다. 문의: jiyeon310@korea.ac.kr · ☎ 02-3290-4988');
+        else _rptBanner('wn','지금은 결과보고서 제출 기간이 아닙니다',
+          '제출 기간이 시작되면 데이터 허브 대문에 「결과보고서 제출」 카드가 열립니다. 문의: jiyeon310@korea.ac.kr · ☎ 02-3290-4988');
+        return;
+      }
       _rptLocked=false;_rptBannerHide();initDraft(sid);return;
     }
-    const f=(fl&&Array.isArray(fl.forms))?fl.forms.find(x=>x.id==='form_report'):null;
-    const pDue=(!f&&pdl&&pdl.status==='ok')?_rptParse(pdl.deadline):null;
-    const due=f?_rptParse(f.deadline):pDue;
-    const allowed=!!(rs&&rs.status==='ok'&&rs.allowed);
-    const closed=!allowed&&(f?(due&&new Date()>due):(!pDue||new Date()>pDue));
-    const dueTxt=()=>{if(!due)return '';return (pDue&&!/\d:\d/.test(String(pdl.deadline)))?_rptFmt(due).replace(/\s\d{2}:\d{2}$/,''):_rptFmt(due);};
     const at=_rptEsc(_rptFmt(_rptParse(st.at)));
     pPrev.then(prev=>{
       if(!prev||prev.status!=='ok'||!prev.found)throw new Error('nodata');
@@ -892,8 +910,8 @@ function _rptBoot(sid){
       const pdf=document.getElementById('btn-pdf');const au=JSON.parse(localStorage.getItem('kistar_auth_url2')||'{}');if(pdf&&!au.isAdmin)pdf.style.display='none';
       if(closed){
         _rptLocked=true;setFormReadonly(true);
-        _rptBanner('wn','제출 마감'+(due?'('+_rptEsc(dueTxt())+')':'')+'이 지났습니다',
-          at+'에 제출한 내용을 읽기 전용으로 보여 드립니다. 수정이 필요하면 사업단(☎ 02-3290-4988)에 문의하세요.');
+        _rptBanner('wn',due?'제출 마감('+_rptEsc(dueTxt())+')이 지났습니다':'지금은 결과보고서 제출 기간이 아닙니다',
+          at+'에 제출한 내용을 읽기 전용으로 보여 드립니다. 수정이 필요하면 사업단(jiyeon310@korea.ac.kr · ☎ 02-3290-4988)에 문의하세요.');
         return;
       }
       _rptLocked=false;
@@ -944,7 +962,7 @@ function showSubmittedNotice(){
     const sub=JSON.parse(localStorage.getItem(SUBMIT_KEY)||'{}');
     const ts=sub.submittedAt?new Date(sub.submittedAt).toLocaleString('ko-KR'):'';
     el.className='submit-result show success';
-    el.innerHTML='✅ 결과보고서가 제출되었습니다.<br><span style="font-size:11px;opacity:.75">'+ts+'</span><br><span style="font-size:11px;color:#555;margin-top:4px;display:block">수정이 필요한 경우 사업단(☎ 02-3290-4988)에 문의하세요.</span>';
+    el.innerHTML='✅ 결과보고서가 제출되었습니다.<br><span style="font-size:11px;opacity:.75">'+ts+'</span><br><span style="font-size:11px;color:#555;margin-top:4px;display:block">수정이 필요한 경우 사업단(jiyeon310@korea.ac.kr · ☎ 02-3290-4988)에 문의하세요.</span>';
   }catch(e){}
 }
 function scheduleDraftSave(){if(!draftKey||adminViewMode)return;clearTimeout(draftTimer);draftTimer=setTimeout(saveDraft,2000);}
