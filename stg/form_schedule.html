@@ -496,6 +496,7 @@ async function submitForm() {
 
   const data = {
     form_type:     'schedule',
+    birthDate:     (function(){ try { const a = JSON.parse(localStorage.getItem('kistar_auth_url2') || 'null') || {}; return String(a.birth || a.birthDate || ''); } catch(e) { return ''; } })(),   // ★ T39 본인 확인
     prog_type:     document.getElementById('prog_type').value,
     program:       document.getElementById('program').value,
     student_id:    document.getElementById('student_id').value,

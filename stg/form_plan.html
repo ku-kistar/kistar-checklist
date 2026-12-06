@@ -1594,13 +1594,19 @@ function _planBoot(sid){
   const pPrev=fetch(EXEC_URL+'?action=getPlanByAdmin&studentId='+encodeURIComponent(sid)+_subAuthQS()).then(function(r){return r.json();});
   pPrev.catch(function(){});
   Promise.all([
-    j(EXEC_URL+'?action=getDocStatus&studentId='+encodeURIComponent(sid)),
+    j(EXEC_URL+'?action=getDocStatus&studentId='+encodeURIComponent(sid)+_subAuthQS()),   // ★ T39 본인 확인
     j(EXEC_URL+'?studentId='+encodeURIComponent(sid)),   // 카드 목록 — 학번을 넘겨 N열 「대상」 카드도 같은 기준으로 (T219)
     j(EXEC_URL+'?action=getDeadline&studentId='+encodeURIComponent(sid))   // ★ T185 개인 마감(명단 F열)
   ]).then(function(res){
     const doc=res[0], fl=res[1], pdl=res[2];
     if(doc&&doc.status==='ok'&&doc.sem) window._PLAN_SEM=doc.sem;
     // ★ 2026-12-01 상태 확인 자체가 실패하면 「미제출」로 보지 않는다 — 빈 양식으로 기존 제출본을 덮어쓰지 않게
+    if(doc&&doc.status!=='ok'&&/본인 확인|여러 번 틀려/.test(String(doc.message||''))){   // ★ T39 — 생년월일 없는 옛 로그인
+      _planLocked=true;
+      _planBanner('er','다시 로그인해 주세요',String(doc.message||'').replace(/^Error:\s*/,'').replace(/[<>&]/g,''),
+        '<button type="button" class="ps-btn" onclick="_planRelogin()">학번·생년월일로 다시 로그인 →</button>');
+      return;
+    }
     if(!doc||doc.status!=='ok'){
       _planLocked=true;
       _planBanner('er','제출 내역을 확인하지 못했습니다',
@@ -1695,7 +1701,7 @@ function submitForm(){
   const longFields=[{id:'prev-achievement',label:'지난 학기 주요 성과',min:100},{id:'academic-plan',label:'학업 역량 강화 계획',min:100},{id:'industry-plan',label:'실무 경험 및 외부 연계 활동',min:50},{id:'project-plan',label:'자기 주도형 프로젝트 계획',min:50},{id:'support-request',label:'사업단 지원 요청',min:30}];
   [...shortFields,...longFields].forEach(f=>{const val=(document.getElementById(f.id).value||'').trim();if(val.length<f.min)warnings.push('· '+f.label+' (현재 '+val.length+'자 / 최소 '+f.min+'자 권장)');});
   if(warnings.length>0&&!confirm('다음 항목의 내용이 너무 짧습니다.\n\n'+warnings.join('\n')+'\n\n그래도 제출하시겠습니까?'))return;
-  const params=new URLSearchParams({action:'submitPlan',signatureImage:signFileBase64,studentId:sid,studentName:sname,dept:document.getElementById('f-dept').value,gradYear:document.getElementById('f-grad-year').value,gradMonth:document.getElementById('f-grad-month').value,grade:document.getElementById('f-grade').value,phone:document.getElementById('f-phone').value,email:document.getElementById('f-email').value,semester:document.getElementById('f-semester-input').value,prevAchievement:document.getElementById('prev-achievement').value,goal1:document.getElementById('goal1').value,goal2:document.getElementById('goal2').value,goal3:document.getElementById('goal3').value,techField:getChecked('tech'),coursePlan:getCoursePlan(),academicPlan:document.getElementById('academic-plan').value,internType:getChecked('intern'),industryPlan:document.getElementById('industry-plan').value,projectType:getChecked('project'),projectPlan:document.getElementById('project-plan').value,careerGoal:getCareerGoal(),supportRequest:getChecked('support')+'\n'+document.getElementById('support-request').value});
+  const params=new URLSearchParams({action:'submitPlan',birthDate:(()=>{try{const a=JSON.parse(localStorage.getItem('kistar_auth_url2')||'null')||{};return String(a.birth||a.birthDate||'');}catch(e){return '';}})(),/*★ T39 본인 확인*/signatureImage:signFileBase64,studentId:sid,studentName:sname,dept:document.getElementById('f-dept').value,gradYear:document.getElementById('f-grad-year').value,gradMonth:document.getElementById('f-grad-month').value,grade:document.getElementById('f-grade').value,phone:document.getElementById('f-phone').value,email:document.getElementById('f-email').value,semester:document.getElementById('f-semester-input').value,prevAchievement:document.getElementById('prev-achievement').value,goal1:document.getElementById('goal1').value,goal2:document.getElementById('goal2').value,goal3:document.getElementById('goal3').value,techField:getChecked('tech'),coursePlan:getCoursePlan(),academicPlan:document.getElementById('academic-plan').value,internType:getChecked('intern'),industryPlan:document.getElementById('industry-plan').value,projectType:getChecked('project'),projectPlan:document.getElementById('project-plan').value,careerGoal:getCareerGoal(),supportRequest:getChecked('support')+'\n'+document.getElementById('support-request').value});
   showResult('success','제출 중...');
   fetch(SCRIPT_URL_HUB,{method:'POST',body:params}).then(r=>r.json()).then(result=>{
     if(result.status==='ok'){showResult('success','✅ 활동계획서가 제출되었습니다! ('+sname+')');}
