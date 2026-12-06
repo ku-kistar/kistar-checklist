@@ -793,6 +793,7 @@ const STUDENT_MSG_PRESETS = {
     { label: '직접 입력', text: '' }
   ],
   skip: [
+    { label: '기본', text: '인정 대상이 아니어서 별도 처리되었습니다.' },
     { label: '별도 처리', text: '해당 활동은 사업단 비교과 등으로 별도 처리되어 외부활동 마일리지로는 반영되지 않습니다.' },
     { label: '1학기 중복', text: '1학기에 이미 인정된 강좌입니다.' },   // ★ T222 (2026-11-26 선생님 기준)
     { label: '2학기 중복', text: '이미 인정된 강좌입니다.' },
@@ -812,12 +813,12 @@ function presetOptions(v, cur){
 function defaultMsgFor(v, cur){
   const c = String(cur||'').trim();
   if(c && ALL_PRESET_TEXTS.indexOf(c) < 0) return cur;          // 직접 쓴 글은 유지
-  if(v === 'skip') return '';                                    // 제외는 기본 숨김 — 문구를 고를 때만 학생에게 「ℹ️ 별도 처리」로 보인다 (10-08 규칙)
+  if(v === 'skip') return '인정 대상이 아니어서 별도 처리되었습니다.';   // ★ 2026-12-06 제외도 학생에게 「ℹ️ 별도 처리」로 보인다 — 기본 문구
   const list = STUDENT_MSG_PRESETS[v];
   return list ? list[0].text : '';                               // 판정 전('') = 비움
 }
 // ★ T189 — 보류·반려·제외는 고르는 즉시 학생 화면에 보인다 → 확인창
-const PUBLIC_LBL = {pend:'학생 화면에 「⚠️ 확인 필요」로 보입니다.', rej:'학생 화면에 「❌ 반려」로 보입니다.', skip:'학생 화면에서는 숨겨집니다 (학생 안내 문구를 고르면 「ℹ️ 별도 처리」로 보임).'};
+const PUBLIC_LBL = {pend:'학생 화면에 「⚠️ 확인 필요」로 보입니다.', rej:'학생 화면에 「❌ 반려」로 보입니다.', skip:'학생 화면에 「ℹ️ 별도 처리」로 보입니다.'};
 function confirmPublic(val, name){
   if(!PUBLIC_LBL[val]) return true;
   return confirm(`${name ? name + ' — ' : ''}${V_LBL[val]}\n\n제출 시트에 바로 저장되고 ${PUBLIC_LBL[val]}\n잘못 골랐으면 카드의 「↩ 미판정으로 되돌리기」로 되돌릴 수 있습니다.\n\n진행할까요?`);
