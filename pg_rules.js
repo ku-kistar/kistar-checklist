@@ -30,8 +30,17 @@ const PG_LIST=[
   {k:'mK',   l:'MD 패키징 12', s:'MD 패키징', g:['패키징']}
 ];
 const PG_TXT={ok:'충족',wip:'수강 중 포함 시 충족',no:'미충족'};
+// ★ 2026-12-06 T223 — 융합전공 36학점 충족 = 36학점 + AI반도체개론(전공필수) 이수. 둘 중 하나라도 없으면 미충족 (사업단 결정 12-06)
+//   이수현황 총학점은 체크리스트 규칙상 AI반도체개론 없이 36이 될 수 없지만(실습 2과목째는 자유이수), 옛 저장값까지 막으려고 한 번 더 본다
+const pgHasAI=d=>(d.tk||[]).some(c=>PG_RULE.AI.includes(c));
+function pgFuseOK(d){ return (Number(d.tot)||0)>=36 && pgHasAI(d); }
 function pgEval(d){
   if(d._pg) return d._pg;
+  // ★ 2026-12-06 T223 — 과목표(CAT)는 참여 5개 학과(신소재·전기전자·화공생명·기계·물리)에만 있다.
+  //   학과를 못 찾으면 다른 학과 기준으로 판정하지 않고 전 과정 「미충족 · 학과 확인 필요」로 둔다 (전공트랙은 참여 5개 학과만 대상 — 11-17 결정)
+  if(!CAT[d.dk]){ const m=['학과 확인 필요 (참여 5개 학과 아님)'], now={}, st={};
+    PG_LIST.forEach(p=>{ now[p.k]=m; st[p.k]='no'; });
+    return d._pg={now,wip:now,st,rule:st,noDept:true}; }
   const cat=CAT[d.dk]||[], tk=new Set(d.tk), wish=d.wish||[];
   const run=withWish=>{
     const S=new Set(tk); if(withWish) wish.forEach(c=>S.add(c));
@@ -41,7 +50,7 @@ function pgEval(d){
     const rcAdd=withWish ? cat.filter(c=>c.grp==='학부인정'&&!c.codes.some(x=>tk.has(x))&&c.codes.some(x=>wish.includes(x))).length*3 : 0;
     const recog=Math.min(PG_RULE.RECOG,(Number(d.ar.학부)||0)+rcAdd);
     const base=[]; if(!ai) base.push('AI반도체개론'); if(!jn) base.push('반도체공정실습'); if(!pbl) base.push('PBL');
-    const out={fuse: d.tot>=36 ? [] : ['남은 '+(36-d.tot)+'학점']};
+    const out={fuse: (d.tot>=36&&ai) ? [] : [...(d.tot<36?['남은 '+(36-d.tot)+'학점']:[]), ...(ai?[]:['AI반도체개론(전공필수)'])]};   // ★ T223 AI반도체개론 필수
     PG_LIST.forEach(p=>{ if(!p.g) return;
       const m=[...base];
       if(p.g.length===2){
@@ -104,11 +113,17 @@ const COURSE_EN={
   KMSE203:'Structure and Properties of Materials',KMSE204:'Electronic and Magnetic Properties of Materials',KMSE306:'Phase Equilibria',KMSE308:'Heat Transfer and Diffusion',
   KECE231:'Engineering Mathematics I',KECE232:'Engineering Mathematics II',KECE206:'Electromagnetics',KECE301:'Electronic Circuits I',
   KECE303:'Electronic Circuit Design and Laboratory I',KECE304:'Electronic Circuit Design and Laboratory II',
+  // ★ 2026-12-06 T223 — 화공 학부인정 새 학수번호(과목표 CAT.cbe 기준) — 예전 번호(아래 줄)는 옛 성적용으로 남김
+  CHBE211:'Engineering Mathematics I',CHBE207:'Physical Chemistry',CHBE222:'Introduction to Chemical and Biological Engineering',
+  CHBE345:'Research Methods and Trends in Chemical and Biological Engineering',
   CHBE101:'Engineering Mathematics I',CHBE225:'Physical Chemistry',CHBE111:'Introduction to Chemical and Biological Engineering',
   CHBE200:'Research Methods and Trends in Chemical and Biological Engineering',CHBE417:'Process and Product Design',
   MECH201:'Thermodynamics I',MECH204:'Fluid Mechanics I',MECH222:'Thermodynamics II',MECH323:'Fluid Mechanics II',
   PHYS203:'Electronic Physics and Laboratory',PHYS224:'Electromagnetism I',PHYS331:'Electromagnetism II',PHYS361:'Quantum Mechanics I',PHYS362:'Quantum Mechanics II'
 };
+// ★ 2026-12-06 T223 — 3학점이 아닌 학부인정 과목 (course_map.js RECOG_DATA credit 과 같은 값) · 그 밖의 과목은 3학점
+const PG_CR={KECE303:1,KECE304:1,CHBE222:2,CHBE345:1};
+const pgCr=codes=>{ for(const c of codes) if(PG_CR[c]) return PG_CR[c]; return 3; };
 // 학기 문자열 — '2025-2' · '2025-여름' · '2024-2·2025-2'(재수강이면 마지막)
 const semLast=s=>String(s||'').split('·').pop().trim();
 const semKey=s=>{ const m=/^(\d{4})-(1|2|여름|겨울)$/.exec(semLast(s)); if(!m) return ''; return m[1]+({'1':'1','여름':'2','2':'3','겨울':'4'})[m[2]]; };
@@ -121,14 +136,22 @@ function pgCertCourses(d,code3){
   const I=CERT_INFO[code3], p=PG_LIST.find(x=>x.k===I.k), cat=CAT[d.dk]||[], sem={};
   (d.crs||[]).forEach(x=>{ sem[x.c]=semLast(x.s); });
   const took=c=>c.codes.find(x=>sem[x]!==undefined);
-  const row=(g,gEn,c)=>{ const code=took(c); return {g,gEn,ko:c.ui||c.name,en:COURSE_EN[c.codes[0]]||COURSE_EN[code]||'',code,cr:3,term:sem[code]||''}; };
+  const row=(g,gEn,c)=>{ const code=took(c); return {g,gEn,ko:c.ui||c.name,en:COURSE_EN[c.codes[0]]||COURSE_EN[code]||'',code,cr:pgCr(c.codes),term:sem[code]||''}; };   // ★ T223 실제 학점
   const pick=(f,n)=>cat.filter(c=>f(c)&&took(c)).map(c=>({c,k:semKey(sem[took(c)])||'9'})).sort((a,b)=>a.k.localeCompare(b.k)).slice(0,n).map(x=>x.c);
   const ai=pick(c=>c.grp==='전공필수',1), jn=pick(c=>c.grp==='공동운영'&&c.codes.some(x=>PG_RULE.JOINT.includes(x)),1);
   const tr=I.cr===24?3:1, fld=pick(c=>p.g.includes(c.grp),tr), pbl=pick(c=>c.grp==='PBL',1);
   const out=[...ai,...jn].map(c=>row('공동운영','Joint Course',c))
     .concat(fld.map(c=>row(I.cr===24?'트랙 교과':'분야 교과',I.cr===24?'Track Course':'Field Course',c)))
     .concat(pbl.map(c=>row('산학 프로젝트','Industry Project',c)));
-  if(I.cr===24) pick(c=>c.grp==='학부인정',2).forEach(c=>out.push(row('학부 인정','Recognized Major Course',c)));
+  // ★ 2026-12-06 T223 — 학부인정은 2과목 고정이 아니라 6학점이 될 때까지 (1·2학점 과목이 섞인 전기전자·화공) · 학점은 실제 값
+  if(I.cr===24){
+    const L=pick(c=>c.grp==='학부인정',99), R=PG_RULE.RECOG; let best=null;
+    // 합이 정확히 6학점이 되는 조합 중 과목 수가 적고 학기가 이른 것 (최대 8과목이라 전부 따져도 가볍다)
+    for(let m=1;m<(1<<Math.min(L.length,8));m++){ const S=L.filter((_,i)=>m&(1<<i)); if(S.reduce((a,c)=>a+pgCr(c.codes),0)!==R) continue;
+      if(!best||S.length<best.length) best=S; }
+    if(!best){ best=[]; let sum=0; L.forEach(c=>{ if(sum<R){ best.push(c); sum+=pgCr(c.codes); } }); }   // 정확히 6이 안 되면 앞에서부터
+    best.forEach(c=>out.push(row('학부 인정','Recognized Major Course',c)));
+  }
   return out;
 }
 // 이수기간 — 적은 교과목의 첫 학기 시작 ~ 마지막 학기 끝 (예: '2025. 03. ~ 2026. 06.')

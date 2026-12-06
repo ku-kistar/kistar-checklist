@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <script src="admin_guard.js"></script><!-- 직원은 권한 있는 화면만 — 이 화면은 「전체」 -->
-<script src="pg_rules.js?v=1125"></script><!-- 과정별 충족 판정 공용 (admin_progress 와 같은 규칙) -->
+<script src="pg_rules.js?v=1206"></script><!-- 과정별 충족 판정 공용 (admin_progress 와 같은 규칙) -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
-<title>과정 이수 처리 · 수료증 — 차세대반도체 융합전공</title>
+<title>과정 이수 처리 · 이수증 — 차세대반도체 융합전공</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700;900&display=swap" rel="stylesheet">
@@ -14,10 +14,10 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <!--
-  ★ 2026-10-28 T130 과정 이수 처리 · 수료증 (데이터허브 GAS v142 CertVerify.gs)
+  ★ 2026-10-28 T130 과정 이수 처리 · 이수증 (데이터허브 GAS v142 CertVerify.gs)
   흐름  ① 대상자 확인(과목 기준 · 규정상) → ② 선택 → 「이수 완료 처리」(certIssue: 번호·확인코드·발급일 · 상태 「발급」)
         → ③ 이 화면에서 PDF 생성(국문 앞뒤 + 영문 성명이 있으면 영문 앞뒤) → certSavePdf(비공개 드라이브 폴더)
-        → ④ 학생은 데이터허브 대문 「내 수료증」에서 자기 PDF만 내려받는다 (getMyCertPdf)
+        → ④ 학생은 데이터허브 대문 「내 이수증」에서 자기 PDF만 내려받는다 (getMyCertPdf)
   직인  비공개 폴더의 seal.png — 관리자 출입증이 있을 때만 받아 온다(getCertSeal). 공개 저장소·페이지에 두지 않는다.
   학생 데이터는 이 파일에 적지 않는다 (화면에서 불러온 값만 씀)
 -->
@@ -134,7 +134,7 @@ details.more summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--a
 </style>
 </head>
 <body>
-<div class="top"><span class="badge">관리자</span><h1>과정 이수 처리 · 수료증</h1>
+<div class="top"><span class="badge">관리자</span><h1>과정 이수 처리 · 이수증</h1>
   <a href="portal_survey.html">데이터허브 대문</a></div>
 
 <div id="loading">불러오는 중…</div>
@@ -146,7 +146,7 @@ details.more summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--a
     <h2>과정별 이수 현황 <span class="n" id="stBase"></span></h2>
     <div class="bar" style="margin-top:8px">
       <div class="seg" id="sgBasis" style="display:none"><button data-v="now" class="on">과목 기준</button></div>
-      <div class="lg"><span><i style="background:#1e4d8c"></i>충족</span><span><i style="background:#a9cbee"></i>이번 학기 수강 완료 시 추가 충족</span><span><span class="dot ok i" style="width:10px;height:10px"></span> 수료증 발급</span></div>
+      <div class="lg"><span><i style="background:#1e4d8c"></i>충족</span><span><i style="background:#a9cbee"></i>이번 학기 수강 완료 시 추가 충족</span><span><span class="dot ok i" style="width:10px;height:10px"></span> 이수증 발급</span></div>
     </div>
     <div class="kpis" id="kpis"></div>
     <div class="cols2">
@@ -176,7 +176,7 @@ details.more summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--a
         <select id="mxF" onchange="drawMatrix()"><option value="any">하나라도 충족·수강 완료 시 충족</option><option value="ok">지금 충족한 학생만</option><option value="wip">수강 완료 시 새로 충족되는 학생만</option></select>
         <input class="q" id="mxQ" placeholder="이름 · 학번" oninput="drawMatrix()">
         <span class="cnt" id="mxCnt"></span></div>
-      <div class="lg" style="margin-bottom:8px"><span><span class="dot ok"></span> 충족</span><span><span class="dot w"></span> 수강 완료 시 충족</span><span><span class="dot ok i"></span> 수료증 발급</span></div>
+      <div class="lg" style="margin-bottom:8px"><span><span class="dot ok"></span> 충족</span><span><span class="dot w"></span> 수강 완료 시 충족</span><span><span class="dot ok i"></span> 이수증 발급</span></div>
       <div class="muted" style="margin-bottom:6px">기본은 KIAT 관리번호 순입니다. 과정 이름(또는 학점)을 누르면 그 과정이 높은 순(충족 → 수강 완료 시 충족 → 미충족)으로 바뀌고, 한 번 더 누르면 관리번호 순으로 돌아갑니다.</div>
       <div class="tw"><table class="t mx"><thead><tr id="mxHead"><th class="so" data-k="seq">관리번호</th><th>학번</th><th>이름</th><th>학과</th><th>학년</th><th class="so" data-k="tot" style="text-align:right">학점</th>
         <th class="so" data-k="fuse">융합전공</th><th class="so" data-k="nT" style="text-align:center">트랙<br>충족 수</th><th class="so" data-k="nM" style="text-align:center">MD<br>충족 수</th><th class="so" data-k="tDP">트랙<br>소자·공정</th><th class="so" data-k="tMP">트랙<br>소재·패키징</th><th class="so" data-k="mD">MD<br>소자</th><th class="so" data-k="mP">MD<br>공정</th><th class="so" data-k="mM">MD<br>소재</th><th class="so" data-k="mK">MD<br>패키징</th></tr></thead>
@@ -188,7 +188,7 @@ details.more summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--a
     <div class="step"><b><i>1</i>대상자 확인</b>과정별 충족 학생 (이수 현황과 같은 판정)</div>
     <div class="step"><b><i>2</i>이수 완료 처리</b>고른 학생에게 번호 · 확인코드 · 발급일</div>
     <div class="step"><b><i>3</i>PDF 만들기</b>비공개 드라이브 폴더에 저장</div>
-    <div class="step"><b><i>4</i>학생 내려받기</b>데이터허브 대문 「내 수료증」 — 본인 PDF만</div>
+    <div class="step"><b><i>4</i>학생 내려받기</b>데이터허브 대문 「내 이수증」 — 본인 PDF만</div>
   </div>
 
   <div class="card">
@@ -284,7 +284,7 @@ const bySeq=(a,b)=>{ const x=seqKey(a), y=seqKey(b); return x[0]-y[0]||x[1]-y[1]
 const DK={'신소재공학부':'mseng','전기전자공학부':'ee','화공생명공학과':'cbe','기계공학부':'me','물리학과':'phys'};
 function pgShape(r){
   return {sid:String(r.sid), seq:String(r.seq||''), name:r.name, dept:r.dept, st:r.status, yr:String(r.year||''), tot:Number(r.total)||0,
-    ar:{학부:(r.area||{}).recog}, tk:r.codes||[], wish:r.wishCodes||[], dk:DK[r.dept]||'mseng',
+    ar:{학부:(r.area||{}).recog}, tk:r.codes||[], wish:r.wishCodes||[], dk:DK[r.dept]||'',   /* ★ 2026-12-06 T223 — 학과를 못 찾으면 판정·발급하지 않음 */
     crs:(r.semesters||[]).map(x=>{const i=x.indexOf(':');return {c:x.slice(0,i), s:x.slice(i+1)};})};
 }
 
@@ -316,7 +316,8 @@ const stBase=()=>DATA.filter(d=>!['졸업','융전포기'].includes(d.st));
 function stOf(d){   // 학생 1명 → {fuse,tDP,…,trk,md: 'ok'|'wip'|'no'}
   const e=pgEval(d), o={}, tk=new Set(d.tk);
   const add=(d.wish||[]).filter(c=>!tk.has(c)).length*3;
-  o.fuse=d.tot>=36?'ok':(d.tot+add>=36?'wip':'no');
+  // ★ 2026-12-06 T223 — 융합전공 36 = 36학점 + AI반도체개론 (수강 중이면 「수강 완료 시」)
+  o.fuse=pgFuseOK(d)?'ok':((d.tot+add>=36 && (pgHasAI(d)||(d.wish||[]).some(c=>PG_RULE.AI.includes(c))))?'wip':'no');
   PG_LIST.filter(p=>p.k!=='fuse').forEach(p=>{
     let v=e.st[p.k];
     if(ST_B==='rule'){ if(o.fuse==='ok') v='ok'; else if(o.fuse==='wip'&&v==='no') v='wip'; }
@@ -341,7 +342,7 @@ function drawStats(){
     return `<div class="kpi"><div class="h"><span>${h}</span><span>${pct(a,N)}%</span></div>
       <div class="big">${a}<small>/ ${N}명</small></div>
       <div class="add">${w?'+'+w+'명 이번 학기 수강 완료 시':'이번 학기 수강 완료 시 추가 없음'}</div>
-      <div class="iss">${titles?'수료증 발급 '+iss(titles)+'명':'수료증 대상 아님 (융합전공은 학위 기재)'}</div>
+      <div class="iss">${titles?'이수증 발급 '+iss(titles)+'명':'이수증 대상 아님 (융합전공은 학위 기재)'}</div>
       ${ks?`<div class="sub2">${sub(ks)}</div><div class="dist">${dist(ks)}</div>`:''}</div>`; };
   kpis.innerHTML=card('융합전공 (36학점)','fuse',null,null)
     +card('전공트랙 (24학점) — 2개 중 1개 이상','trk',TRK,TRK.map(k=>PG_CERT[k]))
@@ -390,7 +391,7 @@ function drawMatrix(){
   const nCell=(x,ks)=>{ const a=ks.filter(k=>x.o[k]==='ok').length, w=ks.filter(k=>x.o[k]==='wip').length;
     return `<td class="c" style="font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums">${a?`<b>${a}</b>`:'<span class="dash">0</span>'}<span class="muted">/${ks.length}</span>${w?` <span style="color:#1e4d8c;font-size:11.5px">+${w}</span>`:''}</td>`; };
   const dot=(x,k)=>{ const v=x.o[k], t=k==='fuse'?'':PG_CERT[k], i=t&&IS[x.d.sid]&&IS[x.d.sid].has(t);
-    return v==='ok'?`<span class="dot ok${i?' i':''}" title="${i?'충족 · 수료증 발급':'충족'}"></span>`:v==='wip'?'<span class="dot w" title="수강 완료 시 충족"></span>':'<span class="dash">–</span>'; };
+    return v==='ok'?`<span class="dot ok${i?' i':''}" title="${i?'충족 · 이수증 발급':'충족'}"></span>`:v==='wip'?'<span class="dot w" title="수강 완료 시 충족"></span>':'<span class="dash">–</span>'; };
   mxBody.innerHTML=L.length?L.map(x=>`<tr><td class="mono">${esc(x.d.seq||'—')}</td><td class="mono">${esc(x.d.sid)}</td><td>${esc(x.d.name)}</td><td>${esc(x.d.dept)}</td><td>${esc(x.d.yr)}</td><td class="n">${x.d.tot}</td><td class="c">${dot(x,'fuse')}</td>${nCell(x,TRK)}${nCell(x,MDK)}${KS.slice(1).map(k=>`<td class="c">${dot(x,k)}</td>`).join('')}</tr>`).join('')
     :'<tr><td colspan="15" class="empty">해당 학생이 없습니다.</td></tr>';
 }
@@ -445,12 +446,12 @@ function askIssue(){
   const L=CAND.filter(c=>SEL.has(c.key)); if(!L.length) return;
   const short=L.filter(c=>c.cr!==c.I.cr).length;
   dlg('이수 완료 처리',`${L.length}건을 이수 완료 처리합니다.\n\n`+L.slice(0,12).map(c=>`· ${c.d.name} (${c.d.sid}) — ${c.title}`).join('\n')+(L.length>12?`\n· 외 ${L.length-12}건`:'')+
-    (short?`\n\n※ 교과목 학점이 과정 학점보다 적은 건이 ${short}건 있습니다(규정상 대상). 수료증 앞면 이수학점은 실제 적힌 교과목 학점 합계로 나갑니다.`:'')+
+    (short?`\n\n※ 교과목 학점이 과정 학점보다 적은 건이 ${short}건 있습니다(규정상 대상). 이수증 앞면 이수학점은 실제 적힌 교과목 학점 합계로 나갑니다.`:'')+
     '\n\n처리 후 번호·확인코드가 매겨지고 PDF를 이어서 만듭니다.',[['취소',closeDlg],['처리',()=>doIssue(L),'p']]);
 }
 async function doIssue(L){
   dlg('이수 완료 처리 중','발급대장에 올리는 중…',[]);
-  const items=L.map(c=>({code3:c.code3,kind:c.code3[0]==='T'?'전공트랙':'마이크로디그리',title:c.title,sid:c.d.sid,name:c.d.name,dept:c.d.dept,
+  const items=L.map(c=>({code3:c.code3,kind:c.code3[0]==='T'?'전공트랙':'마이크로 과정',title:c.title,sid:c.d.sid,name:c.d.name,dept:c.d.dept,
     basis:c.basis,sem:lastSem(c.d),evidence:pgEvidence(c.d,PG_LIST.find(p=>p.k===c.I.k)),enName:'',period:c.period,credits:c.cr,courses:JSON.stringify(c.courses)}));
   const r=await post({action:'certIssue',items:JSON.stringify(items)});
   if(r.status!=='ok'){ dlg('처리하지 못했습니다',r.message||'오류',[['닫기',closeDlg]]); return; }
@@ -476,7 +477,7 @@ function drawLedger(){
     <td style="white-space:nowrap"><button class="btn s" onclick="previewNo(${jsA(r.no)})">미리보기</button>
       ${iss?`<button class="btn s" onclick="makePdfs([${jsA(r.no)}])">${r.hasPdf?'PDF 다시 만들기':'PDF 만들기'}</button>
       <button class="btn s d" onclick="askRevoke(${jsA(r.no)})">취소</button>`:''}</td></tr>`; }).join('')
-    :'<tr><td colspan="9" class="empty">발급된 수료증이 없습니다.</td></tr>';
+    :'<tr><td colspan="9" class="empty">발급된 이수증이 없습니다.</td></tr>';
 }
 const ledRec=r=>{ let cs=[]; try{ cs=JSON.parse(r.courses||'[]'); }catch(e){}
   return {no:r.no,code3:String(r.no).split('-')[2],title:r.title,sid:r.sid,name:r.name,enName:String(r.enName||'').trim(),dept:r.dept,
@@ -642,7 +643,7 @@ async function pdfOf(rec){
     pdf.addImage(cv.toDataURL('image/jpeg',0.9),'JPEG',0,0,210,297);
   }
   stage.innerHTML='';
-  pdf.setProperties({title:rec.no+' '+rec.title,subject:'KI-STAR 과정 이수 수료증',creator:'KI-STAR Center, Korea University'});
+  pdf.setProperties({title:rec.no+' '+rec.title,subject:'KI-STAR 반도체 특성화 과정 이수증',creator:'KI-STAR Center, Korea University'});
   return pdf.output('datauristring').split(',')[1];
 }
 async function makePdfs(nos,head){
@@ -656,7 +657,7 @@ async function makePdfs(nos,head){
     }catch(e){ fail.push(nos[i]+' — '+e.message); }
   }
   dlgPi.style.width='100%'; await reloadLedger();
-  dlg('PDF 저장 '+(fail.length?'(일부 실패)':'완료'),`${nos.length-fail.length}건 저장했습니다. 학생은 데이터허브 대문 「내 수료증」에서 내려받습니다.`+(fail.length?'\n\n실패\n'+fail.join('\n'):''),[['닫기',closeDlg]]);
+  dlg('PDF 저장 '+(fail.length?'(일부 실패)':'완료'),`${nos.length-fail.length}건 저장했습니다. 학생은 데이터허브 대문 「내 이수증」에서 내려받습니다.`+(fail.length?'\n\n실패\n'+fail.join('\n'):''),[['닫기',closeDlg]]);
 }
 
 /* ── 확인 창 (브라우저 alert/confirm 대신) ── */
