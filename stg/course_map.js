@@ -758,7 +758,7 @@ G.KISTAR_COURSE = {
        덧입히지 않고 지금처럼 직접 체크 화면으로 둔다 — 틀린 내역을 보여 주느니 안 보여 준다.
    ══════════════════════════════════════════════════════════════════════ */
 var KV = {
-  OPEN: false,                         // ★ 점검팀 5개 통과 전에는 false — 김고려(테스터)·관리자 미리보기만
+  OPEN: true,                          // ★ 2026-12-07 05:15 학생 공개 (선생님 결정) — 서버 스크립트 속성 KV_OPEN=1 과 함께. 끄려면 둘 다 되돌린다
   TESTERS: ['2025111111'],
   HUB: (localStorage.getItem('kistar_stg_hub')||'https://stg-not-set.invalid/exec')
 };
@@ -1149,6 +1149,36 @@ function _render(dept, r, ctx) {
       }).catch(function () { sb.disabled = sb2.disabled = false; msg.textContent = '⚠ 응답이 없어 제출 여부를 확인하지 못했습니다. 잠시 후 다시 눌러 주세요.'; });
   };
   sb.addEventListener('click', submit); sb2.addEventListener('click', function () { submit(); try { box.scrollIntoView({ behavior: 'smooth' }); } catch (e) {} });
+  if (!ctx.preview && !ctx.otherDept) _notice();   // ★ 2026-12-07 공개 안내 (학생 1회)
+}
+
+/* ★ 2026-12-07 이수 내역 공개 안내 — 학생에게 한 번만 띄운다 (「확인」 누르면 이 기기에서 다시 안 뜸) */
+function _notice() {
+  var K = 'kv_notice_20261207';
+  try { if (localStorage.getItem(K)) return; } catch (e) { return; }
+  if (document.getElementById('kv-notice')) return;
+  var bg = el('div'); bg.id = 'kv-notice';
+  bg.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(20,24,32,.45);display:flex;align-items:center;justify-content:center;padding:16px;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+  var bx = el('div');
+  bx.style.cssText = 'background:#fff;border-radius:14px;max-width:420px;width:100%;padding:22px 20px 18px;box-shadow:0 10px 30px rgba(0,0,0,.2);color:#24303f;word-break:keep-all;line-height:1.6;max-height:90vh;overflow:auto';
+  var h = el('div', '', '체크리스트에 사업단 확인 이수 내역이 표시됩니다'); h.style.cssText = 'font-weight:700;font-size:16px;margin-bottom:12px;color:#1f3a5f';
+  bx.appendChild(h);
+  [['#2d7a4f', '초록', '사업단이 성적으로 확인한 이수 과목 (잠금 · 바꿀 수 없음)'],
+   ['#2b6cc4', '파랑', '이번 학기 수강 중인 과목 — 성적이 확정되면 초록으로 바뀝니다'],
+   ['#e08a1e', '주황', '내 계획 — 남은 과목을 눌러 체크'],
+   ['#9aa3ae', '회색', '이수했지만 학점에 들어가지 않는 과목 (영역별 상한 초과 등)']].forEach(function (x) {
+    var row = el('div'); row.style.cssText = 'display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:6px 0';
+    var dot = el('span'); dot.style.cssText = 'flex:0 0 auto;width:14px;height:14px;border-radius:3px;margin-top:4px;background:' + x[0];
+    var t = el('span'); var b = el('b', '', x[1] + ' '); t.appendChild(b); t.appendChild(document.createTextNode(x[2]));
+    row.appendChild(dot); row.appendChild(t); bx.appendChild(row);
+  });
+  var p1 = el('div', '', '남은 과목을 계획으로 체크한 뒤 「이수 계획 제출」을 눌러 주세요. 들은 과목이 초록으로 안 보이면 화면의 「들었는데 안 보여요 · 확인 요청」으로 알려 주세요.');
+  p1.style.cssText = 'font-size:13px;color:#4a5566;margin-top:12px';
+  bx.appendChild(p1);
+  var ok = el('button', '', '확인했습니다'); ok.type = 'button';
+  ok.style.cssText = 'margin-top:16px;width:100%;padding:11px;border:0;border-radius:9px;background:#1f3a5f;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit';
+  ok.addEventListener('click', function () { try { localStorage.setItem(K, '1'); } catch (e) {} bg.remove(); });
+  bx.appendChild(ok); bg.appendChild(bx); document.body.appendChild(bg);
 }
 
 function _reqLink(parent, r) {
