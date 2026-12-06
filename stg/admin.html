@@ -348,7 +348,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
   </div>
 </div>
 
-<script src="course_map.js"></script><!-- ★ 2026-12-02 T208 학수번호 연결표 한 벌 -->
+<script src="course_map.js?v=1206"></script><!-- ★ 2026-12-02 T208 학수번호 연결표 한 벌 -->
 <script>
 const EXEC_URL = 'https://stg-blocked.invalid/exec';
 
@@ -693,12 +693,12 @@ function toggleGD(row,key){
   const wasChecked=gdChecked[key]||false;
   if(!wasChecked){
     const otherGd=Object.entries(gdChecked).filter(([k,v])=>k!==key&&v===true).length;
-    const isExtra=aiChecked&&otherGd>=1;
+    const isExtra=otherGd>=1;   // ★ 2026-12-06 T223 — AI반도체개론 유무와 관계없이 두 번째 실습부터 자유이수
     if(isExtra)raw[5]+=3;else raw[2]+=3;
     gdChecked[key]=true;row.classList.add('checked');
   }else{
     const otherGd=Object.entries(gdChecked).filter(([k,v])=>k!==key&&v===true).length;
-    const wasExtra=aiChecked&&otherGd>=1;
+    const wasExtra=otherGd>=1;   // ★ T223
     gdChecked[key]=false;row.classList.remove('checked');
     if(wasExtra)raw[5]-=3;else raw[2]-=3;
   }
@@ -713,7 +713,7 @@ function updateGDFreeRows(){
   //   학점 계산(raw)은 정상이었고 표시만 틀렸다.
   const order=['gd1','gd2','gd3'];
   const checked=order.filter(k=>gdChecked[k]===true);
-  const freeKeys=aiChecked?checked.slice(1):[];   // 첫 과목은 공동운영, 나머지는 자유이수
+  const freeKeys=checked.slice(1);   // 첫 과목은 공동운영, 나머지는 자유이수 (★ 2026-12-06 T223 — AI반도체개론 유무와 관계없이)
   order.forEach(k=>{
     const freeRow=document.getElementById(map[k]);if(!freeRow)return;
     freeRow.style.display=freeKeys.indexOf(k)>=0?'flex':'none';
@@ -1042,7 +1042,7 @@ function runAutoCheck(){
           //   상한 초과로 처리해 학점을 아예 주지 않았고, 진공장비실습·반도체머신러닝을
           //   함께 들은 학생의 3학점이 사라졌다.
           const otherGd=Object.entries(gdChecked).filter(([k,v])=>k!==info.key&&v===true).length;
-          const isExtra=aiChecked&&otherGd>=1;          // → 자유이수로 갈 과목인가
+          const isExtra=otherGd>=1;          // → 자유이수로 갈 과목인가 (★ 2026-12-06 T223 — AI반도체개론 유무와 관계없이)
           const isFull = isExtra ? (raw[5]>=6) : (raw[2]>=6);
           if(isFull){
             const L=markTaken(gr, isExtra?'자유이수 6학점 상한 초과':'공동운영 6학점 상한 초과');

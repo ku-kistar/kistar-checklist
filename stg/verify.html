@@ -16,7 +16,7 @@ document.body.appendChild(b);document.body.style.paddingTop=(parseInt(getCompute
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>인증서 진위 확인 · KI-STAR CENTER</title>
+<title>이수증 진위 확인 · KI-STAR CENTER</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
 :root{--ink:#1a1d23;--sub:#4a4f57;--line:#e2dcdc;--brand:#7C131B;--ok:#1b6e3c;--okbg:#eaf6ee;--bad:#a32d2d;--badbg:#fcebeb;--wait:#8a5a00;--waitbg:#fdf3dc;--bg:#f6f4f4}
@@ -66,13 +66,13 @@ input:focus{outline:2px solid var(--brand);outline-offset:1px}
   </div>
 
   <section class="card" aria-live="polite">
-    <h1 data-ko="인증서 진위 확인" data-en="Certificate Verification">인증서 진위 확인</h1>
-    <p class="lead" data-ko="사업단이 발급한 과정 이수 인증서가 맞는지 확인합니다." data-en="Confirm that a certificate was issued by the KI-STAR Center.">사업단이 발급한 과정 이수 인증서가 맞는지 확인합니다.</p>
+    <h1 data-ko="이수증 진위 확인" data-en="Certificate Verification">이수증 진위 확인</h1>
+    <p class="lead" data-ko="사업단이 발급한 반도체 특성화 과정 이수증이 맞는지 확인합니다." data-en="Confirm that a certificate was issued by the KI-STAR Center.">사업단이 발급한 반도체 특성화 과정 이수증이 맞는지 확인합니다.</p>
 
     <div id="result" class="hide"></div>
 
     <form id="f" class="hide" novalidate>
-      <label><span data-ko="인증서 번호 (문서확인번호)" data-en="Certificate No.">인증서 번호 (문서확인번호)</span>
+      <label><span data-ko="이수증 번호 (문서확인번호)" data-en="Certificate No.">이수증 번호 (문서확인번호)</span>
         <input id="no" name="no" placeholder="KISTAR-2026-TDP-001" autocomplete="off" required></label>
       <label><span data-ko="확인코드 (8자리)" data-en="Verification code (8 characters)">확인코드 (8자리)</span>
         <input id="k" name="k" placeholder="ABCD2345" maxlength="8" autocomplete="off" required></label>
@@ -84,7 +84,7 @@ input:focus{outline:2px solid var(--brand);outline-offset:1px}
   </section>
 
   <p class="note"><span data-ko="문의 : 차세대AI반도체특성화대학사업단 · 02-3290-4988 · " data-en="Inquiries : KI-STAR Center, Korea University · +82-2-3290-4988 · ">문의 : 차세대AI반도체특성화대학사업단 · 02-3290-4988 · </span><a href="https://kistar.korea.ac.kr/">kistar.korea.ac.kr</a><br>
-  <span data-ko="이 인증서는 사업단 자체 인증이며 고려대학교 학적부·성적증명서에는 기재되지 않습니다." data-en="This certificate is issued by the KI-STAR Center and is not recorded on the official Korea University transcript.">이 인증서는 사업단 자체 인증이며 고려대학교 학적부·성적증명서에는 기재되지 않습니다.</span></p>
+  <span data-ko="이 이수증은 사업단 자체 발급 증서이며 고려대학교 학적부·성적증명서에는 기재되지 않습니다." data-en="This certificate is issued by the KI-STAR Center and is not recorded on the official Korea University transcript.">이 이수증은 사업단 자체 발급 증서이며 고려대학교 학적부·성적증명서에는 기재되지 않습니다.</span></p>
 </main>
 
 <script>
@@ -116,29 +116,29 @@ function show(d, no){
   var r = document.getElementById('result'), h = '';
   var code = (String(no).split('-')[2] || '');
   if (d && d.result === 'valid') {
-    h = '<div class="badge b-ok">' + ICON.ok + esc(t('유효한 인증서입니다', 'Valid certificate')) + '</div>' +
-      '<dl><dt>' + t('인증서 번호', 'Certificate No.') + '</dt><dd>' + esc(d.no) + '</dd>' +
+    h = '<div class="badge b-ok">' + ICON.ok + esc(t('유효한 이수증입니다', 'Valid certificate')) + '</div>' +
+      '<dl><dt>' + t('이수증 번호', 'Certificate No.') + '</dt><dd>' + esc(d.no) + '</dd>' +
       '<dt>' + t('과정', 'Program') + '</dt><dd>' + esc(lang === 'en' && EN_TITLE[code] ? EN_TITLE[code] : d.title) + '</dd>' +
       '<dt>' + t('성명', 'Name') + '</dt><dd>' + esc(d.name) + '</dd>' +
       '<dt>' + t('발급일', 'Issued') + '</dt><dd>' + esc(d.issued) + '</dd>' +
       '<dt>' + t('발급', 'Issuer') + '</dt><dd>' + t('고려대학교 차세대AI반도체특성화대학사업단장', 'Director, KI-STAR Center, Korea University') + '</dd></dl>';
   } else if (d && d.result === 'sample') {
-    h = '<div class="badge b-wait">' + ICON.ok + esc(t('견본 인증서입니다 · 실제 발급 시 아래처럼 표시됩니다', 'Sample certificate · this is how a real one is shown')) + '</div>' +
-      '<dl><dt>' + t('인증서 번호', 'Certificate No.') + '</dt><dd>' + esc(d.no) + ' (' + t('견본', 'sample') + ')</dd>' +
+    h = '<div class="badge b-wait">' + ICON.ok + esc(t('견본 이수증입니다 · 실제 발급 시 아래처럼 표시됩니다', 'Sample certificate · this is how a real one is shown')) + '</div>' +
+      '<dl><dt>' + t('이수증 번호', 'Certificate No.') + '</dt><dd>' + esc(d.no) + ' (' + t('견본', 'sample') + ')</dd>' +
       '<dt>' + t('과정', 'Program') + '</dt><dd>' + esc(lang === 'en' && EN_TITLE[code] ? EN_TITLE[code] : d.title) + '</dd>' +
       '<dt>' + t('성명', 'Name') + '</dt><dd>' + esc(d.name) + '</dd>' +
       '<dt>' + t('발급일', 'Issued') + '</dt><dd>' + esc(d.issued) + '</dd>' +
       '<dt>' + t('발급', 'Issuer') + '</dt><dd>' + t('고려대학교 차세대AI반도체특성화대학사업단장', 'Director, KI-STAR Center, Korea University') + '</dd></dl>';
   } else if (d && d.result === 'revoked') {
-    h = '<div class="badge b-bad">' + ICON.bad + esc(t('취소된 인증서입니다', 'This certificate has been revoked')) + '</div>' +
-      '<dl><dt>' + t('인증서 번호', 'Certificate No.') + '</dt><dd>' + esc(d.no) + '</dd></dl>';
+    h = '<div class="badge b-bad">' + ICON.bad + esc(t('취소된 이수증입니다', 'This certificate has been revoked')) + '</div>' +
+      '<dl><dt>' + t('이수증 번호', 'Certificate No.') + '</dt><dd>' + esc(d.no) + '</dd></dl>';
   } else if (d && d.result === 'notissued') {
     h = '<div class="badge b-wait">' + ICON.wait + esc(t('아직 발급되지 않은 번호입니다', 'Not yet issued')) + '</div>';
   } else if (d && d.result === 'locked') {
     h = '<div class="badge b-wait">' + ICON.wait + esc(t('확인 시도가 많아 10분 뒤에 다시 해 주세요', 'Too many attempts. Please try again in 10 minutes.')) + '</div>';
   } else if (d && d.result === 'notfound') {
-    h = '<div class="badge b-bad">' + ICON.bad + esc(t('일치하는 인증서가 없습니다', 'No matching certificate')) + '</div>' +
-      '<p class="lead" style="margin:0">' + esc(t('인증서 번호와 확인코드를 다시 확인해 주세요.', 'Please check the certificate number and verification code.')) + '</p>';
+    h = '<div class="badge b-bad">' + ICON.bad + esc(t('일치하는 이수증이 없습니다', 'No matching certificate')) + '</div>' +
+      '<p class="lead" style="margin:0">' + esc(t('이수증 번호와 확인코드를 다시 확인해 주세요.', 'Please check the certificate number and verification code.')) + '</p>';
   } else {
     h = '<div class="badge b-wait">' + ICON.wait + esc(t('지금은 확인할 수 없습니다. 잠시 뒤 다시 시도하거나 사업단으로 문의해 주세요.', 'Unable to verify right now. Please try again later or contact us.')) + '</div>';
   }
@@ -163,7 +163,7 @@ document.getElementById('f').onsubmit = function(ev){
   ev.preventDefault();
   var no = document.getElementById('no').value.trim().toUpperCase(), k = document.getElementById('k').value.trim().toUpperCase();
   var e = document.getElementById('ferr');
-  if (!/^KISTAR-\d{4}-[A-Z]{3}-\d{3,4}$/.test(no)) { e.textContent = t('인증서 번호를 KISTAR-2026-TDP-001 형식으로 입력해 주세요.', 'Enter the certificate number like KISTAR-2026-TDP-001.'); return; }
+  if (!/^KISTAR-\d{4}-[A-Z]{3}-\d{3,4}$/.test(no)) { e.textContent = t('이수증 번호를 KISTAR-2026-TDP-001 형식으로 입력해 주세요.', 'Enter the certificate number like KISTAR-2026-TDP-001.'); return; }
   if (!/^[A-Z0-9]{8}$/.test(k)) { e.textContent = t('확인코드 8자리를 입력해 주세요.', 'Enter the 8-character verification code.'); return; }
   e.textContent = '';
   check(no, k);

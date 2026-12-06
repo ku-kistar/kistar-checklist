@@ -1187,7 +1187,7 @@ html.todo-only.todo-ready #todo-only-note{display:none}
             </a>
             <!-- ★ 2026-10-28 T130 과정 이수 처리 · 수료증 PDF (직인 사용 — 「전체」만) -->
             <a href="admin_cert.html" class="admin-link" target="_blank" rel="noopener" data-perm="전체">
-              <div class="admin-link-name">과정 이수 처리 · 수료증</div>
+              <div class="admin-link-name">과정 이수 처리 · 이수증</div>
               <div class="admin-link-desc">전공트랙 · MD 이수 완료 처리 → PDF 발급</div>
             </a>
           </div>
@@ -2348,7 +2348,7 @@ function loadMyCert() {
   if (birth.length !== 8) { box.style.display = 'none'; return; }
   _certJsonp({ action: 'getMyCert', studentId: auth.studentId, birthDate: birth }, 20000).then(function (res) {
     if (!res || res.status !== 'ok' || !res.certs || !res.certs.length) { box.style.display = 'none'; return; }
-    box.innerHTML = '<div class="cert-head"><span class="cert-tag">CERTIFICATE</span><span class="cert-title">내 수료증</span></div>'
+    box.innerHTML = '<div class="cert-head"><span class="cert-tag">CERTIFICATE</span><span class="cert-title">내 이수증</span></div>'
       + res.certs.map(function (c) {
           return '<div class="cert-row"><div><div class="cert-name">' + escHtml(c.title) + '</div>'
             + '<div class="cert-meta">' + escHtml(c.no) + ' · ' + escHtml(c.issued) + ' 발급</div></div>'
@@ -2372,7 +2372,7 @@ function downloadMyCert(btn) {
     for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([u8], { type: 'application/pdf' }));
-    a.download = res.name || '수료증.pdf';
+    a.download = res.name || '이수증.pdf';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 30000);
     btn.textContent = label;

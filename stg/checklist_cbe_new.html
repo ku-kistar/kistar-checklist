@@ -1587,7 +1587,7 @@ function toggleDiagram() { toggleDiag(1); }
 
     if (!cur) {
       const hasMain = Object.values(gdChecked).some(v => v === 'main');
-      if (aiChecked && hasMain) {
+      if (hasMain) {   // ★ 2026-12-06 T223 — AI반도체개론 유무와 관계없이 두 번째 과목부터 자유이수 (AI반도체개론 자리를 다른 실습이 채우지 않음)
         gdChecked[key] = 'extra';
         raw[5] += 3;
       } else {
@@ -1642,13 +1642,9 @@ function toggleDiagram() { toggleDiag(1); }
         // 첫 번째 = main (공동운영)
         gdChecked[k] = 'main'; raw[2] += 3;
       } else {
-        if (aiChecked) {
-          // AI 체크된 상태에서 추가 과목 = extra(자유이수)
-          gdChecked[k] = 'extra'; raw[5] += 3;
-        } else {
-          // AI 미체크 시 모두 main으로 (나중에 AI 체크 시 extra로 전환됨)
-          gdChecked[k] = 'main'; raw[2] += 3;
-        }
+        // ★ 2026-12-06 T223 — 두 번째 과목부터는 AI반도체개론 체크 여부와 관계없이 자유이수(extra)
+        //   (예전: AI 미체크면 모두 main → 실습 2과목이 공동운영 6학점을 채워 AI반도체개론 없이 36학점이 됐음)
+        gdChecked[k] = 'extra'; raw[5] += 3;
       }
     });
   }
@@ -2056,6 +2052,7 @@ function toggleDiagram() { toggleDiag(1); }
       // 트랙 상태 UI 갱신
       ['socha','gongjeong','sojai','packaging'].forEach(t => updateTrackUI(t));
       updateRecogDim();
+      reevaluateGD();   // ★ 2026-12-06 T223 — 예전 규칙으로 저장된 상태(실습 2과목 모두 공동운영)를 새 규칙으로 다시 나눈다
       updateGDFreeRows();
       updateUI();
     } catch(e) {}
@@ -2157,7 +2154,7 @@ function toggleDiagram() { toggleDiag(1); }
 </div>
 
 
-<script src="course_map.js"></script><!-- ★ 2026-12-02 T208 사업단 확인 이수 내역 · 이수 계획 (공용 연결표) -->
+<script src="course_map.js?v=1206"></script><!-- ★ 2026-12-02 T208 사업단 확인 이수 내역 · 이수 계획 (공용 연결표) -->
 <script>try { KISTAR_COURSE.myView('cbe'); } catch (e) {}</script>
 </body>
 </html>

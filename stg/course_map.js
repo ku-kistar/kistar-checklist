@@ -630,7 +630,7 @@ function judge(dept, codeList) {
       case 'gd':
         if (!gdChecked[info.key]) {
           var otherGd = Object.keys(gdChecked).filter(function (k) { return k !== info.key && gdChecked[k] === true; }).length;
-          var isExtra = aiChecked && otherGd >= 1;
+          var isExtra = otherGd >= 1;   // ★ 2026-12-06 T223 — AI반도체개론 유무와 관계없이 두 번째 실습부터 자유이수
           var isFull = isExtra ? (raw[5] >= 6) : (raw[2] >= 6);
           if (isFull) markTaken(info.key, isExtra ? '자유이수 6학점 상한 초과' : '공동운영 6학점 상한 초과');
           else {
