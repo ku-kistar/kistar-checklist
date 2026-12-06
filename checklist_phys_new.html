@@ -1317,49 +1317,43 @@ function toggleDiagram() { toggleDiag(1); }
     btn.disabled = true; btn.textContent = '제출 중...';
     showSubmitStatus('info', '⏳ 데이터를 전송하고 있습니다...');
 
-    // URL 파라미터로 전송 (iframe 방식 — CORS 완전 우회)
-    const params = new URLSearchParams(Object.fromEntries(
-      Object.entries(payload).map(([k,v]) => [k, String(v)])
+    // ★ T39·T207① (2026-12-06) — 로그인한 본인만 제출 · 서버 응답을 실제로 확인한다
+    //   (예전 iframe 방식은 학번만으로 남의 행을 덮어쓸 수 있었고, 실패해도 「제출 완료」로 보였다)
+    let _au = null; try { _au = JSON.parse(localStorage.getItem('kistar_auth') || 'null'); } catch (e) {}
+    const _birth = String((_au && _au.birth) || '').replace(/[^0-9]/g, '');
+    const _fbtn = document.getElementById('floatSubmitBtn');
+    const _resetBtn = () => {
+      btn.disabled = false; btn.textContent = '이수현황 제출'; btn.style.background = '#1abaac';
+      if (_fbtn) { _fbtn.textContent = '이수현황 제출'; _fbtn.style.background = '#1abaac'; }
+    };
+    if (!_au || String(_au.studentId) !== String(studentId) || !/^\d{5,8}$/.test(_birth)) {
+      showSubmitStatus('warn', '⚠️ 로그인한 본인 학번으로만 제출할 수 있습니다. 체크리스트 첫 화면에서 학번·생년월일로 다시 로그인해 주세요.');
+      _resetBtn(); return;
+    }
+    const body = new URLSearchParams(Object.fromEntries(
+      Object.entries(Object.assign({}, payload, { birthDate: _birth })).map(([k,v]) => [k, String(v)])
     ));
-    const fullUrl = SCRIPT_URL + '?' + params.toString();
-
-    // 숨겨진 iframe으로 GET 요청 전송
-    const iframe = document.createElement('iframe');
-    iframe.style.display = 'none';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    document.body.appendChild(iframe);
-
-    iframe.onload = () => {
-      showSubmitStatus('success', `✅ 제출 완료! ${studentName}(${studentId}) 학생의 이수현황이 전송되었습니다. (총 ${total}학점)`);
-      btn.textContent = '✅ 제출 완료'; btn.style.background = '#2d7a4f';
-      setTimeout(() => {
-        btn.disabled=false; btn.textContent='이수현황 제출'; btn.style.background='#1abaac';
-        document.body.removeChild(iframe);
-      }, 5000);
-    };
-    iframe.onerror = () => {
-      // iframe은 CORS로 onerror가 발생해도 실제 전송은 됨
-      showSubmitStatus('success', `✅ 제출 완료! ${studentName}(${studentId}) 학생의 이수현황이 전송되었습니다. (총 ${total}학점)`);
-      btn.textContent = '✅ 제출 완료'; btn.style.background = '#2d7a4f';
-      // 플로팅 카드 제출 버튼도 동기화
-      const fbtn = document.getElementById('floatSubmitBtn');
-      if (fbtn) { fbtn.textContent = '✅ 제출 완료'; fbtn.style.background = '#2d7a4f'; }
-      setTimeout(() => {
-        btn.disabled=false; btn.textContent='이수현황 제출'; btn.style.background='#1abaac';
-        if (fbtn) { fbtn.textContent='이수현황 제출'; fbtn.style.background='#1abaac'; }
-      }, 5000);
-    };
-    iframe.src = fullUrl;
-
-    // 10초 후에도 응답 없으면 성공으로 처리 (Apps Script는 응답이 느릴 수 있음)
-    setTimeout(() => {
-      if (btn.textContent === '제출 중...') {
-        showSubmitStatus('success', `✅ 제출 완료! ${studentName}(${studentId}) 학생의 이수현황이 전송되었습니다. (총 ${total}학점)`);
-        btn.textContent = '✅ 제출 완료'; btn.style.background = '#2d7a4f';
-        setTimeout(() => { btn.disabled=false; btn.textContent='이수현황 제출'; btn.style.background='#1abaac'; }, 5000);
-      }
-    }, 10000);
+    const _ctl = ('AbortController' in window) ? new AbortController() : null;
+    const _to = setTimeout(() => { if (_ctl) _ctl.abort(); }, 30000);
+    fetch(SCRIPT_URL, { method: 'POST', body: body, signal: _ctl ? _ctl.signal : undefined })
+      .then(r => r.json())
+      .then(res => {
+        clearTimeout(_to);
+        if (res && res.status === 'ok') {
+          showSubmitStatus('success', `✅ 제출 완료! ${studentName}(${studentId}) 학생의 이수현황이 전송되었습니다. (총 ${total}학점)`);
+          btn.textContent = '✅ 제출 완료'; btn.style.background = '#2d7a4f';
+          if (_fbtn) { _fbtn.textContent = '✅ 제출 완료'; _fbtn.style.background = '#2d7a4f'; }
+          setTimeout(_resetBtn, 5000);
+        } else {
+          showSubmitStatus('error', '❌ 제출되지 않았습니다 — ' + String((res && res.message) || '잠시 후 다시 눌러 주세요.'));
+          _resetBtn();
+        }
+      })
+      .catch(() => {
+        clearTimeout(_to);
+        showSubmitStatus('error', '❌ 제출 결과를 확인하지 못했습니다. 잠시 후 다시 눌러 주세요. 계속 안 되면 jiyeon310@korea.ac.kr 로 알려 주세요.');
+        _resetBtn();
+      });
   }
   function showSubmitStatus(type, msg) {
     const el = document.getElementById('submit-status'); el.style.display='block'; el.textContent=msg;

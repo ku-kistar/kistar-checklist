@@ -629,39 +629,45 @@ function doAuth() {
     runAutoLoginStudent();
   }
   function runAutoLoginStudent() {
-    // 1. URL 파라미터 자동로그인 (데이터허브에서 넘어온 경우)
+    // 1. URL 파라미터로 넘어온 경우 (데이터허브 대문 → 체크리스트)
+    // ★ T39 (2026-12-06) 통행증(t)은 믿지 않는다 — 서버도 verifyBySid 를 받지 않는다.
+    //   같은 브라우저의 데이터허브 로그인(kistar_auth_url2)에 같은 학번 + 생년월일이 있으면 그 값으로 다시 확인한다(주소창에는 생년월일을 붙이지 않는다).
+    //   학번이 다르거나 생년월일이 없으면 로그인 화면.
     try {
       const urlParams = new URLSearchParams(window.location.search);
       const sid = urlParams.get('sid');
-      const token = urlParams.get('t');
-      if (sid && token) {
-        const decoded = decodeURIComponent(atob(token));
-        if (decoded.startsWith(sid + ':')) {
-          // GAS URL2로 verifyBySid 요청
-          const SCRIPT_URL2 = 'https://script.google.com/macros/s/AKfycbz-RfQ4-4xNSY4TZS1Mx31qEogYpvKTRZ7aqQVV3csrUDCJlC6u05rNaCs7j-mlQPZo/exec';
-          const cbName = '__autoLoginCb_' + Date.now();
-          autoWait(true);
-          window[cbName] = function(result) {
-            delete window[cbName];
-            autoWait(false);
-            const s = document.getElementById('__autoLoginScript');
-            if (s) s.remove();
-            if (result.status === 'ok') {
-              localStorage.setItem('kistar_auth', JSON.stringify({
-                name: result.name, dept: result.dept, studentId: sid,
-                role: result.role || '', isAdmin: result.isAdmin || false,
-                isStaff: result.isStaff || false, loginTime: Date.now()
-              }));
-              const overlay = document.getElementById('auth-overlay');
-              if (overlay) overlay.classList.add('hidden');
-              showLogoutBtn();
-            }
-          };
-          const s = document.createElement('script'); s.crossOrigin = 'anonymous';   // 구글 계정 여러 개여도 정상 (2026-10-13)
-          s.id = '__autoLoginScript';
-          s.src = SCRIPT_URL2 + '?action=verifyBySid&studentId=' + encodeURIComponent(sid) + '&token=' + encodeURIComponent(token) + '&callback=' + cbName;
-          (document.head || document.documentElement).appendChild(s);
-          return;
+      if (sid) {
+        try { history.replaceState(null, '', location.pathname + location.hash); } catch (eH) {}
+        let cur = null; try { cur = JSON.parse(localStorage.getItem('kistar_auth') || 'null'); } catch (eC) {}
+        const curOk = cur && String(cur.studentId) === String(sid) && /^\d{5,8}$/.test(String(cur.birth || ''));
+        if (!curOk) {
+          localStorage.removeItem('kistar_auth');                 // 다른 사람·생년월일 없는 예전 로그인은 지운다
+          let a2 = null; try { a2 = JSON.parse(localStorage.getItem('kistar_auth_url2') || 'null'); } catch (eA) {}
+          const b2 = String((a2 && (a2.birth || a2.birthDate)) || '').replace(/[^0-9]/g, '');
+          if (a2 && String(a2.studentId) === String(sid) && /^\d{5,8}$/.test(b2) && !a2.isAdmin && !a2.isStaff) {
+            autoWait(true);
+            fetch(EXEC_URL + '?action=verify&studentId=' + encodeURIComponent(sid) + '&birthDate=' + encodeURIComponent(b2) + '&userAgent=' + encodeURIComponent((navigator.userAgent || '') + ' [데이터허브에서 이동]'))
+              .then(r => r.json())
+              .then(result => {
+                autoWait(false);
+                if (result && result.status === 'ok') {
+                  localStorage.setItem('kistar_auth', JSON.stringify({
+                    name: result.name, dept: result.dept, studentId: sid, birth: b2,
+                    role: result.role || '', isAdmin: result.isAdmin || false,
+                    isStaff: result.isStaff || result.dept === '차세대AI반도체특성화대학사업단', loginTime: Date.now()
+                  }));
+                  const overlay = document.getElementById('auth-overlay');
+                  if (overlay) overlay.classList.add('hidden');
+                  showLogoutBtn();
+                  _applyDeptLock();
+                } else {
+                  const m = document.getElementById('auth-msg');
+                  if (m && result && result.message) m.textContent = result.message;
+                }
+              })
+              .catch(() => { autoWait(false); });
+          }
+          return;   // 로그인 화면 그대로
         }
       }
     } catch(e) {}
@@ -727,8 +733,8 @@ function doAuth() {
     if (page) page.style.paddingTop = '44px';
   }
 
-  // 학생 로그인 시 본인 학과 외 버튼 비활성화
-  (function() {
+  // 학생 로그인 시 본인 학과 외 버튼 비활성화 (★ T39 — 데이터허브에서 넘어와 확인된 뒤에도 다시 부른다)
+  function _applyDeptLock() {
     try {
       const auth = JSON.parse(localStorage.getItem('kistar_auth') || 'null');
       if (!auth || auth.isStaff) return; // 교직원이면 모두 활성화
@@ -751,7 +757,8 @@ function doAuth() {
         }
       });
     } catch(e) {}
-  })();
+  }
+  _applyDeptLock();
 
   function setPass() {
     sessionStorage.setItem('kistar_pass', 'true');

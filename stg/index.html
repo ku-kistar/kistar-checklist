@@ -651,12 +651,12 @@ function doAuth() {
       if (sid) {
         try { history.replaceState(null, '', location.pathname + location.hash); } catch (eH) {}
         let cur = null; try { cur = JSON.parse(localStorage.getItem('kistar_auth') || 'null'); } catch (eC) {}
-        const curOk = cur && String(cur.studentId) === String(sid) && /^\d{8}$/.test(String(cur.birth || ''));
+        const curOk = cur && String(cur.studentId) === String(sid) && /^\d{5,8}$/.test(String(cur.birth || ''));
         if (!curOk) {
           localStorage.removeItem('kistar_auth');                 // 다른 사람·생년월일 없는 예전 로그인은 지운다
           let a2 = null; try { a2 = JSON.parse(localStorage.getItem('kistar_auth_url2') || 'null'); } catch (eA) {}
           const b2 = String((a2 && (a2.birth || a2.birthDate)) || '').replace(/[^0-9]/g, '');
-          if (a2 && String(a2.studentId) === String(sid) && b2.length === 8 && !a2.isAdmin && !a2.isStaff) {
+          if (a2 && String(a2.studentId) === String(sid) && /^\d{5,8}$/.test(b2) && !a2.isAdmin && !a2.isStaff) {
             autoWait(true);
             fetch(EXEC_URL + '?action=verify&studentId=' + encodeURIComponent(sid) + '&birthDate=' + encodeURIComponent(b2) + '&userAgent=' + encodeURIComponent((navigator.userAgent || '') + ' [데이터허브에서 이동]'))
               .then(r => r.json())

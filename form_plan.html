@@ -1414,7 +1414,7 @@ function showSubmittedNotice(){
     const sub=JSON.parse(localStorage.getItem(SUBMIT_KEY)||'{}');
     const ts=sub.submittedAt?new Date(sub.submittedAt).toLocaleString('ko-KR'):'';
     el.className='submit-result show success';
-    el.innerHTML='✅ 활동계획서가 제출되었습니다.<br><span style="font-size:11px;opacity:.75">'+ts+'</span><br><span style="font-size:11px;color:#555;margin-top:4px;display:block">수정이 필요한 경우 사업단(☎ 02-3290-4988)에 문의하세요.</span>';
+    el.innerHTML='✅ 활동계획서가 제출되었습니다.<br><span style="font-size:11px;opacity:.75">'+ts+'</span><br><span style="font-size:11px;color:#555;margin-top:4px;display:block">수정이 필요한 경우 사업단(jiyeon310@korea.ac.kr · ☎ 02-3290-4988)에 문의하세요.</span>';
   }catch(e){}
 }
 function scheduleDraftSave(){if(!draftKey||adminViewMode)return;clearTimeout(draftTimer);draftTimer=setTimeout(saveDraft,2000);}
@@ -1582,13 +1582,19 @@ function _planBoot(sid){
   const pPrev=fetch(EXEC_URL+'?action=getPlanByAdmin&studentId='+encodeURIComponent(sid)+_subAuthQS()).then(function(r){return r.json();});
   pPrev.catch(function(){});
   Promise.all([
-    j(EXEC_URL+'?action=getDocStatus&studentId='+encodeURIComponent(sid)),
-    j(EXEC_URL),
+    j(EXEC_URL+'?action=getDocStatus&studentId='+encodeURIComponent(sid)+_subAuthQS()),   // ★ T39 본인 확인
+    j(EXEC_URL+'?studentId='+encodeURIComponent(sid)),   // 카드 목록 — 학번을 넘겨 N열 「대상」 카드도 같은 기준으로 (T219)
     j(EXEC_URL+'?action=getDeadline&studentId='+encodeURIComponent(sid))   // ★ T185 개인 마감(명단 F열)
   ]).then(function(res){
     const doc=res[0], fl=res[1], pdl=res[2];
     if(doc&&doc.status==='ok'&&doc.sem) window._PLAN_SEM=doc.sem;
     // ★ 2026-12-01 상태 확인 자체가 실패하면 「미제출」로 보지 않는다 — 빈 양식으로 기존 제출본을 덮어쓰지 않게
+    if(doc&&doc.status!=='ok'&&/본인 확인|여러 번 틀려/.test(String(doc.message||''))){   // ★ T39 — 생년월일 없는 옛 로그인
+      _planLocked=true;
+      _planBanner('er','다시 로그인해 주세요',String(doc.message||'').replace(/^Error:\s*/,'').replace(/[<>&]/g,''),
+        '<button type="button" class="ps-btn" onclick="_planRelogin()">학번·생년월일로 다시 로그인 →</button>');
+      return;
+    }
     if(!doc||doc.status!=='ok'){
       _planLocked=true;
       _planBanner('er','제출 내역을 확인하지 못했습니다',
@@ -1597,18 +1603,35 @@ function _planBoot(sid){
       return;
     }
     const st=(doc&&doc.status==='ok'&&doc.plan)?doc.plan:null;
-    if(!st||st.state==='none'){                       // 이번 학기 미제출 — 예전과 같이 시작
-      localStorage.removeItem('kistar_plan_'+sid+'_'+_planSem()+'_submitted');
-      _planLocked=false; _planBannerHide();
-      initDraft(sid); return;
-    }
     const f=(fl&&Array.isArray(fl.forms))?fl.forms.find(function(x){return x.id==='form_plan';}):null;
+    // ★ T219 (2026-12-03) 기간 판정을 미제출 학생에게도 적용 — 통신 실패(null)면 막지 않고 다시 확인 안내
+    if(!fl||fl.result!=='success'||(!f&&!pdl)){
+      _planLocked=true;
+      _planBanner('er','제출 기간을 확인하지 못했습니다',
+        '인터넷 연결이 잠시 불안정했거나 서버가 바빴습니다. 잠시 뒤 아래 버튼을 눌러 다시 확인해 주세요.',
+        '<button type="button" class="ps-btn" onclick="location.reload()">다시 확인하기 →</button>');
+      return;
+    }
     // ★ T185 — 설문관리 form_plan이 꺼져 있으면 명단 F열 개인 마감으로 판단한다 (4기 12/4 마감 · 대문 개인 카드와 같은 기준)
     //   getDeadline은 날짜만 준다 → 그날 23:59까지 열어 두고 표기는 날짜만. 기존 학생(F열 10/20)은 예전처럼 읽기 전용
     const pDue=(!f&&pdl&&pdl.status==='ok')?_planParse(pdl.deadline):null;
     const due=f?_planParse(f.deadline):pDue;
     const closed=f?(due&&new Date()>due):(!pDue||new Date()>pDue);
     const dueTxt=function(){ if(!due)return ''; return (pDue&&!/\d:\d/.test(String(pdl.deadline)))?_planFmt(due).replace(/\s\d{2}:\d{2}$/,''):_planFmt(due); };
+    if(!st||st.state==='none'){                       // 이번 학기 미제출 — 기간 안이면 예전과 같이 시작
+      localStorage.removeItem('kistar_plan_'+sid+'_'+_planSem()+'_submitted');
+      var _adm=false; try{ _adm=!!JSON.parse(localStorage.getItem('kistar_auth_url2')||'{}').isAdmin; }catch(e){}
+      if(closed&&!_adm){   // 관리자 본인 화면은 잠그지 않음 — 학생 조회 칸까지 막히지 않게
+        _planLocked=true; setFormReadonly(true);
+        if(due) _planBanner('wn','제출 마감('+_planEsc(dueTxt())+')이 지났습니다',
+          '활동계획서 제출 기간이 끝났습니다. 문의: jiyeon310@korea.ac.kr · ☎ 02-3290-4988');
+        else _planBanner('wn','지금은 활동계획서 제출 기간이 아닙니다',
+          '제출 기간이 시작되면 데이터 허브 대문에 「활동계획서 제출」 카드가 열립니다. 문의: jiyeon310@korea.ac.kr · ☎ 02-3290-4988');
+        return;
+      }
+      _planLocked=false; _planBannerHide();
+      initDraft(sid); return;
+    }
     const at=_planEsc(_planFmt(_planParse(st.at)));
     pPrev
       .then(function(prev){
@@ -1622,7 +1645,7 @@ function _planBoot(sid){
         if(closed){
           _planLocked=true; setFormReadonly(true);
           _planBanner('wn','제출 마감'+(due?'('+_planEsc(dueTxt())+')':'')+'이 지났습니다',
-            at+'에 제출한 내용을 읽기 전용으로 보여 드립니다. 수정이 필요하면 사업단(☎ 02-3290-4988)에 문의하세요.');
+            at+'에 제출한 내용을 읽기 전용으로 보여 드립니다. 수정이 필요하면 사업단(jiyeon310@korea.ac.kr · ☎ 02-3290-4988)에 문의하세요.');
           return;
         }
         _planLocked=false;
@@ -1666,7 +1689,7 @@ function submitForm(){
   const longFields=[{id:'prev-achievement',label:'지난 학기 주요 성과',min:100},{id:'academic-plan',label:'학업 역량 강화 계획',min:100},{id:'industry-plan',label:'실무 경험 및 외부 연계 활동',min:50},{id:'project-plan',label:'자기 주도형 프로젝트 계획',min:50},{id:'support-request',label:'사업단 지원 요청',min:30}];
   [...shortFields,...longFields].forEach(f=>{const val=(document.getElementById(f.id).value||'').trim();if(val.length<f.min)warnings.push('· '+f.label+' (현재 '+val.length+'자 / 최소 '+f.min+'자 권장)');});
   if(warnings.length>0&&!confirm('다음 항목의 내용이 너무 짧습니다.\n\n'+warnings.join('\n')+'\n\n그래도 제출하시겠습니까?'))return;
-  const params=new URLSearchParams({action:'submitPlan',signatureImage:signFileBase64,studentId:sid,studentName:sname,dept:document.getElementById('f-dept').value,gradYear:document.getElementById('f-grad-year').value,gradMonth:document.getElementById('f-grad-month').value,grade:document.getElementById('f-grade').value,phone:document.getElementById('f-phone').value,email:document.getElementById('f-email').value,semester:document.getElementById('f-semester-input').value,prevAchievement:document.getElementById('prev-achievement').value,goal1:document.getElementById('goal1').value,goal2:document.getElementById('goal2').value,goal3:document.getElementById('goal3').value,techField:getChecked('tech'),coursePlan:getCoursePlan(),academicPlan:document.getElementById('academic-plan').value,internType:getChecked('intern'),industryPlan:document.getElementById('industry-plan').value,projectType:getChecked('project'),projectPlan:document.getElementById('project-plan').value,careerGoal:getCareerGoal(),supportRequest:getChecked('support')+'\n'+document.getElementById('support-request').value});
+  const params=new URLSearchParams({action:'submitPlan',birthDate:(()=>{try{const a=JSON.parse(localStorage.getItem('kistar_auth_url2')||'null')||{};return String(a.birth||a.birthDate||'');}catch(e){return '';}})(),/*★ T39 본인 확인*/signatureImage:signFileBase64,studentId:sid,studentName:sname,dept:document.getElementById('f-dept').value,gradYear:document.getElementById('f-grad-year').value,gradMonth:document.getElementById('f-grad-month').value,grade:document.getElementById('f-grade').value,phone:document.getElementById('f-phone').value,email:document.getElementById('f-email').value,semester:document.getElementById('f-semester-input').value,prevAchievement:document.getElementById('prev-achievement').value,goal1:document.getElementById('goal1').value,goal2:document.getElementById('goal2').value,goal3:document.getElementById('goal3').value,techField:getChecked('tech'),coursePlan:getCoursePlan(),academicPlan:document.getElementById('academic-plan').value,internType:getChecked('intern'),industryPlan:document.getElementById('industry-plan').value,projectType:getChecked('project'),projectPlan:document.getElementById('project-plan').value,careerGoal:getCareerGoal(),supportRequest:getChecked('support')+'\n'+document.getElementById('support-request').value});
   showResult('success','제출 중...');
   fetch(SCRIPT_URL_HUB,{method:'POST',body:params}).then(r=>r.json()).then(result=>{
     if(result.status==='ok'){showResult('success','✅ 활동계획서가 제출되었습니다! ('+sname+')');}

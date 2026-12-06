@@ -349,7 +349,7 @@ function renderButton(d){
 
 /* ── 현황 조회 ── */
 function loadStatus(){
-  jsonp({ action:'getCourseApplyStatus', courseId:COURSE_ID, studentId:AUTH.studentId },
+  jsonp({ action:'getCourseApplyStatus', courseId:COURSE_ID, studentId:AUTH.studentId, birthDate:String(AUTH.birth||AUTH.birthDate||'') },   // ★ T39
     function(res){
       STATE = res.data;
       document.getElementById('loading').className = 'hide';
@@ -383,7 +383,7 @@ function submitApply(){
   btn.textContent = '접수 중입니다...';
   hideMsg();
 
-  jsonp({ action:'applyCourse', courseId:COURSE_ID, studentId:AUTH.studentId,
+  jsonp({ action:'applyCourse', courseId:COURSE_ID, studentId:AUTH.studentId, birthDate:String(AUTH.birth||AUTH.birthDate||''),   // ★ T39
           grade: document.getElementById('mGrade').value },
     function(res){
       STATE = res.data;

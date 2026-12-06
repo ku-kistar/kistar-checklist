@@ -484,6 +484,7 @@ async function submitForm() {
 
   const data = {
     form_type: 'overseas',
+    birthDate: (function(){ try { const a = JSON.parse(localStorage.getItem('kistar_auth') || 'null') || {}; return String(a.birth || ''); } catch(e) { return ''; } })(),   // ★ T39 본인 확인
     student_id: getValue('student_id'),
     name: getValue('name'),
     department: getValue('department'),

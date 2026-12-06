@@ -234,6 +234,7 @@ function doSubmit() {
   s.id = '__schedJsonp';
   s.src = SCRIPT_URL + '?action=submitSchedule'
     + '&studentId=' + encodeURIComponent(auth.studentId || '')
+    + '&birthDate=' + encodeURIComponent(auth.birth || auth.birthDate || '')   // ★ T39 본인 확인
     + '&studentName=' + encodeURIComponent(auth.name || '')
     + '&dept=' + encodeURIComponent(auth.dept || '')
     + '&slots=' + encodeURIComponent(selected.join(','))

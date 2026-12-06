@@ -1336,7 +1336,7 @@ function toggleDiagram() { toggleDiag(1); }
       btn.disabled = false; btn.textContent = '이수현황 제출'; btn.style.background = '#1abaac';
       if (_fbtn) { _fbtn.textContent = '이수현황 제출'; _fbtn.style.background = '#1abaac'; }
     };
-    if (!_au || String(_au.studentId) !== String(studentId) || _birth.length !== 8) {
+    if (!_au || String(_au.studentId) !== String(studentId) || !/^\d{5,8}$/.test(_birth)) {
       showSubmitStatus('warn', '⚠️ 로그인한 본인 학번으로만 제출할 수 있습니다. 체크리스트 첫 화면에서 학번·생년월일로 다시 로그인해 주세요.');
       _resetBtn(); return;
     }

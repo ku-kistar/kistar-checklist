@@ -581,6 +581,7 @@ function submitSurvey() {
   const params1 = new URLSearchParams({
     action:      'submitSurvey',
     studentId:   _auth.studentId || '',
+    birthDate:   String(_auth.birth || _auth.birthDate || ''),   // ★ T39 본인 확인
     studentName: _auth.name     || '',
     dept:        _auth.dept     || '',
     semester:    semester,

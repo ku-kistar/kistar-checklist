@@ -1675,7 +1675,7 @@ function checkAuth() {
     if (Date.now() - auth.loginTime > EXPIRE_MS) { localStorage.removeItem(AUTH_KEY); return null; }
     if (auth.tokenExp && Date.now() > auth.tokenExp) { localStorage.removeItem(AUTH_KEY); return null; }   // ★ T40 출입증 6시간
     // ★ T39 (2026-12-06) 학생은 생년월일이 있어야 한다 — 예전 체크리스트 자동로그인(통행증) 세션은 서버가 거절하므로 다시 로그인
-    if (!auth.isAdmin && !auth.isStaff && !/^\d{8}$/.test(String(auth.birth || ''))) { localStorage.removeItem(AUTH_KEY); return null; }
+    if (!auth.isAdmin && !auth.isStaff && !/^\d{5,8}$/.test(String(auth.birth || ''))) { localStorage.removeItem(AUTH_KEY); return null; }
     return auth;
   } catch(e) { return null; }
 }
@@ -2616,7 +2616,7 @@ function _safeUrl(u) {
         const b1 = String((a1 && a1.birth) || '').replace(/[^0-9]/g, '');
         if (existing) localStorage.removeItem(AUTH_KEY);          // 다른 사람 로그인이 남아 있으면 지운다
         try { history.replaceState(null, '', location.pathname + location.hash); } catch (e2) {}
-        if (a1 && String(a1.studentId) === String(sid) && b1.length === 8 && !a1.isAdmin && !a1.isStaff) {
+        if (a1 && String(a1.studentId) === String(sid) && /^\d{5,8}$/.test(b1) && !a1.isAdmin && !a1.isStaff) {
           fetch(EXEC_URL + '?action=verify&studentId=' + encodeURIComponent(sid) + '&birthDate=' + encodeURIComponent(b1) + '&userAgent=' + encodeURIComponent((navigator.userAgent || '') + ' [체크리스트에서 이동]'))
             .then(r => r.json())
             .then(result => {
