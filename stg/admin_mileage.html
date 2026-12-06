@@ -202,7 +202,7 @@ tbody td.num{text-align:right;font-family:'JetBrains Mono',monospace}
     <div class="top5-section">
       <div class="section-title">
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1l1.8 3.6L13 5.3l-3 2.9.7 4.1L7 10.3l-3.7 1.9.7-4.1-3-2.9 4.2-.7z" stroke="#d4af37" stroke-width="1.3" fill="#d4af37"/></svg>
-        학년별 우수학생 장학금 후보 (상위 5명)
+        학년별 누적 마일리지 상위 5명 <span style="font-size:11px;font-weight:400;color:var(--text3)">(총점 순 참고용 — 우수학생 선발은 현황판 랭킹: 30점 조건·서류·노쇼 반영)</span>
         <span style="font-size:11px;font-weight:400;color:var(--text3)" id="semLabel"></span>
       </div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px" id="top5Grid">
@@ -448,7 +448,7 @@ function renderDash(sem) {
     t.classList.toggle("active", t.dataset.grade === "all");
   });
 
-  const totalReg = sem==="전체" ? 108 : ((_el && _el.length) ? _el.length : (SEM_TOTAL_REG[sem]||null));
+  const totalReg = sem==="전체" ? null : ((_el && _el.length) ? _el.length : (SEM_TOTAL_REG[sem]||null));
   const dataCount = students.length;
   const passed = students.filter(function(s){return s.total>=GOAL;}).length;
   const failed = dataCount - passed;
@@ -464,7 +464,7 @@ function renderDash(sem) {
   document.getElementById("sumPassPct").textContent = dataCount>0 ? "전체의 "+rate+"%" : "—";
   document.getElementById("sumFailPct").textContent = dataCount>0 ? "전체의 "+(100-rate)+"%" : "—";
 
-  const semLabel = sem==="전체" ? "(2025-1 + 2025-2 + 2026-1)" : "("+sem+"학기)";
+  const semLabel = sem==="전체" ? "(전체 학기 합계)" : "("+sem+"학기)";
   document.getElementById("semLabel").textContent = semLabel;
   document.getElementById("tableCount").textContent = dataCount+"명";
 

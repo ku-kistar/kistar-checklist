@@ -794,6 +794,8 @@ const STUDENT_MSG_PRESETS = {
   ],
   skip: [
     { label: '별도 처리', text: '해당 활동은 사업단 비교과 등으로 별도 처리되어 외부활동 마일리지로는 반영되지 않습니다.' },
+    { label: '1학기 중복', text: '1학기에 이미 인정된 강좌입니다.' },   // ★ T222 (2026-11-26 선생님 기준)
+    { label: '2학기 중복', text: '이미 인정된 강좌입니다.' },
     { label: '교과 처리', text: '해당 활동은 교과 마일리지로 별도 처리됩니다.' },
     { label: '직접 입력', text: '' }
   ]
@@ -853,6 +855,7 @@ let DH_SYNC = {};
 const SYNC_TIMERS = {};
 const SYNC_FULL   = {};   // ★ T189 — 대기 중인 저장에 판정 변경이 섞였는지 (메모 저장이 판정 저장을 덮지 않게)
 let   SYNC_BUSY   = 0;
+let   SYNC_FAIL   = 0;   // ★ T222 (2026-12-06) 저장 실패 건수 — 뒤따르는 성공 표시가 실패를 덮지 않게
 
 function sheetStatusOf(id){
   const v = ST[id]?.v;
@@ -896,10 +899,12 @@ function pushRow(id, full){
     delete window[cb];
     SYNC_BUSY--;
     if(res && res.status === 'ok'){
-      if(SYNC_BUSY === 0) showSync('✔ 시트 저장됨', 'ok');
+      if(SYNC_BUSY === 0){ if(SYNC_FAIL){ showSync('⚠ ' + SYNC_FAIL + '건 시트 저장 실패 — 새로고침 후 해당 건을 다시 확인', 'err'); SYNC_FAIL = 0; } else showSync('✔ 시트 저장됨', 'ok'); }
     } else {
+      SYNC_FAIL++;   // ★ T222
       if(res && res.status === 'denied'){ _DH_CRED = null; showSync('⚠ 시트 저장 거부 — 관리자 인증 실패. 새로고침 후 다시 입력', 'err'); }   // ★ T41
       else showSync('⚠ 시트 저장 실패 — 새로고침 후 재시도', 'err');
+      if(SYNC_BUSY === 0) SYNC_FAIL = 0;
       console.error('sync fail', id, res);
     }
   };
@@ -920,7 +925,9 @@ function pushRow(id, full){
   sc.onerror = () => {
     delete window[cb];
     SYNC_BUSY--;
+    SYNC_FAIL++;   // ★ T222
     showSync('⚠ 네트워크 오류 — 시트 저장 안 됨', 'err');
+    if(SYNC_BUSY === 0) SYNC_FAIL = 0;
   };
   document.body.appendChild(sc);
 }
@@ -1859,7 +1866,8 @@ function bulkJudge(safeKey,ids){
   });
   saveST();renderSbKpi();renderGroup();
   go.forEach((id,k)=>setTimeout(()=>syncRow(id,true), k*250));
-  alert(`✅ ${go.length}명에게 ${score}점 적용${skip.length?` · ${skip.length}명 건너뜀`:''}\n빠른 판정에서 확인 후 「✔ 판정 마침」을 눌러 주세요.`);
+  // ★ T222 — 저장 응답 전이라 「적용 완료」로 단정하지 않는다. 결과는 위 저장 표시(✔ / ⚠ n건 실패)로 확인
+  alert(`${go.length}명에게 ${score}점 적용을 보냈습니다${skip.length?` · ${skip.length}명 건너뜀`:''}\n화면 위 저장 표시가 「✔ 시트 저장됨」인지 확인한 뒤, 빠른 판정에서 「✔ 판정 마침」을 눌러 주세요.`);
 }
 
 function gmOnV(id, val) {
@@ -2118,7 +2126,8 @@ function directInput() {
       dept:   r['소속(학부)']||'',
       progId, prog: r['프로그램명']||'',
       date:   (r['제출일시']||'').slice(0,10),
-      score:  s.j, memo
+      score:  s.j, memo,
+      sem:    r._sem || SEM_CUR   // ★ T222 — 그 행의 학기를 함께 보낸다 (학기 칸과 프로그램ID 끝이 같게)
     });
     recIds.push(id);
   });
@@ -2162,8 +2171,9 @@ function directInput() {
     const rid = recIds[idx];
     window[cb] = function(res) {
       delete window[cb];
-      if(res && res.status === 'ok' && (res.added || 0) > 0){
-        successCount += res.added;
+      // ★ T222 — 이미 들어가 있던 건(dup)도 반영된 것으로 본다 (재전송해도 두 번 적립되지 않음)
+      if(res && res.status === 'ok' && ((res.added || 0) > 0 || (res.dup || []).length > 0)){
+        successCount += (res.added || 0);
         DH_DONE[rid] = true; DH_LS[rid] = true; delete DH_SYNC[rid];   // 성공한 건만 데이터허브 반영
         okIds.push(rid);
         // v4: 허브 반영이 끝났으니 시트 L열(확정/조정)·Q열(반영일시)도 갱신한다.
@@ -2191,6 +2201,7 @@ function directInput() {
     script.src = DATAHUB_URL
       + '?action=addExternalMileage'
       + '&records=' + encodeURIComponent(JSON.stringify([r]))
+      + (r.sem ? '&semester=' + encodeURIComponent(r.sem) : '')   // ★ T222
       + _dhTokQS()   // ★ 2026-10-09 T40 — 데이터허브는 출입증(24자리)으로 확인한다
       + '&callback=' + cb;
     document.body.appendChild(script);
@@ -2313,7 +2324,7 @@ function runResync(){
       const rec = DATA.find(x => x._id === id);
       if(rec) rec['판정상태'] = sheetStatusOf(id);
       if(i === ids.length - 1){
-        setTimeout(() => { renderDirectPanel(); renderSbKpi(); showSync('✔ ' + ids.length + '건 시트 반영 완료', 'ok'); }, 900);
+        setTimeout(() => { renderDirectPanel(); renderSbKpi(); }, 900);   // ★ T222 — 완료 문구는 저장 응답(✔ / ⚠ n건 실패)이 띄운다
       }
     }, i * 250);
   });

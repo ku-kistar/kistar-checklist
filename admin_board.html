@@ -433,7 +433,7 @@ td.so{width:44px;min-width:44px;font-size:10px;color:var(--text3)}
       <div class="summary-sub" id="sTotSub">–</div>
     </div>
     <div class="summary-card">
-      <div class="summary-label">장학금 요건 충족</div>
+      <div class="summary-label">누적 기준점수 이상</div>
       <div class="summary-val" id="sGoal" style="color:var(--green)">–</div>
       <div class="summary-sub" id="sGoalSub">–</div>
     </div>
@@ -1517,7 +1517,20 @@ function buildXlsx(){
 
   aoa.push([yr+"학년도 "+sem+"학기 <차세대반도체 융합전공> 마일리지 현황"]);
   aoa.push([]);
-  aoa.push(["[차세대반도체 융합전공] 우수학생 선발기준\n1) 누적 마일리지 점수 상위 학년별 5명 <총 15명>\n2) 동점자의 경우 "+yr+"학년도 "+sem+"학기 평점평균이 높은 자"]);
+  // ★ T222 (2026-12-06) 선발 기준 문구를 학기 탭 규칙(rankRule)에서 만든다 — 워드 증빙과 같은 문장
+  (function(){
+    var R=d.rankRule||null, t="[차세대반도체 융합전공] 우수학생 선발기준";
+    if(R){
+      var ex=(R.excl||[]).join("·"), dn=(R.docs||[]).map(function(k){return k==="plan"?"활동계획서":"결과보고서";}), n=1;
+      t+="\n"+(n++)+") 사업단 주관활동 마일리지("+ex+" 제외) "+R.min+"점 이상인 자";
+      if(dn.length) t+="\n"+(n++)+") "+dn.join("·")+"를 기한 내 제출한 자";
+      t+="\n"+(n++)+") 위 요건 충족자 중 누적 마일리지("+ex+" 포함) 상위 학년별 "+d.topN+"명";
+      t+="\n"+(n++)+") 동점자의 경우 "+yr+"학년도 "+sem+"학기 평점평균이 높은 자";
+    } else {
+      t+="\n1) 누적 마일리지 점수 상위 학년별 5명 <총 15명>\n2) 동점자의 경우 "+yr+"학년도 "+sem+"학기 평점평균이 높은 자";
+    }
+    aoa.push([t]);
+  })();
   aoa.push([]);
   merges.push({s:{r:0,c:0},e:{r:0,c:W-1}});
   merges.push({s:{r:2,c:0},e:{r:2,c:W-1}});
@@ -1547,7 +1560,7 @@ function buildXlsx(){
   aoa.push(["검증 수치 — 대상 "+d.stats.students+"명 / 활동 열 "+P.length+"개 / 총점 합계 "+
             d.stats.sumTot+" / "+d.goal+"점 이상 "+d.stats.goalCount+"명 / 기준 "+d.semester+"학기"]);
   aoa.push(["출처 — 데이터허브 마일리지내역 탭. 출력일시 "+fmtToday()+" "+
-            new Date().toTimeString().slice(0,5)+". 연락처·평점평균은 시스템에 없어 빈 열로 둡니다."]);
+            new Date().toTimeString().slice(0,5)+". 연락처는 시스템에 없어 빈 열로 둡니다."]);
   merges.push({s:{r:aoa.length-2,c:0},e:{r:aoa.length-2,c:W-1}});
   merges.push({s:{r:aoa.length-1,c:0},e:{r:aoa.length-1,c:W-1}});
 
