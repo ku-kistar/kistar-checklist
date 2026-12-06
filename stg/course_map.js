@@ -1033,7 +1033,7 @@ function _render(dept, r, ctx) {
   [['#2d7a4f','사업단 확인(성적) — 잠금'],['#2b6cc4','이번 학기 수강 중'],['#e08a1e','내 계획 — 눌러서 체크'],['#9aa3ae','이수했지만 학점 미반영(상한·충족 초과)']]
     .forEach(function (x) { var s = el('span'); var i = el('i'); i.style.background = x[0]; s.appendChild(i); s.appendChild(document.createTextNode(x[1])); lg.appendChild(s); });
   wrapBox.appendChild(lg);
-  wrapBox.appendChild(el('div', 'kv-sub', '남은 과목을 눌러 「계획」으로 체크한 뒤 「이수 계획 제출」을 눌러 주세요. 계획은 담당자 상담 자료로만 쓰이며 학점 인정과는 관계없습니다. 수강 중 과목은 성적이 나오면 사업단 확인으로 바뀝니다.'));
+  wrapBox.appendChild(el('div', 'kv-sub', '남은 과목을 눌러 「계획」으로 체크해 볼 수 있습니다(이 기기에 저장). 계획을 사업단에 알리고 싶을 때만 「이수 계획 제출」을 눌러 주세요 — 계획을 체크하면 버튼이 나타납니다. 계획은 학점 인정과는 관계없습니다. 수강 중 과목은 성적이 나오면 사업단 확인으로 바뀝니다.'));
   var btns = el('div', 'kv-btns');
   var sb = el('button', 'kv-submit', '이수 계획 제출'); sb.type = 'button';
   btns.appendChild(sb);
@@ -1109,6 +1109,9 @@ function _render(dept, r, ctx) {
       var ul = el('ul', 'kv-need'); nd.forEach(function (t) { ul.appendChild(el('li', '', t)); }); needWrap.appendChild(ul);
     }
     bt.textContent = '확인 ' + rec.total + ' · 계획 포함 ' + pro.total + ' / 36';
+    // ★ 2026-12-07 — 제출 버튼은 계획을 1개 이상 체크했을 때만 보인다 (둘러보기만 하는 학생은 누를 일이 없게)
+    var hasPlan = Object.keys(plan).length > 0;
+    sb.style.display = hasPlan ? '' : 'none'; sb2.style.display = hasPlan ? '' : 'none';
     try { if (!ctx.preview) localStorage.setItem(planKey, JSON.stringify({ cells: Object.keys(plan), at: Date.now(), base: (r.lastPlan && r.lastPlan.date) ? String(r.lastPlan.date) : '' })); } catch (e) {}
     return { pro: pro, nd: nd, proCodes: proCodes };
   };
@@ -1172,7 +1175,7 @@ function _notice() {
     var t = el('span'); var b = el('b', '', x[1] + ' '); t.appendChild(b); t.appendChild(document.createTextNode(x[2]));
     row.appendChild(dot); row.appendChild(t); bx.appendChild(row);
   });
-  var p1 = el('div', '', '남은 과목을 계획으로 체크한 뒤 「이수 계획 제출」을 눌러 주세요. 들은 과목이 초록으로 안 보이면 화면의 「들었는데 안 보여요 · 확인 요청」으로 알려 주세요.');
+  var p1 = el('div', '', '남은 과목은 눌러서 계획으로 체크해 볼 수 있습니다. 체크한 계획은 이 기기에 저장되며, 사업단에 알리고 싶을 때만 「이수 계획 제출」을 누르면 됩니다.');
   p1.style.cssText = 'font-size:13px;color:#4a5566;margin-top:12px';
   bx.appendChild(p1);
   var ok = el('button', '', '확인했습니다'); ok.type = 'button';
@@ -1182,6 +1185,7 @@ function _notice() {
 }
 
 function _reqLink(parent, r) {
+  return;   // ★ 2026-12-07 선생님 결정 — 「확인 요청」 링크는 학생 화면에서 뺀다(폼·알림은 남겨 둠). 학생은 계획 제출만, 확인은 데이터허브 이수계획 탭에서
   if (!r.formUrl || String(r.formUrl).indexOf('https://docs.google.com/forms/') !== 0) return;   // 구글폼 주소만 (점검팀 ④)
   if (/[?&]kvpreview=/.test(location.search)) return;   // 8차 — 관리자 미리보기에서는 학생 이름으로 미리 채운 확인 요청 링크를 보이지 않는다
   var auth = null; try { auth = JSON.parse(localStorage.getItem('kistar_auth') || 'null'); } catch (e) {}
