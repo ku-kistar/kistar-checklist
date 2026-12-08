@@ -153,7 +153,7 @@ function render(){
   let h = '';
   (CFG.dates || []).forEach(d => {
     const row = (label, times) => times.length ? '<div class="ln"><span class="ap">' + label + '</span>' +
-      times.map(t => '<label class="ch"><input type="radio" name="s" value="slot|' + esc(d) + '|' + esc(t) + '"' + (CLOSED ? ' disabled' : '') + '><span>' + esc(t) + '</span></label>').join('') +
+      times.map(t => '<label class="ch"><input type="radio" name="s" value="slot|' + esc(d) + '|' + esc(t) + '" aria-label="' + esc(md(d) + ' ' + label + ' ' + t) + '"' + (CLOSED ? ' disabled' : '') + '><span>' + esc(t) + '</span></label>').join('') +
       '</div>' : '';
     h += '<div class="day"><p class="dn">' + esc(md(d)) + '</p>' + row('오전', CFG.am || []) + row('오후', CFG.pm || []) + '</div>';
   });
