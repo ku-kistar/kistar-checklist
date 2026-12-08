@@ -53,7 +53,7 @@ body{font-family:'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','Noto San
 .etc-wrap{display:none;margin-top:8px}
 .etc-note{font-size:12px;color:var(--sub);margin-bottom:6px}
 .lb{display:block;font-size:12px;color:var(--sub);margin:8px 0 4px}
-.inp{width:100%;font:inherit;font-size:14px;color:#fff;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:9px 10px}
+.inp{width:100%;font:inherit;font-size:16px;color:#fff;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:9px 10px}
 .inp:focus{outline:none;border-color:var(--blue)}
 textarea.inp{resize:vertical;min-height:64px}
 .err{min-height:1.2em;margin-top:10px;font-size:13px;color:#fca5a5}
@@ -236,6 +236,12 @@ $('btn').addEventListener('click', () => {
     render();
     if (PREVIEW) return;
     jsonp(Object.assign({ action: 'getMyBooking', id: ID }, authParams()), r => {
+      if (r && r.status === 'ok' && r.target === false) {
+        $('err').textContent = '이 선택은 대상 학생에게만 열려 있습니다. 문의는 사업단 메일(jiyeon310@korea.ac.kr)로 보내 주시기 바랍니다.';
+        document.querySelectorAll('input[name="s"]').forEach(x => { x.disabled = true; });
+        $('btn').disabled = true;
+        return;
+      }
       if (r && r.status === 'ok') showMine(r.mine);
       else if (r && r.message) $('err').textContent = r.message;
     });
