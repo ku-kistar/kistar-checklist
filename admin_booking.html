@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<script src="admin_guard.js"></script><!-- 직원은 「방문예약」 권한이 있어야 열린다 -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>방문 예약 현황 | KI-STAR 관리자</title>
+<!-- 방문 예약 현황 (2026-12-08) — 데이터허브 GAS Booking.gs getBookingData (SubAuth 「방문예약」) -->
+<style>
+:root{--navy:#0b1f3a;--blue:#0ea5e9;--line:rgba(255,255,255,.12);--sub:rgba(255,255,255,.62);--mute:rgba(255,255,255,.45)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','Noto Sans KR',sans-serif;background:var(--navy);color:#fff;min-height:100vh;word-break:keep-all;line-height:1.55}
+.bg-wrap{position:fixed;inset:0;z-index:0;background:linear-gradient(170deg,#0c2040 0%,#0b1f3a 40%,#07131f 100%)}
+.top-bar{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:rgba(11,31,58,.94)}
+.top-bar a{color:rgba(255,255,255,.7);text-decoration:none;font-size:13px}
+.page{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:4.25rem 12px 3rem}
+h1{font-size:18px;font-weight:700}
+.sel{margin-top:10px;font:inherit;font-size:14px;color:#fff;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:96px}
+.chip b{display:block;font-size:20px}
+.chip span{font-size:12px;color:var(--sub)}
+.sec{margin-top:18px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.sec h2{font-size:14px;font-weight:700;margin-bottom:8px;color:var(--blue)}
+.day{padding:8px 0}
+.day+.day{border-top:1px solid rgba(255,255,255,.08)}
+.dn{font-size:14px;font-weight:700}
+.slot{display:flex;gap:10px;margin-top:4px;font-size:13px}
+.slot .t{width:48px;flex-shrink:0;color:var(--sub)}
+.empty{font-size:13px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}
+th{color:var(--sub);font-weight:600;white-space:nowrap}
+.wrap{overflow-x:auto}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:rgba(245,166,35,.15);color:#f5c842}
+.msg{text-align:center;color:var(--sub);padding:3rem 1rem}
+.msg a{display:inline-block;margin-top:12px;padding:9px 20px;background:var(--blue);color:#fff;border-radius:8px;text-decoration:none;font-weight:700}
+button.rf{font:inherit;font-size:13px;color:#fff;background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="bg-wrap"></div>
+<div class="top-bar"><a href="portal_survey.html">‹ 데이터허브 대문</a><button class="rf" id="rf" type="button">새로고침</button></div>
+<div class="page">
+  <div id="msg" class="msg">불러오는 중…</div>
+  <div id="main" style="display:none">
+    <h1>방문 예약 현황</h1>
+    <select class="sel" id="pick" aria-label="조사 선택"></select>
+    <div class="chips" id="chips"></div>
+    <div class="sec"><h2>날짜·시간별</h2><div id="byDay"></div></div>
+    <div class="sec"><h2>기타 (검토 후 개별 회신)</h2><div id="etc"></div></div>
+    <div class="sec"><h2>미응답 (대상 학번 중)</h2><div id="none"></div></div>
+    <div class="sec"><h2>전체 응답</h2><div class="wrap"><table id="all"></table></div></div>
+  </div>
+</div>
+<script>
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz-RfQ4-4xNSY4TZS1Mx31qEogYpvKTRZ7aqQVV3csrUDCJlC6u05rNaCs7j-mlQPZo/exec';
+const AUTH_KEY = 'kistar_auth_url2';
+const WD = ['일','월','화','수','목','금','토'];
+let DATA = null;
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function md(d){ const m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return d; return (+m[2]) + '/' + (+m[3]) + '(' + WD[new Date(+m[1], +m[2]-1, +m[3]).getDay()] + ')'; }
+function auth(){
+  try {
+    const a = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+    if (!a || !a.isAdmin) return null;
+    if (a.tokenExp && Date.now() > a.tokenExp) return null;
+    return a;
+  } catch (e) { return null; }
+}
+function fail(t){ $('main').style.display = 'none'; $('msg').style.display = 'block'; $('msg').innerHTML = esc(t) + '<br><a href="portal_survey.html">대문에서 관리자 로그인</a>'; }
+function load(){
+  const a = auth();
+  if (!a) { fail('관리자 로그인이 필요합니다 (출입증 6시간).'); return; }
+  const cb = '__bka_' + Date.now();
+  const s = document.createElement('script'); s.crossOrigin = 'anonymous';
+  const t = setTimeout(() => { delete window[cb]; s.remove(); fail('응답이 없습니다. 새로고침해 주세요.'); }, 20000);
+  window[cb] = res => {
+    clearTimeout(t); delete window[cb]; s.remove();
+    if (!res || res.status !== 'ok') { fail((res && res.message) || '불러오지 못했습니다.'); return; }
+    DATA = res; fillPick(); render();
+  };
+  s.onerror = () => { clearTimeout(t); delete window[cb]; fail('연결에 실패했습니다.'); };
+  s.src = SCRIPT_URL + '?action=getBookingData&reqId=' + encodeURIComponent(a.studentId) + '&reqBirth=' + encodeURIComponent(a.birth || '') + '&callback=' + cb;
+  document.body.appendChild(s);
+}
+function fillPick(){
+  const cur = $('pick').value || new URLSearchParams(location.search).get('id') || '';
+  const cs = DATA.configs || [];
+  $('pick').innerHTML = cs.map(c => '<option value="' + esc(c.id) + '">' + esc(c.title || c.id) + ' · ' + esc(c.id) + '</option>').join('');
+  if (cur && cs.some(c => c.id === cur)) $('pick').value = cur;
+  else if (cs.length) $('pick').value = cs[cs.length - 1].id;
+}
+function render(){
+  const id = $('pick').value;
+  const cfg = (DATA.configs || []).find(c => c.id === id);
+  if (!cfg) { fail('「방문예약설정」 탭에 조사가 없습니다.'); return; }
+  const rows = (DATA.rows || []).filter(r => r.id === id);
+  const slot = rows.filter(r => r.choice !== '기타'), etc = rows.filter(r => r.choice === '기타');
+  const targets = (DATA.targets || {})[id] || [];
+  const answered = new Set(rows.map(r => r.sid));
+  const none = targets.filter(t => !answered.has(t));
+  $('chips').innerHTML =
+    '<div class="chip"><b>' + rows.length + '</b><span>응답</span></div>' +
+    '<div class="chip"><b>' + slot.length + '</b><span>시간 선택</span></div>' +
+    '<div class="chip"><b>' + etc.length + '</b><span>기타</span></div>' +
+    (targets.length ? '<div class="chip"><b>' + none.length + '</b><span>미응답 / 대상 ' + targets.length + '</span></div>' : '');
+  let h = '';
+  (cfg.dates || []).forEach(d => {
+    const day = slot.filter(r => r.date === d).sort((a, b) => a.time.localeCompare(b.time));
+    h += '<div class="day"><p class="dn">' + esc(md(d)) + ' <span class="empty">' + day.length + '명</span></p>';
+    if (!day.length) h += '<p class="empty">없음</p>';
+    const times = Array.from(new Set(day.map(r => r.time)));
+    times.forEach(tm => {
+      h += '<div class="slot"><span class="t">' + esc(tm) + '</span><span>' + day.filter(r => r.time === tm).map(r => esc(r.name || r.sid) + ' <span class="empty">' + esc(r.sid) + '</span>').join(' · ') + '</span></div>';
+    });
+    h += '</div>';
+  });
+  const odd = slot.filter(r => (cfg.dates || []).indexOf(r.date) < 0);
+  if (odd.length) h += '<div class="day"><p class="dn">설정에 없는 날짜 <span class="tag">확인</span></p>' + odd.map(r => '<div class="slot"><span class="t">' + esc(r.time) + '</span><span>' + esc(r.date) + ' · ' + esc(r.name || r.sid) + '</span></div>').join('') + '</div>';
+  $('byDay').innerHTML = h;
+  $('etc').innerHTML = etc.length ? '<table><tr><th>학생</th><th>원하는 날짜</th><th>사유</th></tr>' +
+    etc.map(r => '<tr><td>' + esc(r.name) + '<br><span class="empty">' + esc(r.sid) + '</span></td><td>' + esc(r.etcDate) + '</td><td>' + esc(r.reason) + '</td></tr>').join('') + '</table>' : '<p class="empty">없음</p>';
+  $('none').innerHTML = targets.length ? (none.length ? none.map(esc).join(' · ') : '<p class="empty">모두 응답</p>') : '<p class="empty">설문관리 N열에 학번 대상이 없어 계산하지 않습니다.</p>';
+  $('all').innerHTML = '<tr><th>학번</th><th>이름</th><th>선택</th><th>제출일시</th><th>수정</th></tr>' +
+    rows.sort((a, b) => a.sid.localeCompare(b.sid)).map(r => '<tr><td>' + esc(r.sid) + '</td><td>' + esc(r.name) + '</td><td>' +
+      (r.choice === '기타' ? '<span class="tag">기타</span> ' + esc(r.etcDate) : esc(md(r.date)) + ' ' + esc(r.time)) +
+      '</td><td>' + esc(r.at) + '</td><td>' + esc(r.edits || '0') + '</td></tr>').join('');
+  $('msg').style.display = 'none'; $('main').style.display = 'block';
+}
+$('pick').addEventListener('change', render);
+$('rf').addEventListener('click', load);
+load();
+</script>
+</body>
+</html>

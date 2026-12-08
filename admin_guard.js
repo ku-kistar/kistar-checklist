@@ -25,6 +25,7 @@
     'admin.html':               '성적입력',
     'admin_curriculum.html':    '개설과목',
     'admin_schedule.html':      '일정조사',
+    'admin_booking.html':       '방문예약',       // 2026-12-08 방문 예약 현황 (Booking.gs)
     'admin_bulk_pdf.html':      '서류조회',
     'admin_mileage_input.html': '마일리지입력',   // T46 비교과 담당자 입력 화면 (만들면 자동 적용)
     'hub_course.html':          '교과목허브',
