@@ -13,7 +13,7 @@
      캘린더 GAS는 읽기 전용이라 그대로 둔다.
   3. 브라우저 저장소(localStorage·sessionStorage)를 「stg:」 앞머리로 분리 — 같은 주소(github.io)의
      실제 화면 로그인과 섞이지 않게.
-  4. 맨 위 빨간 띠 「시험용」 · 검색 차단(noindex) · 실제 주소로 가는 절대 링크는 stg/ 로 바꾼다.
+  4. 맨 아래 빨간 띠 「시험용」 (2026-12-08 위 → 아래: 상단 고정 메뉴·로그아웃 버튼을 가려서) · 검색 차단(noindex) · 실제 주소로 가는 절대 링크는 stg/ 로 바꾼다.
 
 stg/ 는 이 스크립트가 만든다. stg/ 안 파일을 직접 고치지 말 것 — 실제 파일을 고친 뒤 다시 만든다.
 """
@@ -41,8 +41,8 @@ s.getItem=function(x){return g(P+x)};s.setItem=function(x,v){return st(P+x,v)};s
 s.clear=function(){for(var i=s.length-1;i>=0;i--){var y=k(i);if(y&&y.indexOf(P)===0)r(y)}};}catch(e){}});
 document.addEventListener('DOMContentLoaded',function(){var b=document.createElement('div');
 b.textContent='시험용(스테이징) 화면 — 실제 학생 화면이 아닙니다 · 학생에게 공유 금지'+(localStorage.getItem('kistar_stg_hub')?'':' · 시험용 GAS 주소 미설정(setup.html)');
-b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#c62828;color:#fff;font:700 12px/1.6 "Malgun Gothic",sans-serif;text-align:center;padding:2px 6px;pointer-events:none';
-document.body.appendChild(b);document.body.style.paddingTop=(parseInt(getComputedStyle(document.body).paddingTop)||0)+22+'px';});})();
+b.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:2147483647;background:#c62828;color:#fff;font:700 12px/1.6 "Malgun Gothic",sans-serif;text-align:center;padding:2px 6px;pointer-events:none';
+document.body.appendChild(b);document.body.style.paddingBottom=(parseInt(getComputedStyle(document.body).paddingBottom)||0)+22+'px';});})();
 </script>
 """
 
