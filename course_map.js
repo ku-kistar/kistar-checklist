@@ -841,8 +841,23 @@ var CSS = [
   '#kv-panel .kv-card.ok .kv-num{color:#2d7a4f}#kv-panel .kv-card.pl .kv-num{color:#b25b00}',
   '#kv-panel .kv-sub{font-size:11.5px;color:#5f6b7a;margin-top:2px;line-height:1.55}',
   '#kv-panel ul.kv-need{margin:6px 0 0;padding-left:16px;font-size:12px;line-height:1.7;color:#7a4b06}',
-  '#kv-panel .kv-legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11.5px;color:#3d4a5c;margin:10px 0 2px}',
-  '#kv-panel .kv-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}',
+  /* ★ 2026-12-09 범례 — 팝업 대신 실제 과목 줄과 같은 모양(체크 색 + 배지)으로 보여 준다 */
+  '.kv-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 4px;padding-top:10px;border-top:1px dashed #dde6f0}',
+  '.kv-lg{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#4a5566;line-height:1.4}',
+  '.kv-lg .kv-lg-s{display:inline-flex;align-items:center;gap:4px;border-radius:7px;padding:3px 7px 3px 5px;white-space:nowrap}',
+  '.kv-lg .kv-lg-c{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:4px;flex:0 0 auto}',
+  '.kv-lg .kv-lg-c svg{width:10px;height:10px}',
+  '.kv-lg .kv-tag{margin-left:0!important}',
+  '.kv-lg.ok .kv-lg-s{background:#edf7f1}.kv-lg.ok .kv-lg-c{background:#2d7a4f}',
+  '.kv-lg.now .kv-lg-s{background:#eaf2fd}.kv-lg.now .kv-lg-c{background:#2b6cc4}',
+  '.kv-lg.plan .kv-lg-s{background:#fff6ec}.kv-lg.plan .kv-lg-c{background:#e08a1e}',
+  '.kv-lg.over .kv-lg-s{background:#f4f5f7}.kv-lg.over .kv-lg-c{background:#9aa3ae}',
+  '#kv-panel .kv-hint{font-size:12px;color:#5f6b7a;line-height:1.6;margin-top:10px}',
+  '#kv-bar .kv-lgbtn{background:#fff;color:#1f3a5f;border:1px solid #c9d9ec!important;padding:8px 12px;font-size:12.5px;min-height:40px}',
+  '#kv-bar .kv-lgbtn[aria-expanded="true"]{background:#eef5fc}',
+  '#kv-lgpop{position:fixed;z-index:901;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom));width:min(380px,calc(100vw - 20px));box-sizing:border-box;background:#fff;border:1px solid #c9d9ec;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.12);padding:12px 14px;font-family:"Noto Sans KR",sans-serif;word-break:keep-all}',
+  '#kv-lgpop .kv-legend{flex-direction:column;gap:8px;margin:0;padding:0;border:0}',
+  '#kv-lgpop .kv-lgpop-t{font-size:12.5px;font-weight:700;color:#1f3a5f;margin-bottom:8px}',
   '#kv-panel .kv-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}',
   '#kv-panel button,#kv-bar button{font-family:inherit;border:none;border-radius:8px;padding:10px 16px;font-size:13px;font-weight:700;cursor:pointer;min-height:44px}',
   '#kv-panel .kv-submit,#kv-bar .kv-submit{background:#1f3a5f;color:#fff}',
@@ -874,7 +889,7 @@ var CSS = [
   '#kv-bar .kv-bar-t{font-size:13px;color:#1f3a5f;font-weight:700}',
   'body.kv-on{padding-bottom:72px}',
   'body.kv-on .kv-sec .kv-s{display:none}',
-  '@media (max-width:600px){#kv-panel .kv-cards{grid-template-columns:1fr}#kv-panel .kv-num{font-size:22px}#kv-panel{padding:0 10px}body.kv-on .kv-sec{font-size:10.5px;padding:2px 7px}body.kv-on .kv-sec .kv-l{display:none}body.kv-on .section-title{white-space:normal;overflow:visible;min-width:0;line-height:1.3;word-break:keep-all}body.kv-on .kv-sec{flex-shrink:0}body.kv-on .kv-sec .kv-s{display:inline}#kv-bar .kv-bar-t{font-size:12px}}',
+  '@media (max-width:600px){#kv-panel .kv-cards{grid-template-columns:1fr}#kv-panel .kv-num{font-size:22px}#kv-panel{padding:0 10px}body.kv-on .kv-sec{font-size:10.5px;padding:2px 7px}body.kv-on .kv-sec .kv-l{display:none}body.kv-on .section-title{white-space:normal;overflow:visible;min-width:0;line-height:1.3;word-break:keep-all}body.kv-on .kv-sec{flex-shrink:0}body.kv-on .kv-sec .kv-s{display:inline}#kv-bar .kv-bar-t{font-size:12px}#kv-bar{gap:8px}#kv-bar .kv-lgbtn{padding:8px 10px}.kv-legend{gap:6px 10px}.kv-lg{font-size:11.5px}}',
   '@media print{#kv-bar,#kv-panel .kv-btns{display:none!important}}'
 ].join('\n');
 
@@ -1029,11 +1044,8 @@ function _render(dept, r, ctx) {
   cards.appendChild(c1); cards.appendChild(c2);
   var wrapBox = el('div', 'kv-box');
   wrapBox.appendChild(cards);
-  var lg = el('div', 'kv-legend');
-  [['#2d7a4f','사업단 확인(성적) — 잠금'],['#2b6cc4','이번 학기 수강 중'],['#e08a1e','내 계획 — 눌러서 체크'],['#9aa3ae','이수했지만 학점 미반영(상한·충족 초과)']]
-    .forEach(function (x) { var s = el('span'); var i = el('i'); i.style.background = x[0]; s.appendChild(i); s.appendChild(document.createTextNode(x[1])); lg.appendChild(s); });
-  wrapBox.appendChild(lg);
-  wrapBox.appendChild(el('div', 'kv-sub', '남은 과목을 눌러 「계획」으로 체크해 볼 수 있습니다(이 기기에 저장). 계획을 사업단에 알리고 싶을 때만 「이수 계획 제출」을 눌러 주세요 — 계획을 체크하면 버튼이 나타납니다. 계획은 학점 인정과는 관계없습니다. 수강 중 과목은 성적이 나오면 사업단 확인으로 바뀝니다.'));
+  wrapBox.appendChild(_legend());
+  wrapBox.appendChild(el('div', 'kv-hint', '남은 과목을 누르면 「계획」으로 체크됩니다(이 기기에 저장 · 학점 인정과는 무관). 사업단에 알리고 싶을 때만 「이수 계획 제출」을 눌러 주세요.'));
   var btns = el('div', 'kv-btns');
   var sb = el('button', 'kv-submit', '이수 계획 제출'); sb.type = 'button';
   btns.appendChild(sb);
@@ -1044,6 +1056,14 @@ function _render(dept, r, ctx) {
 
   var bar = el('div'); bar.id = 'kv-bar';
   var bt = el('span', 'kv-bar-t', ''); bar.appendChild(bt);
+  var lb = el('button', 'kv-lgbtn', '색 안내'); lb.type = 'button'; lb.setAttribute('aria-expanded', 'false'); bar.appendChild(lb);
+  var pop = el('div'); pop.id = 'kv-lgpop'; pop.style.display = 'none';
+  pop.appendChild(el('div', 'kv-lgpop-t', '과목 줄 색의 뜻'));
+  pop.appendChild(_legend());
+  document.body.appendChild(pop);
+  var setPop = function (on) { pop.style.display = on ? '' : 'none'; lb.setAttribute('aria-expanded', on ? 'true' : 'false'); };
+  lb.addEventListener('click', function (ev) { ev.stopPropagation(); setPop(pop.style.display === 'none'); });
+  document.addEventListener('click', function (ev) { if (pop.style.display !== 'none' && !pop.contains(ev.target) && ev.target !== lb) setPop(false); });
   var sb2 = el('button', 'kv-submit', '이수 계획 제출'); sb2.type = 'button'; bar.appendChild(sb2);
   document.body.appendChild(bar);
   if (r.lastPlan && r.lastPlan.date) msg.textContent = '마지막 제출: ' + r.lastPlan.date;
@@ -1152,10 +1172,31 @@ function _render(dept, r, ctx) {
       }).catch(function () { sb.disabled = sb2.disabled = false; msg.textContent = '⚠ 응답이 없어 제출 여부를 확인하지 못했습니다. 잠시 후 다시 눌러 주세요.'; });
   };
   sb.addEventListener('click', submit); sb2.addEventListener('click', function () { submit(); try { box.scrollIntoView({ behavior: 'smooth' }); } catch (e) {} });
-  if (!ctx.preview && !ctx.otherDept) _notice();   // ★ 2026-12-07 공개 안내 (학생 1회)
+  // ★ 2026-12-09 첫 화면 안내 팝업(_notice)은 띄우지 않는다 — 범례가 위 요약 상자와 하단 「색 안내」에 늘 있다
 }
 
-/* ★ 2026-12-07 이수 내역 공개 안내 — 학생에게 한 번만 띄운다 (「확인」 누르면 이 기기에서 다시 안 뜸) */
+/* ★ 2026-12-09 범례 — 실제 과목 줄의 체크 색·배지와 똑같이 그린다 */
+function _legend() {
+  var lg = el('div', 'kv-legend');
+  [['ok', '사업단 확인', true, '성적으로 확인 · 바꿀 수 없음'],
+   ['now', '수강 중', false, '이번 학기 · 성적 나오면 초록으로'],
+   ['plan', '계획', false, '내가 체크 · 다시 누르면 해제'],
+   ['over', '이수 · 학점 미반영', false, '영역 상한 초과 등']].forEach(function (x) {
+    var it = el('span', 'kv-lg ' + x[0]);
+    var smp = el('span', 'kv-lg-s');
+    var cb = el('span', 'kv-lg-c');
+    cb.innerHTML = '<svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2l2.3 2.3 4.7-4.9"/></svg>';
+    smp.appendChild(cb);
+    smp.appendChild(el('span', 'kv-tag ' + x[0], x[1]));
+    if (x[2]) smp.appendChild(el('span', 'kv-tag lock', '🔒'));
+    it.appendChild(smp);
+    it.appendChild(el('span', '', x[3]));
+    lg.appendChild(it);
+  });
+  return lg;
+}
+
+/* (2026-12-09부터 쓰지 않음) ★ 2026-12-07 이수 내역 공개 안내 — 학생에게 한 번만 띄운다 (「확인」 누르면 이 기기에서 다시 안 뜸) */
 function _notice() {
   var K = 'kv_notice_20261207';
   try { if (localStorage.getItem(K)) return; } catch (e) { return; }
