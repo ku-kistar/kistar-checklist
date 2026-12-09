@@ -832,6 +832,21 @@ var CSS = [
   '#kv-panel,#kv-freenote,#kv-bar{word-break:keep-all;overflow-wrap:break-word}',   // 8차 — 안내 글도 단어 단위로 줄바꿈
   '#kv-panel .kv-note{white-space:pre-line;font-size:12.5px;line-height:1.7;color:#3d4a5c;background:#f5f8fc;border:1px solid #dde6f0;border-radius:10px;padding:10px 14px}',
   '#kv-panel .kv-warn{background:#fff8ed;border-color:#f0d9a8;color:#7a4b06}',
+  /* ★ 2026-12-09 불러오는 중 — 위 상자 + 하단 고정 바. 불러오는 동안 예전 자가 체크 카드(0/36 · 이수현황 제출)는 숨긴다 */
+  '#kv-panel .kv-load{display:flex;align-items:center;gap:10px;white-space:normal;background:#eaf2fd;border-color:#b9d1f3;color:#1d4f95;font-weight:700;font-size:13.5px}',
+  '.kv-spin{flex:0 0 auto;width:16px;height:16px;border-radius:50%;border:2.5px solid #b9d1f3;border-top-color:#2b6cc4;animation:kvspin .8s linear infinite}',
+  '@keyframes kvspin{to{transform:rotate(360deg)}}',
+  '@keyframes kvpulse{0%,100%{transform:translateY(0)}30%{transform:translateY(-4px)}60%{transform:translateY(2px)}}',
+  'body.kv-loading #progressWrap,body.kv-loading #floatCard,body.kv-loading #sec-submit,body.kv-loading #resetBtn{display:none!important}',
+  'body.kv-loading{padding-bottom:72px}body.kv-loading.kv-failing{padding-bottom:150px}',
+  'body.kv-loading .section-status,body.kv-loading .section-credits,body.kv-loading .track-status,body.kv-loading #recogCapLabel,body.kv-loading #freeCapLabel{display:none!important}',   // 불러오는 동안 「미충족 · 0/12학점」 같은 자가 체크 숫자도 감춤
+  '#kv-loadbar{position:fixed;left:0;right:0;bottom:0;z-index:902;background:#1f3a5f;color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));font-family:"Noto Sans KR",sans-serif;font-size:14px;font-weight:700;box-shadow:0 -4px 16px rgba(0,0,0,.12);word-break:keep-all;text-align:center;line-height:1.45}',
+  '#kv-loadbar .kv-spin{border-color:rgba(255,255,255,.35);border-top-color:#fff}',
+  '#kv-loadbar.kv-poke{animation:kvpulse .45s ease}',
+  '#kv-loadbar.kv-fail{background:#fff8ed;color:#7a4b06;border-top:1px solid #f0d9a8;flex-wrap:wrap}',
+  '#kv-loadbar button{font-family:inherit;border:0;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;min-height:40px}',
+  '#kv-loadbar .kv-rl{background:#1f3a5f;color:#fff}#kv-loadbar .kv-x{background:#fff;color:#7a4b06;border:1px solid #f0d9a8}',
+  '@media (max-width:600px){#kv-loadbar{font-size:13px;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}}',
   '#kv-panel .kv-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
   '#kv-panel .kv-card{border-radius:10px;padding:12px 14px}',
   '#kv-panel .kv-card.ok{background:#edf7f1;border:1px solid #b7e4c7}',
@@ -890,7 +905,7 @@ var CSS = [
   'body.kv-on{padding-bottom:72px}',
   'body.kv-on .kv-sec .kv-s{display:none}',
   '@media (max-width:600px){#kv-panel .kv-cards{grid-template-columns:1fr}#kv-panel .kv-num{font-size:22px}#kv-panel{padding:0 10px}body.kv-on .kv-sec{font-size:10.5px;padding:2px 7px}body.kv-on .kv-sec .kv-l{display:none}body.kv-on .section-title{white-space:normal;overflow:visible;min-width:0;line-height:1.3;word-break:keep-all}body.kv-on .kv-sec{flex-shrink:0}body.kv-on .kv-sec .kv-s{display:inline}#kv-bar .kv-bar-t{font-size:12px}#kv-bar{gap:8px}#kv-bar .kv-lgbtn{padding:8px 10px}.kv-legend{gap:6px 10px}.kv-lg{font-size:11.5px}}',
-  '@media print{#kv-bar,#kv-panel .kv-btns{display:none!important}}'
+  '@media print{#kv-bar,#kv-loadbar,#kv-lgpop,#kv-panel .kv-btns{display:none!important}}'
 ].join('\n');
 
 function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
@@ -928,8 +943,38 @@ function myView(dept) {
       ? { action: 'getStudyViewAdmin', studentId: sid, reqId: a2.studentId, reqBirth: tok }
       : { action: 'getMyCourses', studentId: sid, birthDate: birth };
     var box = _panel(dept);
-    var wait = el('div', 'kv-note', '사업단 확인 이수 내역을 불러오는 중… (잠시 후 과목을 눌러 주세요)'); box.appendChild(wait);
+    var wait = el('div', 'kv-note kv-load'); wait.appendChild(el('span', 'kv-spin'));
+    var waitT = el('span', '', '사업단 확인 이수 내역을 불러오는 중입니다… 잠시만 기다려 주세요'); wait.appendChild(waitT);
+    box.appendChild(wait);
+    var lbar = null, lbarT = null, slowT = null, pokeT = null, baseTxt = '사업단 확인 이수 내역을 불러오는 중… 잠시만 기다려 주세요';
     if (otherDept) { box.style.display = 'none'; }
+    else {
+      // ★ 2026-12-09 — 스크롤 위치와 상관없이 보이게 하단에 고정 표시 · 예전 0/36 카드는 숨김
+      document.body.classList.add('kv-loading');
+      lbar = el('div'); lbar.id = 'kv-loadbar'; lbar.setAttribute('role', 'status');
+      lbar.appendChild(el('span', 'kv-spin')); lbarT = el('span', '', '사업단 확인 이수 내역을 불러오는 중… 잠시만 기다려 주세요'); lbar.appendChild(lbarT);
+      document.body.appendChild(lbar);
+      slowT = setTimeout(function () {             // 8초 넘으면 멈춘 게 아니라는 걸 알린다
+        baseTxt = '조금 더 걸리고 있습니다… 화면을 닫지 말고 기다려 주세요';
+        if (lbarT) lbarT.textContent = baseTxt; waitT.textContent = baseTxt;
+      }, 8000);
+    }
+    // 실패 — 하단 바를 안내로 바꾸고(새로고침 · 닫기), 닫으면 예전 직접 체크 화면으로 돌아간다
+    var failBar = function (text) {
+      if (!lbar) { document.body.classList.remove('kv-loading'); return; }
+      while (lbar.firstChild) lbar.removeChild(lbar.firstChild);
+      lbar.className = 'kv-fail'; document.body.classList.add('kv-failing');
+      lbar.appendChild(el('span', '', text));
+      var rl = el('button', 'kv-rl', '새로고침'); rl.type = 'button'; rl.addEventListener('click', function () { location.reload(); });
+      var x = el('button', 'kv-x', '닫기'); x.type = 'button';
+      x.addEventListener('click', function () { if (lbar.parentNode) lbar.parentNode.removeChild(lbar); lbar = null; document.body.classList.remove('kv-loading', 'kv-failing'); });
+      lbar.appendChild(rl); lbar.appendChild(x);
+    };
+    var endLoad = function () {                     // 성공·안내 화면 — 하단 표시를 걷는다 (kv-on 이면 예전 카드는 계속 숨김)
+      clearTimeout(slowT);
+      if (lbar && lbar.parentNode) lbar.parentNode.removeChild(lbar); lbar = null;
+      document.body.classList.remove('kv-loading');
+    };
     // 불러오는 동안 과목 클릭을 막는다 — 덧입히기 전에 누른 직접 체크가 저장됐다가 화면에서 사라져 보이는 것 방지 (점검팀 ③)
     var loading = true;
     var blocker = function (ev) {
@@ -937,22 +982,45 @@ function myView(dept) {
       var row = ev.target && ev.target.closest && ev.target.closest('.course-row');
       if (!row) return;
       ev.stopPropagation(); ev.preventDefault();
+      if (lbar && lbarT && lbar.className !== 'kv-fail') {   // ★ 2026-12-09 눌렀을 때 반응 — 아직 불러오는 중임을 알린다
+        lbarT.textContent = '아직 불러오는 중입니다 — 다 불러온 뒤에 과목을 눌러 주세요';
+        lbar.classList.remove('kv-poke'); void lbar.offsetWidth; lbar.classList.add('kv-poke');
+        clearTimeout(pokeT);
+        pokeT = setTimeout(function () { if (lbarT && lbar && lbar.className !== 'kv-fail') lbarT.textContent = baseTxt; }, 2500);
+      }
     };
     document.addEventListener('click', blocker, true);
     var release = function () { loading = false; document.removeEventListener('click', blocker, true); };
     _jsonp(params, 25000).then(function (r) {
       box.removeChild(wait);
-      if (!r || r.status !== 'ok') { release(); if (!otherDept) box.appendChild(el('div', 'kv-note kv-warn', (r && r.message) || '이수 내역을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.')); return; }
+      if (!r || r.status !== 'ok') {
+        release(); clearTimeout(slowT);
+        var m = (r && r.message) || '이수 내역을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.';
+        if (!otherDept) { box.appendChild(el('div', 'kv-note kv-warn', m + ' (아래 「닫기」를 누르면 직접 체크 화면으로 돌아갑니다)')); failBar(m); }
+        return;
+      }
       // 직접 체크 복원(restoreState · 0.1초)이 끝난 뒤 덧입힌다
       setTimeout(function () {
         try { _render(dept, r, { preview: isPreview, sid: sid, birth: birth, otherDept: otherDept }); }
-        finally { release(); }
+        catch (eR) {                               // 그리다 멈추면 반쯤 그린 화면을 걷고 예전 직접 체크 화면으로
+          try { console.warn('[KV] 그리기 오류', eR); } catch (e2) {}
+          try {
+            document.body.classList.remove('kv-on');
+            ['kv-bar', 'kv-lgpop'].forEach(function (id) { var x = document.getElementById(id); if (x && x.parentNode) x.parentNode.removeChild(x); });
+            document.querySelectorAll('.kv-tag,.kv-sec,#kv-freenote').forEach(function (x) { if (x.parentNode) x.parentNode.removeChild(x); });
+            document.querySelectorAll('.course-row.kv-ok,.course-row.kv-now,.course-row.kv-over,.course-row.kv-plan').forEach(function (x) { x.classList.remove('kv-ok', 'kv-now', 'kv-over', 'kv-plan'); });
+            while (box.firstChild) box.removeChild(box.firstChild);
+            box.appendChild(el('div', 'kv-note kv-warn', '사업단 확인 이수 내역을 표시하지 못했습니다. 잠시 후 새로고침해 주세요. 아래는 직접 체크 화면입니다.'));
+          } catch (e3) {}
+        }
+        finally { release(); endLoad(); }
       }, 400);
     }).catch(function () {
-      release();
-      box.removeChild(wait);
+      release(); clearTimeout(slowT);
+      if (wait.parentNode) box.removeChild(wait);
       if (otherDept) return;
-      box.appendChild(el('div', 'kv-note kv-warn', '이수 내역을 불러오지 못했습니다 (인터넷 연결 확인 후 새로고침). 아래는 직접 체크 화면입니다.'));
+      box.appendChild(el('div', 'kv-note kv-warn', '사업단 확인 이수 내역을 불러오지 못했습니다. 잠시 후 새로고침해 주세요. (아래 「닫기」를 누르면 직접 체크 화면으로 돌아갑니다)'));
+      failBar('사업단 확인 이수 내역을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.');
     });
   };
   if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
@@ -1061,9 +1129,13 @@ function _render(dept, r, ctx) {
   pop.appendChild(el('div', 'kv-lgpop-t', '과목 줄 색의 뜻'));
   pop.appendChild(_legend());
   document.body.appendChild(pop);
-  var setPop = function (on) { pop.style.display = on ? '' : 'none'; lb.setAttribute('aria-expanded', on ? 'true' : 'false'); };
+  var setPop = function (on) {
+    if (on) pop.style.bottom = 'calc(' + (bar.offsetHeight + 8) + 'px + env(safe-area-inset-bottom))';   // 하단 바 높이에 맞춰 띄움(바가 두 줄이 돼도 안 겹침)
+    pop.style.display = on ? '' : 'none'; lb.setAttribute('aria-expanded', on ? 'true' : 'false');
+  };
   lb.addEventListener('click', function (ev) { ev.stopPropagation(); setPop(pop.style.display === 'none'); });
-  document.addEventListener('click', function (ev) { if (pop.style.display !== 'none' && !pop.contains(ev.target) && ev.target !== lb) setPop(false); });
+  // 캡처 단계 — 과목 줄을 눌러도(계획 체크 처리기가 전파를 멈춰도) 닫힌다
+  document.addEventListener('click', function (ev) { if (pop.style.display !== 'none' && !pop.contains(ev.target) && ev.target !== lb) setPop(false); }, true);
   var sb2 = el('button', 'kv-submit', '이수 계획 제출'); sb2.type = 'button'; bar.appendChild(sb2);
   document.body.appendChild(bar);
   if (r.lastPlan && r.lastPlan.date) msg.textContent = '마지막 제출: ' + r.lastPlan.date;
