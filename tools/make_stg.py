@@ -15,10 +15,6 @@
      실제 화면 로그인과 섞이지 않게.
   4. 맨 아래 빨간 띠 「시험용」 (2026-12-08 위 → 아래: 상단 고정 메뉴·로그아웃 버튼을 가려서) · 검색 차단(noindex) · 실제 주소로 가는 절대 링크는 stg/ 로 바꾼다.
 
-  5. 홈 화면 설치형 앱(2026-12-10) — 실제 대문에 아직 없으면 tools/app/ 의 아이콘·설정을 시험용 대문에만 넣는다.
-     실제에 반영할 때: tools/app/ → app/ 로 복사 + manifest.json 은 맨 위로 + APP_HEAD 를 portal_survey.html <head> 에 넣는다.
-     그 뒤에는 실제 것을 그대로 복사하고, 시험용은 앱 이름만 「KI-STAR 시험용」으로 바꾼다.
-
 stg/ 는 이 스크립트가 만든다. stg/ 안 파일을 직접 고치지 말 것 — 실제 파일을 고친 뒤 다시 만든다.
 """
 import os, re, shutil, sys
@@ -32,7 +28,7 @@ BLOCK = {
     'AKfycbxOQp1tb6g5jWrXxpWLguD9ijxHUJciej04eUDapRivQjHwPZ2xbh7ZMZeYTNQBv-Ft': '외부마일리지 폼 응답 GAS',
 }
 SITE = 'https://ku-kistar.github.io/kistar-checklist/'
-SKIP = {'calendar.html'}          # 캘린더는 별개 시스템 — 시험용 대상 아님
+SKIP = {'calendar.html', 'admin_app.html'}   # 캘린더는 별개 시스템 · admin_app 은 관리자 휴대폰 설치용(T231) — 시험용 대상 아님
 
 HUB_EXPR = "(localStorage.getItem('kistar_stg_hub')||'https://stg-not-set.invalid/exec')"
 BLOCK_URL = 'https://stg-blocked.invalid/exec'
@@ -46,7 +42,6 @@ s.clear=function(){for(var i=s.length-1;i>=0;i--){var y=k(i);if(y&&y.indexOf(P)=
 document.addEventListener('DOMContentLoaded',function(){var b=document.createElement('div');
 b.textContent='시험용(스테이징) 화면 — 실제 학생 화면이 아닙니다 · 학생에게 공유 금지'+(localStorage.getItem('kistar_stg_hub')?'':' · 시험용 GAS 주소 미설정(setup.html)');
 b.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:2147483647;background:#c62828;color:#fff;font:700 12px/1.6 "Malgun Gothic",sans-serif;text-align:center;padding:2px 6px;pointer-events:none';
-if(!localStorage.getItem('kistar_stg_hub')){b.style.pointerEvents='auto';b.style.cursor='pointer';b.onclick=function(){location.href='setup.html'}}
 document.body.appendChild(b);document.body.style.paddingBottom=(parseInt(getComputedStyle(document.body).paddingBottom)||0)+22+'px';});})();
 </script>
 """
@@ -71,36 +66,6 @@ localStorage.setItem(K,v);m.textContent='저장했습니다.'}
 function clr(){localStorage.removeItem(K);u.value='';m.textContent='지웠습니다.'}
 </script></body></html>
 """
-
-
-# 홈 화면 설치형 앱 — 대문 <head> 에 넣는 줄 (실제 반영 때도 같은 줄을 쓴다)
-APP_HEAD = """<link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" sizes="48x48" href="app/favicon-48.png">
-<link rel="apple-touch-icon" href="app/apple-touch-icon.png">
-<meta name="theme-color" content="#0b1f3a">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="KI-STAR">
-<script src="app/app.js" defer></script>
-"""
-
-
-def build_app():
-    """아이콘·설정 파일 복사 — 실제(app/)가 있으면 그것, 없으면 tools/app/"""
-    live = os.path.isdir(os.path.join(ROOT, 'app'))
-    src = os.path.join(ROOT, 'app') if live else os.path.join(ROOT, 'tools', 'app')
-    shutil.copytree(src, os.path.join(OUT, 'app'), ignore=shutil.ignore_patterns('manifest.json'))
-    mf = os.path.join(ROOT, 'manifest.json') if live else os.path.join(src, 'manifest.json')
-    t = open(mf, encoding='utf-8').read()
-    t = t.replace('"KI-STAR 데이터허브"', '"KI-STAR 시험용"').replace('"short_name": "KI-STAR"', '"short_name": "KI-STAR 시험용"')
-    open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8').write(t)
-    p = os.path.join(OUT, 'portal_survey.html')
-    h = open(p, encoding='utf-8').read()
-    if 'rel="manifest"' not in h:
-        h = h.replace('<title>', APP_HEAD + '<title>', 1)
-    h = h.replace('apple-mobile-web-app-title" content="KI-STAR"', 'apple-mobile-web-app-title" content="KI-STAR 시험용"')
-    open(p, 'w', encoding='utf-8').write(h)
 
 
 def convert(text, is_html):
@@ -152,7 +117,6 @@ def build():
         n += 1
     if os.path.isdir(os.path.join(ROOT, 'cert_assets')):
         shutil.copytree(os.path.join(ROOT, 'cert_assets'), os.path.join(OUT, 'cert_assets'))
-    build_app()
     open(os.path.join(OUT, 'setup.html'), 'w', encoding='utf-8').write(SETUP)
     print('stg/ 화면 %d개 + setup.html' % n)
     return check()

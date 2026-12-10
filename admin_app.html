@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<!-- 관리자 휴대폰 설치용 페이지 (2026-12-10 · 작업현황 T231) — 관리자만 쓴다. 다른 화면에서 링크하지 않는다.
+     설치하면 앱이 데이터허브 대문(portal_survey.html?admin)을 연다. 대문 파일은 바꾸지 않았다. 개인정보·주소·비밀번호 없음 -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>KI-STAR</title>
+<link rel="manifest" href="app/manifest.json">
+<link rel="icon" type="image/png" sizes="48x48" href="app/favicon-48.png">
+<link rel="apple-touch-icon" href="app/apple-touch-icon.png">
+<meta name="theme-color" content="#0b1f3a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="KI-STAR">
+<script>
+/* 설치한 앱으로 이 페이지가 열리면 바로 대문으로 보낸다 */
+if (navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) location.replace('portal_survey.html?admin');
+</script>
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#0b1f3a;color:#fff;font-family:'Noto Sans KR','Malgun Gothic','맑은 고딕',-apple-system,sans-serif;word-break:keep-all}
+main{width:100%;max-width:380px;text-align:center}
+img{width:112px;height:112px;border-radius:25px}
+h1{font-size:22px;margin:18px 0 22px}
+dl{text-align:left;background:rgba(255,255,255,.07);border-radius:14px;padding:18px 20px;font-size:15px;line-height:1.6}
+dt{font-weight:700;color:#7dd3fc}dd{margin:0 0 12px}dd:last-child{margin:0}
+a{display:inline-block;margin-top:22px;padding:12px 18px;color:#7dd3fc;font-size:15px}
+</style>
+</head>
+<body>
+<main>
+  <img src="app/icon-192.png" alt="KI-STAR 앱 아이콘">
+  <h1>홈 화면에 추가하세요</h1>
+  <dl>
+    <dt>갤럭시 (크롬)</dt><dd>오른쪽 위 ⋮ → 「홈 화면에 추가」</dd>
+    <dt>아이폰 (사파리)</dt><dd>공유 버튼 → 「홈 화면에 추가」</dd>
+  </dl>
+  <a href="portal_survey.html?admin">설치하지 않고 데이터허브 열기</a>
+</main>
+</body>
+</html>
