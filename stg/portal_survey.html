@@ -627,6 +627,9 @@ html.todo-only.todo-ready #todo-only-note{display:none}
 .ext-item.status-hold{background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.35);border-left:3px solid #f59e0b}
 .ext-item.status-rej{border-left:3px solid #c8392b}
 .ext-status-hold{background:rgba(245,158,11,.22);color:#fbbf24}
+.ext-more-btn{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:8px;padding:8px 14px;border-radius:8px;background:#f59e0b;color:#1a1203;font-size:13.5px;font-weight:700;text-decoration:none}
+.ext-more-btn:hover{background:#fbbf24}
+.ext-more-note{font-size:11.5px;color:rgba(255,255,255,.6);line-height:1.5;margin-top:5px}
 .ext-item-msg.msg-alert{color:rgba(255,255,255,.88);font-size:12.5px;font-weight:500;background:rgba(255,255,255,.05);border-radius:6px;padding:7px 9px;margin-top:6px;border-top:none}
 .msg-label{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.5px;padding:1px 6px;border-radius:4px;background:rgba(245,158,11,.25);color:#fbbf24;margin-right:6px;vertical-align:1px}
 .status-rej .msg-label{background:rgba(200,57,43,.3);color:#ff8a80}
@@ -4066,6 +4069,28 @@ function _extSem(r) {
   return /\d{4}\D+\d/.test(String(r['제출일시'] || '')) ? prevSem_(CUR_SEM) : CUR_SEM;
 }
 
+/* 추가 증빙 올리기 (2026-12-10 · T09) — 「확인 필요」(보류) 카드 · 안내 문구에 「추가 증빙 올리기」가 있는 카드에서 외부활동 구글폼을 미리 채워 연다.
+   학생은 학년/학기·파일·동의만 넣는다. 판정대기 탭에는 「[보완] 활동명」 · 0점 새 줄로 들어오고, 관리자가 원래 건에 맞춰 본다.
+   폼을 새로 만들면(학기 전환) 주소와 entry 번호를 함께 바꾼다. */
+const EXT_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSfHwybNDSTGaYxCctCnoTDxXWas0gEPtziaC8v9lmvN-g106w/viewform';
+function _extDay(v) { const m = String(v || '').match(/^\d{4}\D{1,3}\d{1,2}\D{1,3}\d{1,2}/); return m ? m[0] : ''; }
+function _extMoreUrl(r) {
+  const a = checkAuth() || {};
+  const day = _extDay(r['제출일시']);
+  const own = !_admPrevSid;   // 관리자 미리보기에서는 관리자 이름·학과를 넣지 않는다
+  const v = {
+    '1884265043': r['이름'] || (own ? a.name : '') || '',
+    '1356850866': r['학번'] || '',
+    '1212348438': own ? (a.dept || '') : '',
+    '670438249':  '[보완] ' + String(r['프로그램명'] || '').replace(/\s+/g, ' ').trim(),
+    '322085640':  '이미 제출한 건의 추가 증빙',
+    '1876217830': '기타 · 해당 항목 없음 — 문의란에 설명 (0점)',
+    '1549909949': '0',
+    '1152170602': '추가 증빙 제출 (처음 제출일 ' + day + ')'
+  };
+  return EXT_FORM + '?usp=pp_url' + Object.keys(v).filter(k => v[k]).map(k => '&entry.' + k + '=' + encodeURIComponent(v[k])).join('');
+}
+
 function renderExtMileage(records) {
   // 선택한 학기 건만 (요약 카드·적립 내역과 같은 학기)
   const _semSel = (currentFilter && currentFilter !== 'all') ? currentFilter : CUR_SEM;
@@ -4109,7 +4134,7 @@ function renderExtMileage(records) {
     const st = r['판정상태'] || '';
     const map = statusMap[st] || statusMap['미판정'];
     const progName = r['프로그램명'] || '';
-    const date = (r['제출일시'] || '').slice(0,10);
+    const date = _extDay(r['제출일시']);   // 2026-12-10 「2026. 10. 2」가 「2026. 10.」로 잘리던 것
     // 보류·반려는 학생이 조치해야 하는 건 — 안내메모를 사유 박스로 강조한다
     const needAction = (st === '보류' || st === '반려');
     const isExcl = (st === '제외');
@@ -4135,6 +4160,8 @@ function renderExtMileage(records) {
       (studentMsg ? '<div class="ext-item-msg msg-alert">' +
         '<span class="msg-label">' + (needAction ? '사유' : '안내') + '</span>' +
         escHtml(studentMsg) + '</div>' : '') +
+      ((st === '보류' || (studentMsg && studentMsg.indexOf('추가 증빙 올리기') > -1)) ? '<a class="ext-more-btn" href="' + escHtml(_extMoreUrl(r)) + '" target="_blank" rel="noopener">📎 추가 증빙 올리기</a>' +
+        '<div class="ext-more-note">활동 정보는 미리 채워집니다. 학년/학기를 고르고 파일만 올려 주세요.</div>' : '') +
       (date ? '<div class="ext-item-date">제출일: ' + escHtml(date) + '</div>' : '');
     return div;
   }
