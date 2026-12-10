@@ -48,7 +48,7 @@ h1 .sub{display:block;font-size:13px;font-weight:400;color:var(--ink2);margin-to
 .stat b{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:600}
 .stat span{font-size:12px;color:var(--ink2)}
 .stat.goal b{color:var(--blue)}
-/* 활동계획서 제출 칩 (2026-10-13) — 마감 전 N/대상 · D-n / 마감 뒤 기한 내 제출 N명 */
+/* 활동계획서·결과보고서 제출 칩 (2026-10-13 · 12-10) — 마감 전 N/대상 · D-n / 마감 뒤 기한 내 제출 N명 */
 .stat.doc b{color:#8fd3a8}
 .stat.doc b small{font-size:12px;font-weight:500;color:var(--ink3)}
 .stat.doc .dd{font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;
@@ -541,25 +541,26 @@ function docDday(due){
   n = new Date(n.getFullYear(), n.getMonth(), n.getDate());
   return Math.round((d - n) / 86400000);
 }
-function docChip(){
-  var ph = DATA.docPhase && DATA.docPhase.plan;
+/* k — 0 활동계획서 · 1 결과보고서 (2026-12-10 결과보고서 칩 추가). 접수가 열리기 전에는 숨는다 */
+function docChip(k){
+  var ph = DATA.docPhase && DATA.docPhase[k ? 'report' : 'plan'], nm = k ? '결과보고서' : '활동계획서';
   if (DATA.closed || !ph || !ph.open) return '';
-  var c = docCount(0);
+  var c = docCount(k);
   if (!c.all) return '';                     // 구버전 GAS(서류 표시 없음) 대비
   if (ph.past)
     return '<div class="stat doc" title="마감 ' + esc(ph.due) + ' 기준 · 기한 후 제출 ' + c.late + '명">' +
-           '<b>' + c.ok + '</b><span>활동계획서 기한 내 제출</span></div>' + signChip(c);
+           '<b>' + c.ok + '</b><span>' + nm + ' 기한 내 제출</span></div>' + signChip(c, nm);
   var n = docDday(ph.due), dd = '';
   if (n !== null) dd = '<span class="dd' + (n <= 1 ? ' hot' : (n <= 3 ? ' near' : '')) + '">' +
                        (n <= 0 ? 'D-DAY' : 'D-' + n) + '</span>';
   return '<div class="stat doc" title="마감 ' + esc(ph.due) + '">' +
-         '<b>' + c.ok + '<small>/' + c.all + '</small></b><span>활동계획서 제출</span>' + dd + '</div>' + signChip(c);
+         '<b>' + c.ok + '<small>/' + c.all + '</small></b><span>' + nm + ' 제출</span>' + dd + '</div>' + signChip(c, nm);
 }
 /* 서명확인 — 냈지만 서명이 확인되지 않은 학생. 제출 수에 넣지 않고 따로 보인다 (0명이면 숨김) */
-function signChip(c){
+function signChip(c, nm){
   if (!c.nosign) return '';
   return '<div class="stat sign" title="제출했지만 서명이 확인되지 않았습니다. 데이터허브에서 다시 열어 서명 후 제출하면 제출로 바뀝니다.">' +
-         '<b>' + c.nosign + '</b><span>서명 확인 필요</span></div>';
+         '<b>' + c.nosign + '</b><span>' + nm + ' 서명 확인 필요</span></div>';
 }
 
 function render(){
@@ -583,7 +584,7 @@ function render(){
   document.getElementById('stats').innerHTML =
     '<div class="stat"><b>' + esc(DATA.stats.students) + '</b><span>전체 학생</span></div>' +
     '<div class="stat goal"><b>' + esc(DATA.stats.goalCount) + '</b><span>' + esc(DATA.goal) + '점 이상</span></div>' +
-    docChip() +
+    docChip(0) + docChip(1) +
     '<a class="reload go" href="portal_survey.html">내 마일리지</a>' +
     '<button class="reload" id="reload" onclick="load(true)">새로고침</button>';
 
