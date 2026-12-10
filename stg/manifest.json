@@ -1,0 +1,17 @@
+{
+  "id": "./portal_survey.html",
+  "name": "KI-STAR 시험용",
+  "short_name": "KI-STAR 시험용",
+  "description": "차세대반도체 융합전공 데이터허브",
+  "lang": "ko",
+  "start_url": "./portal_survey.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1f3a",
+  "theme_color": "#0b1f3a",
+  "icons": [
+    { "src": "app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
