@@ -4116,7 +4116,9 @@ function renderExtMileage(records) {
   //   기본은 숨김(예전과 같음). 관리자가 P열(학생안내메모)에 문구를 쓴 건만 「ℹ️ 별도 처리」로 보인다.
   //   EXT_EXCL_SHOW_FROM 이전(2026-1 확정 학기) 제출분은 P열이 있어도 숨긴다. 이 날짜는 「정책 시작일」이라 학기마다 바꾸지 않는다.
   // ★ 2026-12-06 선생님 결정: 제외도 문구 유무와 상관없이 보인다 — 문구가 없으면 기본 문구
-  const visible = records.filter(r => r['판정상태'] !== '제외' || _extAfter(r['제출일시'], EXT_EXCL_SHOW_FROM));
+  // ★ 2026-12-11 확정 학기 정정 건 — P열이 「[정정]」으로 시작하면 EXT_EXCL_SHOW_FROM 이전 제출분이라도 보인다 (화면엔 [정정]을 떼고 표시)
+  const _isFix = r => /^\s*\[정정\]/.test(String(r['학생안내메모'] || ''));
+  const visible = records.filter(r => r['판정상태'] !== '제외' || _extAfter(r['제출일시'], EXT_EXCL_SHOW_FROM) || _isFix(r));
   if(!visible.length) { renderExtEmpty(); return; }
 
   // 인정(확정·조정)은 학생이 다시 볼 일이 적다 — 접어서 아래로 모은다.
@@ -4143,7 +4145,7 @@ function renderExtMileage(records) {
     const claimPt  = parseInt(r['학생신청점수']);
     const judgedPt = parseInt(r['판정점수']);
     const scoreChanged = !isNaN(claimPt) && !isNaN(judgedPt) && claimPt !== judgedPt;
-    const studentMsg = (isExcl || needAction || scoreChanged) ? (r['학생안내메모'] || (isExcl ? '인정 대상이 아니어서 별도 처리되었습니다.' : '')) : '';
+    const studentMsg = (isExcl || needAction || scoreChanged) ? (String(r['학생안내메모'] || '').replace(/^\s*\[정정\]\s*/, '') || (isExcl ? '인정 대상이 아니어서 별도 처리되었습니다.' : '')) : '';
     // 점수는 확정·조정에만. 보류 건의 판정점수는 판정 중 임시값이라 노출하면 오해가 된다.
     const ptsRaw = DONE[st] ? parseInt(r['판정점수']) : NaN;
     const pts = isNaN(ptsRaw) ? '' : ptsRaw;
