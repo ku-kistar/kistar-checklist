@@ -319,6 +319,30 @@ td.so{width:44px;min-width:44px;font-size:10px;color:var(--text3)}
 .toast.show{opacity:1}
 .toast.err{background:var(--accent)}
 
+/* ── 학생 이름 → 적립 내역 (2026-12-11) ── */
+.stu-link{cursor:pointer;color:var(--navy);text-decoration:underline;text-decoration-color:#b9c8e0;text-underline-offset:2px}
+.stu-link:hover{text-decoration-color:var(--navy)}
+.stu-ov{position:fixed;inset:0;background:rgba(11,31,58,.38);display:none;align-items:center;justify-content:center;z-index:800;padding:16px}
+.stu-ov.show{display:flex}
+.stu-box{background:var(--surface);border-radius:14px;width:min(640px,100%);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.stu-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:16px 18px 10px;border-bottom:.5px solid var(--border)}
+.stu-name{font-size:16px;font-weight:700}
+.stu-sub{font-size:12px;color:var(--text2);margin-top:3px}
+.stu-sems{display:flex;gap:6px;flex-wrap:wrap;padding:10px 18px 0}
+.stu-sum{padding:10px 18px;font-size:13px;color:var(--text2)}
+.stu-sum b{font-size:20px;color:var(--text);font-family:'JetBrains Mono',monospace}
+.stu-body{overflow:auto;padding:0 18px 6px}
+.stu-body table{width:100%;border-collapse:collapse;font-size:12.5px}
+.stu-body th{position:sticky;top:0;background:var(--hdr);color:var(--navy);font-weight:700;padding:7px 8px;text-align:left;font-size:11.5px}
+.stu-body td{padding:7px 8px;border-bottom:.5px solid var(--border);vertical-align:top}
+.stu-body td.pt{text-align:right;font-weight:700;font-family:'JetBrains Mono',monospace;white-space:nowrap}
+.stu-body td.pt.neg{color:var(--red)}
+.stu-body .ccat{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:99px;background:var(--surface2);color:var(--text2);white-space:nowrap}
+.stu-foot{padding:9px 18px 14px;font-size:11px;color:var(--text3);border-top:.5px solid var(--border)}
+table.gs.cum td{white-space:nowrap}
+table.gs.cum td.nm{text-align:left;font-weight:600}
+table.gs.cum th{white-space:nowrap}
+
 /* ── 인쇄 ── */
 .print-head{display:none}
 @media print{
@@ -347,6 +371,7 @@ td.so{width:44px;min-width:44px;font-size:10px;color:var(--text3)}
   .sect-head{padding:3pt 6pt!important;font-size:8pt!important;cursor:default!important}
   .sect-head .caret,.sect-tabs,.sect-head .hint{display:none!important}
   .ginfo,.nsb{display:none!important}
+  #secCum.closed,#secCum .tb-search,#secCum .sect-tabs,.stu-ov{display:none!important}
   .gstat{margin-bottom:5pt!important;border:.5pt solid #bbb!important;break-inside:avoid}
   .gstat-head{padding:3pt 6pt!important;font-size:8pt!important}
   .gstat-head .hint{display:none!important}
@@ -392,7 +417,6 @@ td.so{width:44px;min-width:44px;font-size:10px;color:var(--text3)}
     <span class="top-title">활동별 마일리지 현황 · 증빙</span>
   </div>
   <div style="display:flex;align-items:center;gap:14px">
-    <a href="admin_mileage.html" class="top-back">← 마일리지 대시보드</a>
     <a href="portal_survey.html" class="top-back">⌂ 데이터허브</a>
   </div>
 </div>
@@ -513,7 +537,8 @@ td.so{width:44px;min-width:44px;font-size:10px;color:var(--text3)}
     <div class="tb-spacer"></div>
     <button class="btn btn-navy" id="btnDocCopy" data-dl="명단 복사" onclick="copyDocList()" style="display:none" title="걸러진 학생의 학번·이름·학과·학년을 복사합니다">명단 복사</button>
     <button class="btn" onclick="loadData()">↻ 새로고침</button>
-    <button class="btn btn-primary" id="btnXlsx" data-dl="엑셀(증빙)" onclick="exportXlsx()">엑셀 (증빙)</button>
+    <button class="btn btn-primary" id="btnXlsx" data-dl="엑셀(증빙)" onclick="exportXlsx('grade')" title="회계 제출용 — 학년 → 누적 마일리지 높은 순">엑셀 · 학년순</button>
+    <button class="btn btn-primary" id="btnXlsxUid" data-dl="엑셀(증빙)" onclick="exportXlsx('uid')" title="회계 제출용 — KIAT 관리번호(16-001…) 순">엑셀 · 관리번호순</button>
     <button class="btn btn-navy" id="btnDocx" data-dl="보고서(docx)" onclick="exportDocx()">보고서 (docx)</button>
     <button class="btn" data-dl="인쇄" onclick="window.print()">인쇄</button>
   </div>
@@ -543,6 +568,25 @@ td.so{width:44px;min-width:44px;font-size:10px;color:var(--text3)}
     </div>
   </div>
 
+  <div class="sect closed" id="secCum">
+    <div class="sect-head" onclick="toggleCum()">
+      <span>전체 학기 누적</span>
+      <span class="hint">학기별 마일리지와 합계 · 처음 펼칠 때 학기마다 불러옵니다 · 이름을 누르면 적립 내역</span>
+      <span class="caret">▾</span>
+    </div>
+    <div class="sect-body" style="padding:12px">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+        <input type="text" class="tb-search" id="cumQ" placeholder="이름 · 학번 · 관리번호" oninput="renderCum()">
+        <span class="sect-tabs">
+          <button class="stab active" data-o="uid" onclick="setCumOrder('uid')">관리번호순</button>
+          <button class="stab" data-o="tot" onclick="setCumOrder('tot')">합계 높은 순</button>
+        </span>
+        <span class="muted" style="font-size:11px" id="cumNote"></span>
+      </div>
+      <div style="overflow-x:auto" id="cumHost"><div class="muted" style="font-size:12px">펼치면 불러옵니다.</div></div>
+    </div>
+  </div>
+
   <div class="grid-card">
     <div class="grid-head">
       <div class="grid-title">활동별 마일리지 격자 <span style="font-weight:400;color:var(--text3);font-size:11px" id="gridCount"></span></div>
@@ -565,6 +609,19 @@ td.so{width:44px;min-width:44px;font-size:10px;color:var(--text3)}
   </div>
 
 </div>
+</div>
+
+<div class="stu-ov" id="stuOv" onclick="if(event.target===this)closeStu()">
+  <div class="stu-box" role="dialog" aria-modal="true">
+    <div class="stu-head">
+      <div><div class="stu-name" id="stuName"></div><div class="stu-sub" id="stuSub"></div></div>
+      <button class="btn" onclick="closeStu()">닫기</button>
+    </div>
+    <div class="stu-sems" id="stuSems"></div>
+    <div class="stu-sum" id="stuSum"></div>
+    <div class="stu-body" id="stuBody"></div>
+    <div class="stu-foot">학생 포털 「내 마일리지」와 같은 자료입니다 (상태 정상 · 패널티만 합산).</div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1399,7 +1456,7 @@ function renderGrid(){
     var nsb = s.ns ? '<span class="nsb'+(s.ns>=3?' hi':'')+'" title="노쇼 '+s.ns+'회'+
                      (s.ns>=3?' — 인재장학금 제외 대상':'')+'">노'+s.ns+'</span>' : '';
     h+='<tr><td class="fx c0">'+s.no+'</td><td class="fx c1">'+esc(s.sid)+nsb+'</td>'+
-       '<td class="fx c2">'+esc(s.name)+'</td>'+
+       '<td class="fx c2"><span class="stu-link" data-sid="'+esc(s.sid)+'">'+esc(s.name)+'</span></td>'+
        '<td class="fx c3 '+(s.tot>=goal?"ok":"")+'">'+s.tot+'</td>'+
        '<td class="meta">'+esc(s.dept)+'</td><td>'+esc(s.grade)+'</td><td>'+esc(s.gen)+'</td>';
     for(var j=0;j<P.length;j++){
@@ -1451,6 +1508,8 @@ function bindGridClicks(){
   if(_gridBound) return;
   _gridBound=true;
   $("gridHost").addEventListener("click", function(e){
+    var nl=e.target.closest ? e.target.closest(".stu-link[data-sid]") : null;
+    if(nl){ openStu(nl.getAttribute("data-sid")); return; }
     var th=e.target.closest ? e.target.closest("th.pcol[data-j]") : null;
     if(th){ showProg(parseInt(th.getAttribute("data-j"),10)); return; }
     var td=e.target.closest ? e.target.closest("td.pcol") : null;
@@ -1500,16 +1559,181 @@ function showCell(j,kind,td){
 }
 
 /* ═══════════════════════════════════════════════════════════
-   엑셀 (증빙)  —  회계 제출용 전체 격자
+   전체 학기 누적 (2026-12-11 — 옛 마일리지 대시보드 「전체」 탭을 옮김)
+   학기마다 getBoardDataAdmin 을 한 번씩 부른다 — 숫자는 격자와 같은 집계에서 온다(새 집계 없음).
+   확정 학기는 스냅샷이라 값이 바뀌지 않는다.
    ═══════════════════════════════════════════════════════════ */
-function exportXlsx(){
-  var btn=$("btnXlsx"); btn.disabled=true; btn.textContent="생성 중…";
-  var p=(typeof XLSX!=="undefined")?Promise.resolve():loadScript(CDN_XLSX);
-  p.then(function(){ buildXlsx(); btn.disabled=false; btn.textContent="엑셀 (증빙)"; })
-   .catch(function(e){ btn.disabled=false; btn.textContent="엑셀 (증빙)"; toast(e.message,true); });
+var CUM=null, CUM_LOADING=false, cumOrder="uid";
+function toggleCum(){
+  toggleSect("secCum");
+  if(!$("secCum").classList.contains("closed") && !CUM && !CUM_LOADING) loadCum();
+}
+function setCumOrder(o){
+  cumOrder=o;
+  document.querySelectorAll("#secCum .stab").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-o")===o); });
+  renderCum();
+}
+function loadCum(){
+  var list=(SEMS||[]).map(function(x){ return x.sem; });
+  if(!list.length && DATA) list=[DATA.semester];
+  list=list.slice().sort();
+  CUM_LOADING=true;
+  $("cumHost").innerHTML='<div class="muted" style="font-size:12px">'+list.length+'개 학기를 불러오는 중입니다… (학기마다 5초 정도)</div>';
+  var jobs=list.map(function(sm){
+    if(DATA && DATA.semester===sm) return Promise.resolve(DATA);
+    return callGAS({action:"getBoardDataAdmin",studentId:AUTH.studentId,birthDate:AUTH.birthDate,
+                    page:"admin_board",userAgent:navigator.userAgent,sem:sm})
+      .then(function(r){ if(!r||r.status!=="ok") throw new Error(sm+"학기: "+((r&&r.message)||"응답 오류")); return r; });
+  });
+  Promise.all(jobs).then(function(res){
+    var map={};
+    res.forEach(function(d){
+      var sm=d.semester;
+      (d.students||[]).forEach(function(s){
+        var k=String(s.sid);
+        var o=map[k]||(map[k]={sid:k,uid:"",name:"",dept:"",grade:"",gen:"",pts:{},tot:0});
+        // 정보는 가장 최근 학기 값으로 덮는다 (res 가 학기 오름차순)
+        if(s.uid) o.uid=s.uid; if(s.name) o.name=s.name; if(s.dept) o.dept=s.dept;
+        if(s.grade) o.grade=s.grade; if(s.gen) o.gen=s.gen;
+        o.pts[sm]=s.tot; o.tot+=s.tot;
+      });
+    });
+    CUM={sems:list,rows:Object.keys(map).map(function(k){ return map[k]; })};
+    CUM_LOADING=false; renderCum();
+  }).catch(function(e){
+    CUM_LOADING=false;
+    $("cumHost").innerHTML='<div style="color:var(--red);font-size:12px">불러오지 못했습니다: '+esc(e.message)+
+      ' <button class="btn" onclick="loadCum()">다시 시도</button></div>';
+  });
+}
+function renderCum(){
+  if(!CUM) return;
+  var q=(($("cumQ")||{}).value||"").trim();
+  var rows=CUM.rows.filter(function(r){
+    return !q || r.name.indexOf(q)>=0 || r.sid.indexOf(q)>=0 || String(r.uid).indexOf(q)>=0;
+  });
+  rows.sort(cumOrder==="tot"
+    ? function(a,b){ return b.tot-a.tot || cmpUid(a.uid,b.uid); }
+    : function(a,b){ return cmpUid(a.uid,b.uid) || a.sid.localeCompare(b.sid); });
+  var S=CUM.sems, goal=(DATA&&DATA.goal)||40;
+  var h='<table class="gs cum"><thead><tr><th>관리번호</th><th>학번</th><th>이름</th><th>학과</th><th>학년</th><th>기수</th>';
+  S.forEach(function(sm){ h+='<th>'+esc(sm)+'</th>'; });
+  h+='<th>합계</th></tr></thead><tbody>';
+  var colSum={}, grand=0;
+  rows.forEach(function(r){
+    h+='<tr><td>'+esc(r.uid)+'</td><td>'+esc(r.sid)+'</td>'+
+       '<td class="nm"><span class="stu-link" data-sid="'+esc(r.sid)+'">'+esc(r.name)+'</span></td>'+
+       '<td class="nm" style="font-weight:400">'+esc(r.dept)+'</td><td>'+esc(r.grade)+'</td><td>'+esc(r.gen)+'</td>';
+    S.forEach(function(sm){
+      var v=r.pts[sm];
+      h+='<td'+(v!=null&&v>=goal?' style="color:var(--green);font-weight:700"':'')+'>'+(v==null?'<span class="muted">·</span>':v)+'</td>';
+      if(v!=null) colSum[sm]=(colSum[sm]||0)+v;
+    });
+    grand+=r.tot;
+    h+='<td style="font-weight:700">'+r.tot+'</td></tr>';
+  });
+  h+='</tbody><tfoot><tr><td></td><td></td><td class="nm">'+rows.length+'명</td><td></td><td></td><td></td>';
+  S.forEach(function(sm){ h+='<td>'+(colSum[sm]||0)+'</td>'; });
+  h+='<td style="font-weight:700">'+grand+'</td></tr></tfoot></table>';
+  $("cumHost").innerHTML=h;
+  $("cumNote").textContent="학기 칸의 「·」 = 그 학기 대상자가 아님 · 초록 = 그 학기 "+goal+"점 이상";
+}
+document.addEventListener("click",function(e){
+  var nl=e.target.closest ? e.target.closest("#cumHost .stu-link[data-sid]") : null;
+  if(nl) openStu(nl.getAttribute("data-sid"));
+});
+
+/* ═══════════════════════════════════════════════════════════
+   학생 이름 → 적립 내역 (2026-12-11)
+   학생 포털 「내 마일리지」가 쓰는 getMileage 를 그대로 부른다 (관리자 미리보기와 같은 경로)
+   ═══════════════════════════════════════════════════════════ */
+var STU=null;
+function findStu(sid){
+  var r=null;
+  (DATA&&DATA.students||[]).forEach(function(s){ if(String(s.sid)===String(sid)) r=s; });
+  if(!r && CUM) CUM.rows.forEach(function(s){ if(s.sid===String(sid)) r=s; });
+  return r||{sid:sid,name:"",dept:"",grade:"",uid:""};
+}
+function openStu(sid){
+  var s=findStu(sid);
+  $("stuName").textContent=(s.name||"")+"  "+sid;
+  $("stuSub").textContent=[s.dept, s.grade?s.grade+"학년":"", s.gen, s.uid?"관리번호 "+s.uid:""].filter(Boolean).join(" · ");
+  $("stuSems").innerHTML=""; $("stuSum").innerHTML="";
+  $("stuBody").innerHTML='<div class="muted" style="padding:14px 0;font-size:12px">불러오는 중…</div>';
+  $("stuOv").classList.add("show");
+  STU={sid:String(sid),recs:null,sem:(DATA&&DATA.semester)||""};
+  callGAS({action:"getMileage",studentId:sid,reqId:AUTH.studentId,reqBirth:AUTH.birthDate}).then(function(d){
+    if(!STU||STU.sid!==String(sid)) return;
+    if(!d||d.status!=="ok") throw new Error((d&&d.message)||"응답 오류");
+    STU.recs=d.records||[]; renderStu();
+  }).catch(function(e){
+    if(!STU||STU.sid!==String(sid)) return;
+    $("stuBody").innerHTML='<div style="color:var(--red);padding:14px 0;font-size:12px">불러오지 못했습니다: '+esc(e.message)+'</div>';
+  });
+}
+function closeStu(){ $("stuOv").classList.remove("show"); STU=null; }
+document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&STU) closeStu(); });
+function normSem(x){ return String(x||"").replace(/-0*(\d)$/,"-$1"); }
+function fmtD(v){ var t=String(v||""); var m=t.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return m[1]+"-"+m[2]+"-"+m[3];
+  var d=new Date(t); return isNaN(d)?t:(d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)); }
+function setStuSem(sm){ if(!STU) return; STU.sem=sm; renderStu(); }
+function renderStu(){
+  var R=STU.recs, sems={};
+  R.forEach(function(r){ var x=normSem(r["학기"]); if(x) sems[x]=1; });
+  if(STU.sem) sems[STU.sem]=1;
+  var list=Object.keys(sems).sort().reverse();
+  $("stuSems").innerHTML=list.map(function(sm){
+    return '<button class="stab'+(sm===STU.sem?' active':'')+'" onclick="setStuSem('+jsA(sm)+')">'+esc(sm)+'학기</button>';
+  }).join("");
+  var CO={"교과":0,"비교과":1,"서류":2,"외부활동":3};
+  var inSem=R.filter(function(r){ return normSem(r["학기"])===STU.sem; });
+  var recs=inSem.filter(function(r){ return r["상태"]==="정상"||r["상태"]==="패널티"; });
+  var ns=inSem.filter(function(r){ return r["상태"]==="노쇼"; }).length;
+  recs.sort(function(a,b){
+    var ca=a["상태"]==="패널티"?9:(CO[a["카테고리"]]!=null?CO[a["카테고리"]]:5);
+    var cb=b["상태"]==="패널티"?9:(CO[b["카테고리"]]!=null?CO[b["카테고리"]]:5);
+    if(ca!==cb) return ca-cb;
+    var da=fmtD(a["날짜"]), db=fmtD(b["날짜"]);
+    return da<db?-1:(da>db?1:String(a["프로그램명"]).localeCompare(String(b["프로그램명"])));
+  });
+  var pts=recs.reduce(function(t,r){ return t+(parseInt(r["점수"],10)||0); },0);
+  var cnt=recs.filter(function(r){ return r["상태"]==="정상"; }).length;
+  $("stuSum").innerHTML=esc(STU.sem)+'학기 <b>'+pts+'</b>점 · 정상 '+cnt+'건'+
+    (ns?' · <span style="color:var(--accent)">노쇼 '+ns+'건</span>':'')+
+    (DATA&&STU.sem===DATA.semester&&pts>=DATA.goal?' · <span style="color:var(--green);font-weight:700">'+DATA.goal+'점 충족</span>':'');
+  if(!recs.length){ $("stuBody").innerHTML='<div class="muted" style="padding:14px 0;font-size:12px">이 학기 적립 내역이 없습니다.</div>'; return; }
+  var h='<table><thead><tr><th>날짜</th><th>프로그램</th><th>구분</th><th style="text-align:right">점수</th></tr></thead><tbody>';
+  recs.forEach(function(r){
+    var p=parseInt(r["점수"],10)||0, pen=r["상태"]==="패널티";
+    h+='<tr><td style="white-space:nowrap">'+esc(fmtD(r["날짜"]))+'</td>'+
+       '<td>'+esc(r["프로그램명"])+(r["비고"]?'<div class="muted" style="font-size:11px">'+esc(r["비고"])+'</div>':'')+'</td>'+
+       '<td><span class="ccat">'+esc(pen?"패널티":(r["카테고리"]||""))+'</span></td>'+
+       '<td class="pt'+(p<0?' neg':'')+'">'+(p>0?'+':'')+p+'</td></tr>';
+  });
+  $("stuBody").innerHTML=h+'</tbody></table>';
 }
 
-function buildXlsx(){
+/* ═══════════════════════════════════════════════════════════
+   엑셀 (증빙)  —  회계 제출용 전체 격자
+   ═══════════════════════════════════════════════════════════ */
+/* ★ 2026-12-11 — 회계 제출용 엑셀을 두 가지 순서로 뽑는다 (내용은 같고 행 순서만 다르다)
+     grade = 학년 → 누적 마일리지 높은 순 (기존)   ·   uid = KIAT 관리번호(16-001…) 순 */
+function exportXlsx(order){
+  order=(order==="uid")?"uid":"grade";
+  var btn=$(order==="uid"?"btnXlsxUid":"btnXlsx"), lb=btn.textContent;
+  btn.disabled=true; btn.textContent="생성 중…";
+  var p=(typeof XLSX!=="undefined")?Promise.resolve():loadScript(CDN_XLSX);
+  p.then(function(){ buildXlsx(order); btn.disabled=false; btn.textContent=lb; })
+   .catch(function(e){ btn.disabled=false; btn.textContent=lb; toast(e.message,true); });
+}
+/** 관리번호 비교 — 「16-001」을 숫자로 견준다. 관리번호가 빈 학생은 맨 뒤 */
+function cmpUid(a,b){
+  var x=String(a||""), y=String(b||"");
+  if(!x&&!y) return 0; if(!x) return 1; if(!y) return -1;
+  return x.localeCompare(y,"ko",{numeric:true});
+}
+
+function buildXlsx(order){
   var d=DATA, P=d.programs;
   var yr=d.semester.split("-")[0], sem=d.semester.split("-")[1];
   var aoa=[], merges=[];
@@ -1540,11 +1764,13 @@ function buildXlsx(){
   head.push("누적마일리지"); head.push(yr+"-"+sem+"\n평점평균"); head.push("노쇼");
   aoa.push(head);
 
-  var rows=d.students.slice().sort(function(a,b){
-    var ga=parseInt(a.grade,10)||99, gb=parseInt(b.grade,10)||99;
-    if(ga!==gb) return ga-gb;
-    return b.tot-a.tot;
-  });
+  var rows=d.students.slice().sort(order==="uid"
+    ? function(a,b){ return cmpUid(a.uid,b.uid) || String(a.sid).localeCompare(String(b.sid)); }
+    : function(a,b){
+        var ga=parseInt(a.grade,10)||99, gb=parseInt(b.grade,10)||99;
+        if(ga!==gb) return ga-gb;
+        return b.tot-a.tot;
+      });
 
   rows.forEach(function(s,i){
     var r=[s.name+" ("+s.sid+")", i+1, s.uid, s.name, s.dept, s.sid,
@@ -1585,8 +1811,9 @@ function buildXlsx(){
 
   var wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,ws,yr+"_"+sem+"_마일리지");
-  XLSX.writeFile(wb, yr+"학년도_"+sem+"학기_마일리지현황_"+fmtToday().replace(/-/g,"")+".xlsx");
-  toast("엑셀 파일을 내려받았습니다.");
+  XLSX.writeFile(wb, yr+"학년도_"+sem+"학기_마일리지현황_"+fmtToday().replace(/-/g,"")+
+                     (order==="uid"?"_관리번호순":"_학년순")+".xlsx");
+  toast("엑셀 파일을 내려받았습니다 ("+(order==="uid"?"관리번호순":"학년순")+").");
 }
 
 /* ═══════════════════════════════════════════════════════════
