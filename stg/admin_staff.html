@@ -203,8 +203,8 @@ const AUTH_KEY = 'kistar_auth_url2';
 
 /** 권한 이름 → 설명 (서버 SubAuth.gs SEC_SCREENS 키). 목록에 없는 새 권한은 이름 그대로 보인다 */
 const PERM_INFO = {
-  '마일리지대시보드': ['마일리지 대시보드', '학생별 점수·순위 (실명)', 'pi'],
-  '활동현황':        ['활동별 현황·증빙', '실명 격자 · 서류 제출 표시', 'pi'],
+  '마일리지대시보드': ['(정리됨) 옛 마일리지 대시보드', '2026-12-11 아래 「마일리지 대시보드」로 합침 — 쓰지 않음', 'pi'],
+  '활동현황':        ['마일리지 대시보드', '실명 격자 · 학기 누적 · 서류 제출 표시', 'pi'],
   '이수현황':        ['이수 현황', '학적·재적 정보 · 조회만', 'pi'],
   '서류조회':        ['학생 제출 서류', '활동계획서·결과보고서 — 연락처·서명 포함', 'pi'],
   '일정조사':        ['일정조사 현황', '응답 명단', 'pi'],
@@ -220,7 +220,7 @@ const PERM_INFO = {
 
 /* T98 — 「관리자접근로그」 E열 페이지 이름 → 화면 이름 */
 const PAGE_NAME = {
-  admin_mileage: '마일리지 대시보드', admin_board: '활동별 현황·증빙', admin_dashboard: '이수 현황', admin_progress: '이수 현황',
+  admin_mileage: '옛 마일리지 대시보드', admin_board: '마일리지 대시보드', admin_dashboard: '이수 현황', admin_progress: '이수 현황',
   admin_schedule: '일정조사 현황', admin_curriculum: '개설 교과목', admin_bulk_pdf: '일괄 PDF', admin_staff: '권한 관리', admin: '성적 입력'
 };
 
