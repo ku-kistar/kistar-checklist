@@ -189,7 +189,17 @@ body{font-family:'Noto Sans KR','Malgun Gothic','맑은 고딕',-apple-system,Bl
 .admin-form-btn:hover{background:linear-gradient(135deg,rgba(200,57,43,.35),rgba(200,57,43,.22));border-color:rgba(200,57,43,.65);color:#fff}
 
 /* ── 관리자 카드 그리드 (2026-08-13) ── */
-.admin-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(268px,1fr));gap:9px}
+.admin-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(268px,1fr));gap:9px;align-items:start}
+/* ★ 2026-12-12 카드별 접기 (이 브라우저에 기억) */
+.admin-card-head{cursor:pointer;user-select:none;border-radius:6px;min-height:28px}
+.admin-card-head:focus-visible{outline:2px solid rgba(255,255,255,.5);outline-offset:2px}
+.admin-card-fold{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:10.5px;color:rgba(255,255,255,.42);white-space:nowrap}
+.admin-card-fold .admin-card-n{display:none;font-family:'JetBrains Mono',monospace;font-weight:700;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.6)}
+.admin-card.folded .admin-card-n{display:inline-block}
+.admin-card.folded .admin-card-btns,.admin-card.folded .admin-card-foot{display:none!important}
+.admin-card.folded .admin-card-head{margin-bottom:0}
+.admin-fold-all{margin-left:auto;font-size:11px;font-weight:600;color:rgba(255,255,255,.6);background:none;border:1px solid rgba(255,255,255,.2);border-radius:7px;padding:4px 10px;cursor:pointer;font-family:inherit;min-height:28px}
+.admin-fold-all:hover{color:#fff;border-color:rgba(255,255,255,.45)}
 .admin-card{border:1px solid rgba(200,57,43,.2);background:rgba(255,255,255,.02);border-radius:11px;padding:11px 12px 12px}
 .admin-card-head{display:flex;align-items:center;gap:6px;margin-bottom:9px}
 .admin-card-head svg{flex-shrink:0;color:rgba(240,128,112,.85)}
@@ -327,6 +337,13 @@ body{font-family:'Noto Sans KR','Malgun Gothic','맑은 고딕',-apple-system,Bl
 .t3-cn{display:none}
 .t3-dayl{background:rgba(255,255,255,.03);border-radius:8px;padding:2px 8px 6px;margin-bottom:4px}
 .t3-dayh{font-size:11.5px;font-weight:700;color:rgba(255,255,255,.6);padding:6px 0 2px}
+/* ★ 2026-12-12 할 일 접기 — 접어 두면 숫자만 · 새 할 일·새로 지난 일이 생기면 다시 펼친다 (이 브라우저에 기억) */
+.t3-foldsum{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;padding:9px 11px;border-radius:9px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035);color:rgba(255,255,255,.7);font-size:12.5px;font-family:inherit;cursor:pointer;text-align:left;min-height:40px}
+.t3-foldsum:hover{border-color:rgba(255,255,255,.28);color:#fff}
+.t3-foldsum b{font-family:'JetBrains Mono',monospace;font-weight:800;margin-left:2px}
+.t3-foldsum .t3-fs-red b{color:#ff8a7a}
+.t3-foldsum .t3-fs-go{margin-left:auto;font-size:11px;color:rgba(255,255,255,.42)}
+.t3-newnote{font-size:11.5px;font-weight:600;color:#7dd3fc;background:rgba(14,165,233,.10);border:1px solid rgba(14,165,233,.28);border-radius:8px;padding:6px 10px;margin:0 0 8px}
 .t3-sec{margin:12px 0 2px;font-size:12px;font-weight:800;color:rgba(255,255,255,.75)}
 .t3-flash{color:#7dd3fc!important}
 .t3-sec span{font-family:'JetBrains Mono',monospace;color:#ffb3aa;margin-left:3px}
@@ -1130,6 +1147,7 @@ html.todo-only.todo-ready #todo-only-note{display:none}
       <div class="admin-box-head">
         <span class="admin-box-badge">ADMIN</span>
         <span class="admin-box-title">관리자 메뉴</span>
+        <button type="button" class="admin-fold-all" id="admFoldAll" onclick="_admFoldAll()">모두 접기</button>
       </div>
 
       <div class="admin-cards">
@@ -1912,6 +1930,7 @@ function showUserBar() {
       const left = Array.prototype.some.call(c.querySelectorAll('.admin-link'), function (a) { return a.style.display !== 'none'; });
       c.style.display = left ? '' : 'none';
     });
+    _admFoldInit();   // ★ 2026-12-12 카드별 접기
     // ★ 2026-10-20 — 직원(「전체」 아님)에게는 「내 마일리지」 탭만 숨긴다. 「설문·제출」 카드(외부활동 증빙 · 활동계획서 등)는 보인다.
     if (!_full) ['#tab-mileage', '#content-mileage'].forEach(function (q) {
       const e = document.querySelector(q); if (e) e.style.display = 'none';
@@ -3208,7 +3227,7 @@ function _t3Go(x) {
   return '<a class="t3-go" href="' + _todoEsc(u) + '" target="_blank" rel="noopener" title="' + _todoEsc(l.l) + ' 열기" onclick="event.stopPropagation()">↗</a>';
 }
 
-/* 달력 — 2주 띠 ⇄ 월 ⇄ 접기 (선택은 이 브라우저에 기억) */
+/* 달력 — 2주 띠 ⇄ 월 ⇄ 숨김 (선택은 이 브라우저에 기억 · 2026-12-12 「접기」→「숨김」: 목록 전체 접기와 구분) */
 function _t3Cell(d, byDay, t, out) {
   const key = _t3Ymd(d), arr = byDay[key] || [];
   const past = d < t, today = d.getTime() === t.getTime(), sel = _t3.day === key;
@@ -3236,7 +3255,7 @@ function _t3Strip(L) {
     first = new Date(t); first.setDate(t.getDate() - ((t.getDay() + 6) % 7));
     days = 14;
   }
-  const seg = [['2w', '2주'], ['month', '월'], ['off', '접기']].map(function (o) {
+  const seg = [['2w', '2주'], ['month', '월'], ['off', '숨김']].map(function (o) {
     return '<button type="button" class="' + (v === o[0] ? 't3-seg-on' : '') + '" onclick="_t3View(\'' + o[0] + '\')">' + o[1] + '</button>';
   }).join('');
   let h = '<div class="t3-calbar"><span class="t3-seg">' + seg + '</span>' +
@@ -3271,6 +3290,14 @@ function _t3Render(items, work) {
   const L = _t3.list;
   const top = L.filter(function (x) { return x.top; });
 
+  // ★ 2026-12-12 접기 — 접을 때 본 목록에 없던 할 일, 또는 새로 기한이 지난 할 일이 있으면 다시 펼친다
+  let fold = _t3Only() ? null : _t3FoldGet();
+  if (fold) {
+    const seen = fold.keys || [], over = fold.over || [];
+    const fresh = L.filter(function (x) { return seen.indexOf(x.key) < 0 || (x.sec === 'over' && over.indexOf(x.key) < 0); });
+    if (fresh.length) { _t3FoldSet(null); fold = null; _t3.note = fresh.length; }
+  }
+
   let h = '<div class="todo-box t3">';
   if (work.ok && work.staleDays !== null && work.staleDays > TODO_STALE_DAYS) {
     h += '<div class="todo-warn">⚠ 작업현황 탭이 ' + work.staleDays + '일째 갱신되지 않았습니다</div>';
@@ -3279,10 +3306,25 @@ function _t3Render(items, work) {
     (_t2DoneN ? '<span class="todo-head-meta">· 오늘 ' + _t2DoneN + '건 처리</span>' : '') +
     '<div class="todo-head-line"></div>' +
     '<button class="todo-head-refresh" onclick="_t3ToggleAdd()" title="새 할 일">＋ 추가</button>' +
+    (_t3Only() ? '' : (fold ? '<button class="todo-head-refresh" onclick="_t3Unfold()" title="할 일 펼치기">펼치기 ▾</button>'
+                            : '<button class="todo-head-refresh" onclick="_t3Fold()" title="다 봤으면 접어 두기 — 새 할 일이 생기면 다시 펼쳐집니다">접기 ▴</button>')) +
     '<button class="todo-head-refresh" onclick="loadTodoStrip(true)" title="새로고침">↻</button>' +
     (work.sheetUrl ? '<a class="todo-head-link" href="' + _todoEsc(_safeUrl(work.sheetUrl)) + '" target="_blank" rel="noopener">시트 ↗</a>' : '') +
     (_t3Only() ? '<a class="todo-head-link" href="portal_survey.html">전체 ↗</a>' : '') +
     '</div>';
+  if (fold) {
+    const nOver = L.filter(function (x) { return x.sec === 'over'; }).length;
+    const nToday = L.filter(function (x) { return x.sec === 'today'; }).length;
+    h += '<button type="button" class="t3-foldsum" onclick="_t3Unfold()">' +
+      '<span class="' + (nOver ? 't3-fs-red' : '') + '">지남 <b>' + nOver + '</b></span><span>·</span>' +
+      '<span>오늘·내일 <b>' + nToday + '</b></span><span>·</span><span>전체 <b>' + L.length + '</b></span>' +
+      '<span class="t3-fs-go">새 할 일이 생기면 저절로 펼쳐져요 · 눌러서 펼치기</span></button></div>';
+    wrap.innerHTML = h;
+    wrap.classList.add('show');
+    document.documentElement.classList.add('todo-ready');
+    return;
+  }
+  if (_t3.note) h += '<div class="t3-newnote">새 할 일 ' + _t3.note + '건이 생겨 다시 펼쳤어요 — 확인한 뒤 「접기 ▴」로 접어 두세요</div>';
   if (_t3.adding) {
     h += '<div class="t3-add"><input id="t3-add-title" type="text" maxlength="120" placeholder="할 일 (예: 연사 공문 상신)" onkeydown="if(event.key===\'Enter\')_t3Add()">' +
       '<input id="t3-add-due" type="date"><button type="button" onclick="_t3Add()">추가</button></div>';
@@ -3315,6 +3357,17 @@ function _t3Render(items, work) {
   if (location.hash === '#todo' && !_t3._scrolled) { _t3._scrolled = true; wrap.scrollIntoView({ block: 'start' }); }
 }
 function _t3Rerender() { _t3Render(_t2Last.items, _t2Last.work); }
+/* ★ 2026-12-12 할 일 접기 (kistar_todo_fold · 이 브라우저에 기억) — 접을 때 보이던 할 일 목록(key)을 함께 적어 둔다 */
+var _T3_FOLD_KEY = 'kistar_todo_fold';
+function _t3FoldGet() { try { const v = JSON.parse(localStorage.getItem(_T3_FOLD_KEY) || 'null'); return v && Array.isArray(v.keys) ? v : null; } catch (e) { return null; } }
+function _t3FoldSet(v) { try { if (v) localStorage.setItem(_T3_FOLD_KEY, JSON.stringify(v)); else localStorage.removeItem(_T3_FOLD_KEY); } catch (e) {} }
+function _t3Fold() {
+  const L = _t3.list;
+  _t3FoldSet({ keys: L.map(function (x) { return x.key; }), over: L.filter(function (x) { return x.sec === 'over'; }).map(function (x) { return x.key; }), at: Date.now() });
+  _t3.exp = null; _t3.day = null; _t3.chip = null; _t3.adding = false; _t3.note = 0;
+  _t3Rerender();
+}
+function _t3Unfold() { _t3FoldSet(null); _t3Rerender(); }
 function _t3Expand(i) { const x = _t3.list[i]; if (!x) return; _t3.exp = _t3.exp === x.key ? null : x.key; _t3Rerender(); }
 function _t3Chip(s) { _t3.chip = _t3.chip === s ? null : s; _t3.exp = null; _t3Rerender(); }
 function _t3Only() { return document.documentElement.classList.contains('todo-only'); }
@@ -3329,7 +3382,7 @@ function _t3Day(k) {
   }
   _t3.day = _t3.day === k ? null : k; _t3.exp = null; _t3Rerender();
 }
-function _t3ToggleAdd() { _t3.adding = !_t3.adding; _t3Rerender(); if (_t3.adding) { const el = document.getElementById('t3-add-title'); if (el) el.focus(); } }
+function _t3ToggleAdd() { if (_t3FoldGet()) _t3FoldSet(null); _t3.adding = !_t3.adding; _t3Rerender(); if (_t3.adding) { const el = document.getElementById('t3-add-title'); if (el) el.focus(); } }
 
 /* 목록에서 한 줄을 빼거나 값만 바꿔 바로 그린다 — 서버 응답 실패 시 되살린다 */
 function _t3Snap() { return JSON.stringify(_t2Last.work.todo || []); }
@@ -3530,7 +3583,60 @@ function loadAdminLinks() {
       list.appendChild(a);
     });
     card.style.display = list.querySelector('.admin-link') ? '' : 'none';
+    _admFoldSync();
   });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  ★ 2026-12-12 관리자 메뉴 — 카드별 접기 (이 브라우저에 기억 · kistar_admin_fold)
+//  카드 머리를 누르면 접힌다. 접힌 카드는 버튼 개수만 보인다.
+//  🔴 var 로 둔다 — _admFoldInit 은 초기화 IIFE(이 줄보다 위)에서 불린다. const 면 TDZ
+// ═══════════════════════════════════════════════════════════
+var _ADM_FOLD_KEY = 'kistar_admin_fold';
+function _admFoldGet() { try { const a = JSON.parse(localStorage.getItem(_ADM_FOLD_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function _admFoldSave() {
+  const a = [];
+  document.querySelectorAll('#admin-section .admin-card.folded').forEach(function (c) { a.push(c.getAttribute('data-hue')); });
+  try { localStorage.setItem(_ADM_FOLD_KEY, JSON.stringify(a)); } catch (e) {}
+}
+function _admFoldInit() {
+  const saved = _admFoldGet();
+  document.querySelectorAll('#admin-section .admin-card').forEach(function (c) {
+    const head = c.querySelector('.admin-card-head');
+    if (!head || head.getAttribute('data-fold') === '1') return;
+    head.setAttribute('data-fold', '1');
+    head.setAttribute('role', 'button');
+    head.setAttribute('tabindex', '0');
+    const f = document.createElement('span');
+    f.className = 'admin-card-fold';
+    f.innerHTML = '<span class="admin-card-n"></span><span class="admin-card-arr"></span>';
+    head.appendChild(f);
+    head.addEventListener('click', function () { _admFoldToggle(c); });
+    head.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); _admFoldToggle(c); } });
+    if (saved.indexOf(c.getAttribute('data-hue')) >= 0) c.classList.add('folded');
+  });
+  _admFoldSync();
+}
+function _admFoldToggle(c) { c.classList.toggle('folded'); _admFoldSave(); _admFoldSync(); }
+function _admFoldSync() {
+  let open = 0;
+  document.querySelectorAll('#admin-section .admin-card').forEach(function (c) {
+    const f = c.querySelector('.admin-card-fold'); if (!f) return;
+    const n = Array.prototype.filter.call(c.querySelectorAll('.admin-link'), function (a) { return a.style.display !== 'none'; }).length;
+    const folded = c.classList.contains('folded');
+    f.querySelector('.admin-card-n').textContent = n;
+    f.querySelector('.admin-card-arr').textContent = folded ? '펼치기 ▾' : '접기 ▴';
+    c.querySelector('.admin-card-head').setAttribute('aria-expanded', folded ? 'false' : 'true');
+    if (!folded && c.style.display !== 'none') open++;
+  });
+  const b = document.getElementById('admFoldAll');
+  if (b) b.textContent = open ? '모두 접기' : '모두 펼치기';
+}
+function _admFoldAll() {
+  const cards = Array.prototype.filter.call(document.querySelectorAll('#admin-section .admin-card'), function (c) { return c.style.display !== 'none'; });
+  const anyOpen = cards.some(function (c) { return !c.classList.contains('folded'); });
+  cards.forEach(function (c) { c.classList.toggle('folded', anyOpen); });
+  _admFoldSave(); _admFoldSync();
 }
 
 let mileageData = null;
