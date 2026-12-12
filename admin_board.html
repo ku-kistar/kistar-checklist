@@ -215,6 +215,20 @@ td.no,td.lim,td.skip{cursor:pointer}
 .sem-tab:hover:not(.active){border-color:var(--navy);color:var(--navy)}
 .sem-lock{font-size:11px;padding:3px 9px;border-radius:20px;background:#eaf0fb;color:#1d4ed8;font-weight:600}
 .tb-spacer{flex:1}
+/* 내려받기 묶음 (2026-12-12) — PC는 펼쳐 두고, 휴대폰은 「내려받기 ▾」 한 버튼으로 */
+.tb-dl{display:contents}
+.btn.tb-dl-btn{display:none}
+@media(max-width:600px){
+  .toolbar{gap:8px;padding:10px 12px}
+  .tb-search{flex:1 1 120px;width:auto;min-width:0}
+  .tb-lbl{display:none}
+  .tb-spacer{display:none}
+  #gradeTabs{order:9;width:100%}
+  .btn.tb-dl-btn{display:inline-flex}
+  .tb-dl{display:none;order:10;width:100%;flex-direction:column;gap:6px}
+  .tb-dl.open{display:flex}
+  .tb-dl .btn{justify-content:center}
+}
 .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:8px;font-size:12.5px;font-family:inherit;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text2);transition:all .15s;white-space:nowrap}
 .btn:hover{border-color:var(--navy);color:var(--navy)}
 .btn-primary{background:var(--green);border-color:var(--green);color:#fff}
@@ -513,8 +527,8 @@ table.gs.cum th{white-space:nowrap}
       <div class="stat-pane on" id="paneGrade">
         <table class="gs">
           <thead><tr>
-            <th>학년</th><th>인원</th><th>요건 충족</th><th>미충족</th>
-            <th>충족률</th><th>평균</th><th>중앙값</th><th>최고</th>
+            <th>학년</th><th>인원</th><th>40점 달성</th><th>미달</th>
+            <th>달성률</th><th>평균</th><th>중앙값</th><th>최고</th>
           </tr></thead>
           <tbody id="gsBody"></tbody>
           <tfoot id="gsFoot"></tfoot>
@@ -523,8 +537,8 @@ table.gs.cum th{white-space:nowrap}
       <div class="stat-pane" id="paneGen">
         <table class="gs">
           <thead><tr>
-            <th>기수</th><th>인원</th><th>요건 충족</th><th>미충족</th>
-            <th>충족률</th><th>평균</th><th>중앙값</th><th>최고</th>
+            <th>기수</th><th>인원</th><th>40점 달성</th><th>미달</th>
+            <th>달성률</th><th>평균</th><th>중앙값</th><th>최고</th>
           </tr></thead>
           <tbody id="gnBody"></tbody>
           <tfoot id="gnFoot"></tfoot>
@@ -548,17 +562,20 @@ table.gs.cum th{white-space:nowrap}
     <div style="display:flex;gap:6px;flex-wrap:wrap" id="gradeTabs"></div>
     <div class="tb-spacer"></div>
     <button class="btn btn-navy" id="btnDocCopy" data-dl="명단 복사" onclick="copyDocList()" style="display:none" title="걸러진 학생의 학번·이름·학과·학년을 복사합니다">명단 복사</button>
-    <button class="btn" onclick="loadData()">↻ 새로고침</button>
+    <button class="btn" onclick="loadData()" title="새로고침">↻<span class="tb-lbl"> 새로고침</span></button>
+    <button class="btn tb-dl-btn" onclick="toggleDl()" aria-expanded="false" id="btnDlMenu">내려받기 ▾</button>
+    <div class="tb-dl" id="tbDl">
     <button class="btn btn-primary" id="btnXlsx" data-dl="엑셀(증빙)" onclick="exportXlsx('grade')" title="회계 제출용 — 학년 → 누적 마일리지 높은 순">엑셀 · 학년순</button>
     <button class="btn btn-primary" id="btnXlsxUid" data-dl="엑셀(증빙)" onclick="exportXlsx('uid')" title="회계 제출용 — KIAT 관리번호(16-001…) 순">엑셀 · 관리번호순</button>
     <button class="btn btn-navy" id="btnDocx" data-dl="보고서(docx)" onclick="exportDocx()">보고서 (docx)</button>
     <button class="btn" data-dl="인쇄" onclick="window.print()">인쇄</button>
+    </div>
   </div>
 
   <div class="tie-card" id="tieCard">
     <div class="tie-head">⚠ 평점평균 확인이 필요합니다</div>
     <div class="tie-desc">
-      상위권에 동점자가 있습니다. 선발기준 2항에 따라 평점평균이 높은 학생이 상위 순위가 됩니다.<br>
+      상위권에 동점자가 있습니다. 선발기준(동점자는 해당 학기 평점평균이 높은 자)에 따라 평점평균이 높은 학생이 상위 순위가 됩니다.<br>
       아래에 입력하면 <strong>구글시트 명단 탭 L열</strong>에 저장되고 순위가 다시 매겨집니다.
     </div>
     <div id="tieRows"></div>
@@ -572,7 +589,7 @@ table.gs.cum th{white-space:nowrap}
   <div class="sect open" id="secRank">
     <div class="sect-head" onclick="toggleSect('secRank')">
       <span>학년별 상위 5명</span>
-      <span class="hint">선발기준 1항 · 동점자는 노란 배경</span>
+      <span class="hint">선발 요건 충족자 중 누적 마일리지 순 · 동점자는 노란 배경</span>
       <span class="caret">▾</span>
     </div>
     <div class="sect-body" style="padding:12px">
@@ -1056,7 +1073,7 @@ function renderGradeStat(){
   var g=statsBy("grade"), n=statsBy("gen");
   // 접힌 제목 줄에도 학년별 충족률이 보이게 (2026-12-12)
   var gh=$("statHint");
-  if(gh) gh.textContent="충족률 "+g.map(function(r){
+  if(gh) gh.textContent=DATA.goal+"점 달성률 "+g.map(function(r){
     return r.k+(/^\d+$/.test(r.k)?"학년":"")+" "+r.rate+"%";
   }).join(" · ");
   $("gsBody").innerHTML=statRowsHtml(g,"pickGrade","학년");
@@ -1278,7 +1295,7 @@ function renderRanks(){
     if(!r.rows.length && !RULE) return;
     // 같은 순위가 둘 이상이면 동점 표시
     var cnt={}; r.rows.forEach(function(w){cnt[w.rank]=(cnt[w.rank]||0)+1;});
-    h+='<div class="rank-card"><div class="rank-head"><span style="color:#fff">'+esc(r.grade)+'학년 상위 '+DATA.topN+'명</span><span>'+r.rows.length+'명'+(RULE&&r.pool!=null?' · 요건 충족 '+r.pool+'/'+r.total+'명':'')+'</span></div><div class="rank-body">';
+    h+='<div class="rank-card"><div class="rank-head"><span style="color:#fff">'+esc(r.grade)+'학년 상위 '+DATA.topN+'명</span><span>'+r.rows.length+'명'+(RULE&&r.pool!=null?' · 선발 요건 충족 '+r.pool+'/'+r.total+'명':'')+'</span></div><div class="rank-body">';
     r.rows.forEach(function(w){
       // 두 줄 (2026-10-26) — 1줄: 순위 · 이름 · 학번 · 총점 / 2줄: 학과 · 주관점수 · 평점 · 노쇼 · 서류
       // 한 줄에 다 넣었을 때 카드 폭(약 370px)을 넘어 총점이 잘려 안 보였다
@@ -1746,6 +1763,11 @@ function renderStu(){
    ═══════════════════════════════════════════════════════════ */
 /* ★ 2026-12-11 — 회계 제출용 엑셀을 두 가지 순서로 뽑는다 (내용은 같고 행 순서만 다르다)
      grade = 학년 → 누적 마일리지 높은 순 (기존)   ·   uid = KIAT 관리번호(16-001…) 순 */
+function toggleDl(){
+  var m=$("tbDl"), b=$("btnDlMenu"), on=!m.classList.contains("open");
+  m.classList.toggle("open",on); b.setAttribute("aria-expanded",on?"true":"false");
+  b.textContent=on?"내려받기 ▴":"내려받기 ▾";
+}
 function exportXlsx(order){
   order=(order==="uid")?"uid":"grade";
   var btn=$(order==="uid"?"btnXlsxUid":"btnXlsx"), lb=btn.textContent;
