@@ -78,7 +78,7 @@ body{font-family:'Malgun Gothic','맑은 고딕','Noto Sans KR',sans-serif;backg
 .gl-sub{font-size:11.5px;color:var(--text3)}
 .gl-upd{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace}
 .gl-badge{font-size:10.5px;background:var(--surface2);color:var(--text2);border-radius:99px;padding:1px 8px;margin-left:4px}
-.gl-row{display:grid;grid-template-columns:76px 1fr auto;align-items:center;gap:10px;padding:4px 0;font-size:12.5px}
+.gl-row{display:grid;grid-template-columns:104px 1fr auto;align-items:center;gap:10px;padding:4px 0;font-size:12.5px}
 .gl-lb{color:var(--text2);font-weight:600;white-space:nowrap}
 .gl-track{height:9px;background:var(--surface2);border-radius:99px;overflow:hidden}
 .gl-fill{display:block;height:100%;border-radius:99px}
@@ -95,9 +95,15 @@ body{font-family:'Malgun Gothic','맑은 고딕','Noto Sans KR',sans-serif;backg
 .gl-t.static{cursor:default}
 .gl-t.on{background:var(--navy);border-color:var(--navy);color:#fff}.gl-t.on b{color:#fff}
 .gl-none{font-size:12px;color:var(--green)}
-@media(max-width:600px){.gl-row{grid-template-columns:68px 1fr auto;gap:8px}}
-#secStat .sect-body>.catstrip{margin:10px 12px}
-#secStat .sect-body>.chips{margin:0 12px 10px}
+@media(max-width:600px){.gl-row{grid-template-columns:98px 1fr auto;gap:8px}}
+#secStat .sect-body>.catstrip{margin:8px 12px 0;padding:0;background:none;gap:4px 10px;font-size:11px}
+#secStat .catstrip .cs-item b{font-size:11px}
+#secStat .catstrip .cs-dot{width:8px;height:8px}
+#secStat .catstrip .cs-sum{margin-left:0}
+#secStat .sect-body>.chips{margin:6px 12px 10px;gap:6px}
+#secStat .chips .chip{padding:4px 10px;font-size:11.5px;border-radius:99px}
+#secStat .chips .chip b{font-size:12px}
+.gl-tag{font-size:10.5px;font-weight:600;color:var(--accent);background:var(--surface2);border-radius:99px;padding:0 6px;margin-left:3px}
 
 /* ── 카테고리 구성 띠 ── */
 .catstrip{background:var(--surface2);border:0;border-radius:10px;padding:9px 14px;
@@ -498,7 +504,7 @@ table.gs.cum th{white-space:nowrap}
     <div class="gl-todo" id="glTodo"></div>
   </div>
 
-  <div class="sect open" id="secStat">
+  <div class="sect closed" id="secStat">
     <div class="sect-head" onclick="toggleSect('secStat')">
       <span>현황 통계</span>
       <span class="sect-tabs" onclick="event.stopPropagation()">
@@ -506,7 +512,7 @@ table.gs.cum th{white-space:nowrap}
         <button class="stab" data-m="gen" onclick="setStatMode('gen')">기수별</button>
         <button class="stab" data-m="dept" onclick="setStatMode('dept')">학년 × 학과</button>
       </span>
-      <span class="hint">행을 누르면 아래 격자가 걸러집니다</span>
+      <span class="hint" id="statHint">행을 누르면 아래 격자가 걸러집니다</span>
       <span class="caret">▾</span>
     </div>
     <div class="sect-body">
@@ -949,10 +955,9 @@ function renderCatStrip(){
    ═══════════════════════════════════════════════════════════ */
 function glBar(label, num, den, color, note){
   var pct=den?Math.round(num/den*100):0;
-  return '<div class="gl-row"><span class="gl-lb">'+label+'</span>'+
+  return '<div class="gl-row"><span class="gl-lb">'+label+(note?' <span class="gl-tag">'+note+'</span>':'')+'</span>'+
     '<span class="gl-track"><span class="gl-fill" style="width:'+pct+'%;background:'+color+'"></span></span>'+
-    '<span class="gl-num"><b>'+num+'</b>/'+den+' <span class="gl-pct">'+pct+'%</span></span>'+
-    (note?'<span class="gl-note">'+note+'</span>':'')+'</div>';
+    '<span class="gl-num"><b>'+num+'</b>/'+den+' <span class="gl-pct">'+pct+'%</span></span></div>';
 }
 function glTodo(f, label, n, tone, title){
   if(!n) return "";
@@ -962,9 +967,7 @@ function glTodo(f, label, n, tone, title){
 function renderGlance(){
   var d=DATA; if(!d) return;
   var n=d.stats.students, gc=d.stats.goalCount;
-  var ga={}; d.students.forEach(function(s){ if(s.grade) ga[s.grade]=(ga[s.grade]||0)+1; });
-  var gtxt=Object.keys(ga).sort().map(function(g){ return g+"학년 "+ga[g]; }).join(" · ");
-  $("glSem").innerHTML='<b>'+esc(d.semester)+'학기</b> · 대상 <b>'+n+'</b>명'+(gtxt?' <span class="gl-sub">('+esc(gtxt)+')</span>':'')+
+  $("glSem").innerHTML='<b>'+esc(d.semester)+'학기</b> · 대상 <b>'+n+'</b>명'+
     (d.closed?' <span class="gl-badge">확정본</span>':'');
   $("glUpd").textContent="갱신 "+(d.updated||"").slice(5);
 
@@ -976,16 +979,16 @@ function renderGlance(){
     d.students.forEach(function(s){ var v=s.docs&&s.docs[p[0]]; if(c[v]!==undefined) c[v]++; });
     var sub=c.ok+c.nosign+c.late;
     if(!x || !x.open){
-      if(sub) h+=glBar(p[1], sub, n, "var(--navy)");
-      else h+='<div class="gl-row"><span class="gl-lb">'+p[1]+'</span><span class="gl-wait">접수 전</span></div>';
+      if(sub) h+=glBar(p[1].replace("활동","").replace("결과",""), sub, n, "var(--navy)");
+      else h+='<div class="gl-row"><span class="gl-lb">'+p[1].replace("활동","").replace("결과","")+'</span><span class="gl-wait">접수 전</span></div>';
       return;
     }
     var note="";
     if(x.due){
       var t=new Date(x.due.replace(/-/g,"/")), dd=Math.ceil((t-new Date())/86400000);
-      note=x.past?"마감 지남":"마감 D-"+Math.max(dd,0);
+      note=x.past?"마감":"D-"+Math.max(dd,0);
     }
-    h+=glBar(p[1], sub, n, "var(--navy)", note);
+    h+=glBar(p[1].replace("활동","").replace("결과",""), sub, n, "var(--navy)", note);
     if(!d.closed){
       var sh=p[1].replace("활동","").replace("결과","");
       todo+=glTodo("doc:"+p[0]+":none", sh+" 미제출", c.none, "bad", p[1]+"를 아직 내지 않은 학생 — 기한 내 미제출은 장학금 지급 불가");
@@ -1063,6 +1066,11 @@ function totalRowHtml(){
 
 function renderGradeStat(){
   var g=statsBy("grade"), n=statsBy("gen");
+  // 접힌 제목 줄에도 학년별 충족률이 보이게 (2026-12-12)
+  var gh=$("statHint");
+  if(gh) gh.textContent="충족률 "+g.map(function(r){
+    return r.k+(/^\d+$/.test(r.k)?"학년":"")+" "+r.rate+"%";
+  }).join(" · ");
   $("gsBody").innerHTML=statRowsHtml(g,"pickGrade","학년");
   $("gsFoot").innerHTML=totalRowHtml();
   $("gnBody").innerHTML=statRowsHtml(n,"pickGen","기");
