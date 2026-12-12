@@ -96,13 +96,16 @@ body{font-family:'Malgun Gothic','맑은 고딕','Noto Sans KR',sans-serif;backg
 .gl-t.on{background:var(--navy);border-color:var(--navy);color:#fff}.gl-t.on b{color:#fff}
 .gl-none{font-size:12px;color:var(--green)}
 @media(max-width:600px){.gl-row{grid-template-columns:98px 1fr auto;gap:8px}}
-/* 휴대폰: 할 일은 한 줄 — 넘치면 옆으로 밀어서 본다 (2026-12-12) */
+.gl-key{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:4px;
+  background:var(--navy);color:#fff;font-size:9.5px;font-weight:700;margin-right:4px;vertical-align:1px;line-height:1}
+.gl-short{display:none}
+/* 휴대폰: 할 일은 짧은 이름으로 한 줄에 (계·보 = 막대 앞 표시) (2026-12-12) */
 @media(max-width:600px){
-  .gl-todo{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:5px;
-    mask-image:linear-gradient(90deg,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}
-  .gl-todo::-webkit-scrollbar{display:none}
+  .gl-todo{gap:5px}
   .gl-tl{display:none}
-  .gl-t{flex:0 0 auto;font-size:11.5px;padding:4px 9px;white-space:nowrap}
+  .gl-t{font-size:11.5px;padding:4px 9px;white-space:nowrap}
+  .gl-full{display:none}.gl-short{display:inline}
+  .gl-t .gl-key{width:14px;height:14px;font-size:9px;margin-right:3px}
 }
 #secStat .sect-body>.catstrip{margin:8px 12px 0;padding:0;background:none;gap:4px 10px;font-size:11px}
 #secStat .catstrip .cs-item b{font-size:11px}
@@ -986,11 +989,13 @@ function glBar(label, num, den, color, note){
     '<span class="gl-track"><span class="gl-fill" style="width:'+pct+'%;background:'+color+'"></span></span>'+
     '<span class="gl-num"><b>'+num+'</b>/'+den+' <span class="gl-pct">'+pct+'%</span></span></div>';
 }
-function glTodo(f, label, n, tone, title){
+/** short = 휴대폰에서 쓰는 짧은 이름(HTML) — 계·보 글자는 막대 앞 표시와 같은 모양 (2026-12-12) */
+function glTodo(f, label, n, tone, title, short){
   if(!n) return "";
   return '<button class="gl-t '+(tone||"")+'" data-f="'+f+'" onclick="setFlag(\''+f+'\')" title="'+esc(title||"")+'">'+
-         esc(label)+' <b>'+n+'</b></button>';
+         '<span class="gl-full">'+esc(label)+'</span><span class="gl-short">'+(short||esc(label))+'</span> <b>'+n+'</b></button>';
 }
+function glKey(c){ return '<span class="gl-key">'+c+'</span>'; }
 function renderGlance(){
   var d=DATA; if(!d) return;
   var n=d.stats.students, gc=d.stats.goalCount;
@@ -1006,7 +1011,7 @@ function renderGlance(){
     d.students.forEach(function(s){ var v=s.docs&&s.docs[p[0]]; if(c[v]!==undefined) c[v]++; });
     var sub=c.ok+c.nosign+c.late;
     if(!x || !x.open){
-      if(sub) h+=glBar(p[1].replace("활동","").replace("결과",""), sub, n, "var(--navy)");
+      if(sub) h+=glBar(glKey(p[1].charAt(2))+p[1].replace("활동","").replace("결과",""), sub, n, "var(--navy)");
       else h+='<div class="gl-row"><span class="gl-lb">'+p[1].replace("활동","").replace("결과","")+'</span><span class="gl-wait">접수 전</span></div>';
       return;
     }
@@ -1015,12 +1020,12 @@ function renderGlance(){
       var t=new Date(x.due.replace(/-/g,"/")), dd=Math.ceil((t-new Date())/86400000);
       note=x.past?"마감":"D-"+Math.max(dd,0);
     }
-    h+=glBar(p[1].replace("활동","").replace("결과",""), sub, n, "var(--navy)", note);
+    h+=glBar(glKey(p[1].charAt(2))+p[1].replace("활동","").replace("결과",""), sub, n, "var(--navy)", note);
     if(!d.closed){
-      var sh=p[1].replace("활동","").replace("결과","");
-      todo+=glTodo("doc:"+p[0]+":none", sh+" 미제출", c.none, "bad", p[1]+"를 아직 내지 않은 학생 — 기한 내 미제출은 장학금 지급 불가");
-      todo+=glTodo("doc:"+p[0]+":nosign", sh+" 서명확인", c.nosign, "warn", "제출했지만 서명이 확인되지 않음 — 서명 후 다시 제출 안내");
-      todo+=glTodo("doc:"+p[0]+":late", sh+" 기한후", c.late, "", "마감 후 제출 — 장학금 지급 불가 대상");
+      var sh=p[1].replace("활동","").replace("결과",""), k=glKey(p[1].charAt(2));
+      todo+=glTodo("doc:"+p[0]+":none", sh+" 미제출", c.none, "bad", p[1]+"를 아직 내지 않은 학생 — 기한 내 미제출은 장학금 지급 불가", k+"미제출");
+      todo+=glTodo("doc:"+p[0]+":nosign", sh+" 서명확인", c.nosign, "warn", "제출했지만 서명이 확인되지 않음 — 서명 후 다시 제출 안내", k+"서명");
+      todo+=glTodo("doc:"+p[0]+":late", sh+" 기한후", c.late, "", "마감 후 제출 — 장학금 지급 불가 대상", k+"기한후");
     }
   });
   $("glBars").innerHTML=h;
@@ -1028,10 +1033,10 @@ function renderGlance(){
   if(!d.closed){
     var sx=0, sw=0;
     d.students.forEach(function(s){ var st=scholState(s).st; if(st==="out") sx++; else if(st==="check") sw++; });
-    todo+=glTodo("schol:out","장학금 제외",sx,"bad","마감 지난 서류 미제출·노쇼 등으로 인재·우수학생 장학금 지급 불가");
+    todo+=glTodo("schol:out","장학금 제외",sx,"bad","마감 지난 서류 미제출·노쇼 등으로 인재·우수학생 장학금 지급 불가","장학 제외");
     todo+=glTodo("schol:check","자격 확인",sw,"warn","서명 미확인 — 지급 여부 판단 필요");
   }
-  todo+=glTodo("ns3","노쇼 3회↑",d.students.filter(function(s){ return (s.ns||0)>=3; }).length,"bad","노쇼 3회 이상 — 인재장학금 제외 대상");
+  todo+=glTodo("ns3","노쇼 3회↑",d.students.filter(function(s){ return (s.ns||0)>=3; }).length,"bad","노쇼 3회 이상 — 인재장학금 제외 대상","노쇼3↑");
   var need=(d.needGpa||[]).length, unres=(d.unresolved||[]).length;
   if(need) todo+='<span class="gl-t warn static" title="동점자 평점평균을 아래 「학년별 상위 5명」에서 입력">평점 대기 <b>'+need+'</b></span>';
   if(unres) todo+='<span class="gl-t bad static" title="평점까지 같음 — 담당자 판단 필요">동점 미해소 <b>'+unres+'</b></span>';
