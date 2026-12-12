@@ -94,6 +94,8 @@ body{font-family:'Malgun Gothic','맑은 고딕','Noto Sans KR',sans-serif;backg
   .gl-t{font-size:11.5px;padding:4px 9px;white-space:nowrap}
   .gl-full{display:none}.gl-short{display:inline}
   .gl-t .gl-key{width:14px;height:14px;font-size:9px;margin-right:3px}
+  .gl-todo.fit{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:5px}
+  .gl-todo.fit .gl-t{padding:5px 2px;text-align:center;overflow:hidden;min-width:0;letter-spacing:-.2px}
 }
 #secStat .sect-body>.catstrip{margin:8px 12px 0;padding:0;background:none;gap:4px 10px;font-size:11px}
 #secStat .catstrip .cs-item b{font-size:11px}
@@ -1021,14 +1023,17 @@ function renderGlance(){
   if(!d.closed){
     var sx=0, sw=0;
     d.students.forEach(function(s){ var st=scholState(s).st; if(st==="out") sx++; else if(st==="check") sw++; });
-    todo+=glTodo("schol:out","장학금 제외",sx,"bad","마감 지난 서류 미제출·노쇼 등으로 인재·우수학생 장학금 지급 불가","장학 제외");
+    todo+=glTodo("schol:out","장학금 제외",sx,"bad","마감 지난 서류 미제출·노쇼 등으로 인재·우수학생 장학금 지급 불가","장학제외");
     todo+=glTodo("schol:check","자격 확인",sw,"warn","서명 미확인 — 지급 여부 판단 필요");
   }
   todo+=glTodo("ns3","노쇼 3회↑",d.students.filter(function(s){ return (s.ns||0)>=3; }).length,"bad","노쇼 3회 이상 — 인재장학금 제외 대상","노쇼3↑");
   var need=(d.needGpa||[]).length, unres=(d.unresolved||[]).length;
-  if(need) todo+='<span class="gl-t warn static" title="동점자 평점평균을 아래 「학년별 상위 5명」에서 입력">평점 대기 <b>'+need+'</b></span>';
+  if(need) todo+='<span class="gl-t warn static" title="동점자 평점평균을 아래 「학년별 상위 5명」에서 입력"><span class="gl-full">평점 입력 대기</span><span class="gl-short">평점대기</span> <b>'+need+'</b></span>';
   if(unres) todo+='<span class="gl-t bad static" title="평점까지 같음 — 담당자 판단 필요">동점 미해소 <b>'+unres+'</b></span>';
-  $("glTodo").innerHTML=todo ? '<span class="gl-tl">할 일</span>'+todo
+  // 휴대폰: 칸이 4개 이하면 같은 폭 4칸으로 한 줄에 고정 (2026-12-12)
+  var nT=(todo.match(/class="gl-t /g)||[]).length, tEl=$("glTodo");
+  tEl.classList.toggle("fit", nT>0 && nT<=4); tEl.style.setProperty("--n", nT||1);
+  tEl.innerHTML=todo ? '<span class="gl-tl">할 일</span>'+todo
                              : '<span class="gl-tl">할 일</span><span class="gl-none">지금 처리할 명단이 없습니다 ✓</span>';
   syncFilterUI();
 }
