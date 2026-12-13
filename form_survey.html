@@ -356,6 +356,7 @@ const B8_BY_TYPE = {
   lecture: { id:'b8', label:'B8. 강의자료와 수업자료가 학습에 도움이 되었다.' },
   lab:     { id:'b8', label:'B8. 실습 전 준비 안내 및 안전수칙 설명이 충분하였다.' },
   pbl:     { id:'b8', label:'B8. 팀 구성 및 역할 분담이 원활하게 이루어졌다.' },
+  theory:  { id:'b8', label:'B8. 강의자료와 수업자료가 학습에 도움이 되었다.' },   // ★ 2026-12-14 교수 강의형(연사 없는 과목)
 };
 const B9 = { id:'b9', label:'B9. 전체적으로 본 교과목 운영에 만족한다.' };
 
@@ -377,6 +378,14 @@ const D_LECTURE_ITEMS = [
   { id:'d3', label:'D3. 산업현장에서 요구하는 역량 파악에 도움이 되었다.' },
   { id:'d4', label:'D4. 반도체 관련 기업과 직무에 대한 관심이 높아졌다.' },
   { id:'d5', label:'D5. 향후 기업 참여형 수업을 다시 수강할 의향이 있다.' },
+];
+// ── D섹션: 교수 강의형 (강의 관련) — ★ 2026-12-14 연사 초청이 없는 과목(2026-2 KISE304·404) ──
+const D_THEORY_ITEMS = [
+  { id:'d1', label:'D1. 수업 내용이 체계적이고 논리적으로 구성되었다.' },
+  { id:'d2', label:'D2. 교수자의 설명이 핵심 개념을 이해하는 데 도움이 되었다.' },
+  { id:'d3', label:'D3. 예제·질의응답 등을 통해 어려운 내용을 이해할 수 있었다.' },
+  { id:'d4', label:'D4. 과제·시험이 학습 내용을 점검하는 데 도움이 되었다.' },
+  { id:'d5', label:'D5. 수업이 반도체 분야 전문 지식을 쌓는 데 도움이 되었다.' },
 ];
 // ── D섹션: 실습형 (실습 관련) ──
 const D_LAB_ITEMS = [
@@ -451,6 +460,10 @@ const answers = {}; // id → value
     document.getElementById('secD-wrap').style.display = 'block';
     document.getElementById('secD-title').textContent = '산학연계';
     renderScale('secD', D_LECTURE_ITEMS);
+  } else if (courseType === 'theory') {
+    document.getElementById('secD-wrap').style.display = 'block';
+    document.getElementById('secD-title').textContent = '강의 관련';
+    renderScale('secD', D_THEORY_ITEMS);
   } else if (courseType === 'lab') {
     document.getElementById('secD-wrap').style.display = 'block';
     document.getElementById('secD-title').textContent = '실습 관련';
@@ -555,8 +568,8 @@ function submitSurvey() {
   const required = ['a1','a2','a3','a4',
     'b1','b2','b3','b4','b5','b6','b7','b8','b9',
     'c1','c2','c3','c4','c5','c6','c7','c8'];
-  // D섹션: 모든 유형 필수 (lecture=5문항, lab/pbl=7문항)
-  if (courseType === 'lecture') {
+  // D섹션: 모든 유형 필수 (lecture·theory=5문항, lab/pbl=7문항)
+  if (courseType === 'lecture' || courseType === 'theory') {
     required.push('d1','d2','d3','d4','d5');
   } else if (courseType === 'lab' || courseType === 'pbl') {
     required.push('d1','d2','d3','d4','d5','d6','d7');
