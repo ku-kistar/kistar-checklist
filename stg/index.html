@@ -556,6 +556,13 @@ function doAuth() {
   fetch(url)
     .then(r => r.json())
     .then(result => {
+      if (result.status === 'ok' && (result.role === 'guest' || result.role === 'exchange')) {
+        // ★ 2026-12-14 — 타과 수강생(guest)·인제대 학점교류생(exchange)은 수강후기 설문 전용 계정 → 체크리스트는 열지 않는다
+        msg.className = 'auth-msg error';
+        msg.textContent = '수강후기 설문 전용 계정입니다. 데이터 허브(설문 화면)에서 로그인해 주세요.';
+        btn.disabled = false;
+        return;
+      }
       if (result.status === 'ok') {
         msg.className = 'auth-msg';
         msg.style.color = '#1abaac';
@@ -662,6 +669,7 @@ function doAuth() {
               .then(r => r.json())
               .then(result => {
                 autoWait(false);
+                if (result && result.status === 'ok' && (result.role === 'guest' || result.role === 'exchange')) return;   // ★ 2026-12-14 설문 전용 계정은 자동 로그인 안 함
                 if (result && result.status === 'ok') {
                   localStorage.setItem('kistar_auth', JSON.stringify({
                     name: result.name, dept: result.dept, studentId: sid, birth: b2,

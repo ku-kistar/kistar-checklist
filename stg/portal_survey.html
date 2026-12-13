@@ -1533,7 +1533,7 @@ function showExchangeToast() {
 function isExchange() {
   try {
     const auth = checkAuth();
-    return auth && auth.affiliation === 'exchange';
+    return auth && (auth.affiliation === 'exchange' || auth.affiliation === 'guest');   // ★ 2026-12-14 guest = 타과 수강생(설문만)
   } catch(e) { return false; }
 }
 
@@ -1719,7 +1719,8 @@ function doAuth() {
   if (!sid || !birth) { showMsg('error', _authAdminMode ? '학번과 비밀번호를 모두 입력해주세요.' : '학번과 생년월일을 모두 입력해주세요.'); return; }
   // ★ T40 — 학생 칸에 숫자 8자리가 아닌 값(문자 포함 또는 8자 초과)이 들어오면 관리자 비밀번호로 확인한다
   const _pwTry = !_authAdminMode && !/^\d{0,8}$/.test(birth);
-  if (!_authAdminMode && !_pwTry && birth.length !== 8) { showMsg('error','생년월일은 8자리 숫자로 입력해주세요. (예: 20010315)'); return; }
+  // ★ 2026-12-14 — 인제대 학점교류생은 공통번호 6자리(명단 B열)로 들어온다 → 6자리도 통과 (서버가 명단과 대조)
+  if (!_authAdminMode && !_pwTry && birth.length !== 8 && birth.length !== 6) { showMsg('error','생년월일은 8자리 숫자로 입력해주세요. (예: 20010315)'); return; }
   btn.disabled = true;
   showMsg('loading','확인 중...');
   const cbName = 'authCb_' + Date.now();
@@ -1903,7 +1904,7 @@ function showUserBar() {
   document.getElementById('pw-change-btn').style.display = (auth.isAdmin && /^\d{24}$/.test(String(auth.birth || ''))) ? 'flex' : 'none';
   const clBtn = document.getElementById('checklist-link');
   if (clBtn && auth.studentId) {
-    if (auth.affiliation === 'exchange') {
+    if (auth.affiliation === 'exchange' || auth.affiliation === 'guest') {
       clBtn.href = '#';
       clBtn.onclick = function(e) { e.preventDefault(); showExchangeToast(); return false; };
     } else {
@@ -1962,10 +1963,15 @@ function showUserBar() {
   // 학점교류생 배너
   const existingBanner = document.getElementById('exchange-banner');
   if (existingBanner) existingBanner.remove();
-  if (auth.affiliation === 'exchange') {
+  if (auth.affiliation === 'exchange' || auth.affiliation === 'guest') {
     const banner = document.createElement('div');
     banner.id = 'exchange-banner';
-    banner.innerHTML = `
+    banner.innerHTML = auth.affiliation === 'guest' ? `
+      <span style="font-size:1.1em;">📝</span>
+      <div>
+        <strong>수강생 · ${escHtml(auth.dept || '')}</strong>
+        <div style="font-size:0.85em;margin-top:2px;opacity:0.9;">차세대반도체 융합전공 개설 교과목 수강후기 설문입니다. 수강한 과목의 설문만 참여할 수 있습니다.</div>
+      </div>` : `
       <span style="font-size:1.1em;">🔗</span>
       <div>
         <strong>학점교류생 · 인제대학교</strong>
