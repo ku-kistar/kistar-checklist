@@ -646,6 +646,8 @@ function submitSurvey() {
       clearTimeout(_to);
       if (e && e.name === 'AbortError') {
         showResult('error', '응답이 늦어 제출 여부를 확인하지 못했습니다. 작성한 내용은 그대로 있으니 「설문 제출」을 한 번 더 눌러 주세요. (다시 내도 한 건으로만 저장됩니다)');
+      } else if (/설문 기간이 아닙니다/.test(String(e && e.message || e))) {
+        showResult('error', '지금은 이 과목 설문 기간이 아닙니다. (마감되었거나 아직 시작 전입니다)');
       } else
       showResult('error', '제출하지 못했습니다 — ' + String(e.message || e).replace(/^Error:\s*/, '') + ' (작성한 내용은 그대로 있습니다. 잠시 뒤 다시 눌러 주세요)');
       btn.disabled = false;
