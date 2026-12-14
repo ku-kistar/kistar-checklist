@@ -1753,7 +1753,7 @@ function doAuth() {
       btn.disabled = false;
     } else {
       showMsg('error', _pwTry ? '생년월일은 8자리 숫자로 입력해주세요. 관리자는 비밀번호를 다시 확인하세요.'
-                       : (result && result.status === 'fail' && result.message && (_authAdminMode || /관리자|잠겼/.test(result.message))) ? result.message
+                       : (result && result.status === 'fail' && result.message && (_authAdminMode || /관리자|잠겼|설문 기간/.test(result.message))) ? result.message   /* ★ 2026-12-14 설문 기간 밖 교류생·타과생 안내 */
                        : (_authAdminMode ? '학번 또는 비밀번호가 맞지 않습니다.' : '학번 또는 생년월일이 일치하지 않습니다.'));
       btn.disabled = false;
     }
@@ -2607,6 +2607,12 @@ function loadSurveys(studentId) {
     if (script.parentNode) script.parentNode.removeChild(script);
 
     if (loadingEl) loadingEl.style.display = 'none';
+    // ★ 2026-12-14 설문 전용 계정(인제대 교류생·타과 수강생)은 설문 기간이 끝나면 서버가 거절한다 → 로그인 상태도 푼다
+    if (data && data.status === 'error' && /설문 기간이 아닙니다/.test(String(data.message || '')) && isExchange()) {
+      doLogout();
+      showMsg('error', String(data.message).replace(/^Error:\s*/, ''));
+      return;
+    }
     if (!data || data.status !== 'ok' || !data.courses || data.courses.length === 0) {
       LAST_SURVEY_DATA = null;
       section.style.display = 'none';
