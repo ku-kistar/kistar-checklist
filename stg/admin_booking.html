@@ -14,65 +14,172 @@ document.body.appendChild(b);document.body.style.paddingBottom=(parseInt(getComp
 </script>
 
 <meta charset="UTF-8">
-<script src="admin_guard.js"></script><!-- 직원은 「방문예약」 권한이 있어야 열린다 -->
+<script src="admin_guard.js"></script><!-- 직원은 「방문예약」 권한이 있어야 열린다 · 인쇄는 「내려받기」 권한 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>방문 예약 현황 | KI-STAR 관리자</title>
-<!-- 방문 예약 현황 (2026-12-08) — 데이터허브 GAS Booking.gs getBookingData (SubAuth 「방문예약」) -->
+<!-- 방문 예약 현황 (2026-12-08) — 데이터허브 GAS Booking.gs getBookingData (SubAuth 「방문예약」)
+     2026-12-14 T239 — 캘린더(날짜×시간) · 후보 제외 날짜 회색 · 오늘·내일 강조 · 이름 눌러 방문 완료(setBookingVisit → 「방문예약관리」 탭)
+                       · 미응답 이름·학번·학과 · 메모(현장 제출 등 · 날짜를 넣으면 캘린더에 표시) · 날짜별 A4 인쇄 명단 -->
 <style>
-:root{--navy:#0b1f3a;--blue:#0ea5e9;--line:rgba(255,255,255,.12);--sub:rgba(255,255,255,.62);--mute:rgba(255,255,255,.45)}
+:root{--navy:#0b1f3a;--blue:#0ea5e9;--line:rgba(255,255,255,.12);--sub:rgba(255,255,255,.62);--mute:rgba(255,255,255,.45);--ok:#22c55e;--amber:#f5c842}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','Noto Sans KR',sans-serif;background:var(--navy);color:#fff;min-height:100vh;word-break:keep-all;line-height:1.55}
 .bg-wrap{position:fixed;inset:0;z-index:0;background:linear-gradient(170deg,#0c2040 0%,#0b1f3a 40%,#07131f 100%)}
-.top-bar{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:rgba(11,31,58,.94)}
+.top-bar{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;background:rgba(11,31,58,.94)}
 .top-bar a{color:rgba(255,255,255,.7);text-decoration:none;font-size:13px}
-.page{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:4.25rem 12px 3rem}
+.page{position:relative;z-index:1;max-width:1040px;margin:0 auto;padding:4.25rem 12px 3rem}
 h1{font-size:18px;font-weight:700}
-.sel{margin-top:10px;font:inherit;font-size:14px;color:#fff;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:100%}
+.sel{font:inherit;font-size:14px;color:#fff;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:100%}
+.sel option{color:#111}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.chip{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:96px}
+.chip{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:92px}
 .chip b{display:block;font-size:20px}
 .chip span{font-size:12px;color:var(--sub)}
-.sec{margin-top:18px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.chip.ok b{color:var(--ok)}
+.sec{margin-top:16px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .sec h2{font-size:14px;font-weight:700;margin-bottom:8px;color:var(--blue)}
-.day{padding:8px 0}
-.day+.day{border-top:1px solid rgba(255,255,255,.08)}
-.dn{font-size:14px;font-weight:700}
-.slot{display:flex;gap:10px;margin-top:4px;font-size:13px}
-.slot .t{width:48px;flex-shrink:0;color:var(--sub)}
+.hint{font-size:12px;color:var(--mute);margin:-2px 0 8px}
 .empty{font-size:13px;color:var(--mute)}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{text-align:left;padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}
 th{color:var(--sub);font-weight:600;white-space:nowrap}
-.wrap{overflow-x:auto}
-.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:rgba(245,166,35,.15);color:#f5c842}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:rgba(245,166,35,.15);color:var(--amber);white-space:nowrap}
+.tag.g{background:rgba(255,255,255,.1);color:rgba(255,255,255,.65)}
+.tag.ok{background:rgba(34,197,94,.16);color:#86efac}
+.tag.today{background:#0ea5e9;color:#fff}
+.tag.tmr{background:rgba(245,200,66,.22);color:var(--amber)}
 .msg{text-align:center;color:var(--sub);padding:3rem 1rem}
 .msg a{display:inline-block;margin-top:12px;padding:9px 20px;background:var(--blue);color:#fff;border-radius:8px;text-decoration:none;font-weight:700}
-button.rf{font:inherit;font-size:13px;color:#fff;background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+button{font:inherit;cursor:pointer}
+.btn{font-size:13px;color:#fff;background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+.btn.p{background:var(--blue);border-color:var(--blue);font-weight:700}
+.btn.s{font-size:12px;padding:3px 9px}
+/* 캘린더 */
+.cal{border-collapse:separate;border-spacing:0;min-width:100%}
+.cal th,.cal td{border-bottom:1px solid rgba(255,255,255,.08);border-right:1px solid rgba(255,255,255,.06);padding:6px;min-width:118px}
+.cal th:first-child,.cal td:first-child{position:sticky;left:0;z-index:2;background:#0d2342;min-width:58px;width:58px;color:var(--sub);font-weight:600;white-space:nowrap}
+.cal thead th{text-align:center;vertical-align:bottom;background:#0d2342;color:#fff}
+.cal thead th .d{font-size:14px;font-weight:700}
+.cal thead th .n{font-size:11px;color:var(--mute);font-weight:400}
+.cal tr.pm td{border-top:2px solid rgba(255,255,255,.18)}
+.cal tr.free td:first-child{font-size:11px;white-space:normal;line-height:1.3}
+.cal .off{background:rgba(255,255,255,.035);color:rgba(255,255,255,.55)}
+.cal thead th.off{background:#1a2a40;color:rgba(255,255,255,.55)}
+.cal .is-today{background:rgba(14,165,233,.13)}
+.cal thead th.is-today{background:#0e4a75;box-shadow:inset 0 3px 0 #38bdf8}
+.cal .is-tmr{background:rgba(245,200,66,.07)}
+.cal thead th.is-tmr{background:#3a3418;box-shadow:inset 0 3px 0 var(--amber)}
+.nm{display:flex;align-items:center;gap:4px;width:100%;text-align:left;margin:2px 0;padding:5px 7px;border-radius:7px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;font-size:13px;line-height:1.3}
+.nm:hover{border-color:var(--blue)}
+.nm .ck{width:16px;height:16px;flex-shrink:0;border-radius:4px;border:1.5px solid rgba(255,255,255,.45);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.nm.done{background:rgba(34,197,94,.18);border-color:rgba(34,197,94,.55)}
+.nm.done .ck{background:var(--ok);border-color:var(--ok);color:#06210f}
+.nm.done .tx{text-decoration:line-through;text-decoration-color:rgba(255,255,255,.5)}
+.nm.memo{border-style:dashed}
+.nm.busy{opacity:.5;pointer-events:none}
+.nm .mm{font-size:11px;color:var(--amber);margin-left:auto;white-space:nowrap}
+.lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--sub);margin-top:8px}
+.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+/* 메모 창 */
+.dlg{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px}
+.dlg.on{display:flex}
+.box{width:100%;max-width:420px;background:#10284a;border:1px solid var(--line);border-radius:12px;padding:16px}
+.box h3{font-size:15px;margin-bottom:4px}
+.box label{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
+.box input{width:100%;font:inherit;font-size:14px;color:#fff;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.box .two{display:flex;gap:8px}.box .two>div{flex:1}
+.box .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:400;background:#0f172a;border:1px solid var(--line);color:#fff;font-size:13px;padding:9px 14px;border-radius:10px;display:none;max-width:92vw}
+.toast.on{display:block}
+#printArea{display:none}
+@media (max-width:600px){ .cal th,.cal td{min-width:104px} .chip{min-width:78px;padding:6px 10px} .chip b{font-size:17px} }
+/* 인쇄 — 날짜마다 A4 한 장 */
+@media print{
+  @page{size:A4 portrait;margin:14mm 12mm}
+  body{background:#fff;color:#000}
+  .bg-wrap,.top-bar,.page,.dlg,.toast{display:none!important}
+  #printArea{display:block}
+  .pp{page-break-after:always;break-after:page;font-family:'Malgun Gothic','맑은 고딕',sans-serif;color:#000}
+  .pp:last-child{page-break-after:auto;break-after:auto}
+  .pp h2{font-size:17pt;margin-bottom:2mm}
+  .pp .meta{font-size:10pt;margin-bottom:5mm;color:#333}
+  .pp table{width:100%;border-collapse:collapse;font-size:11pt}
+  .pp th,.pp td{border:1px solid #000;padding:3mm 2mm;text-align:center;vertical-align:middle;color:#000}
+  .pp th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-weight:700}
+  .pp td.sg{width:34mm}
+  .pp td.bg{text-align:left;font-size:9.5pt}
+  .pp .foot{margin-top:5mm;font-size:9pt;color:#444}
+}
 </style>
 </head>
 <body>
 <div class="bg-wrap"></div>
-<div class="top-bar"><a href="portal_survey.html">‹ 데이터허브 대문</a><button class="rf" id="rf" type="button">새로고침</button></div>
+<div class="top-bar"><a href="portal_survey.html">‹ 데이터허브 대문</a><button class="btn" id="rf" type="button">새로고침</button></div>
 <div class="page">
   <div id="msg" class="msg">불러오는 중…</div>
   <div id="main" style="display:none">
     <h1>방문 예약 현황</h1>
-    <select class="sel" id="pick" aria-label="조사 선택"></select>
+    <div class="row"><select class="sel" id="pick" aria-label="조사 선택"></select></div>
     <div class="chips" id="chips"></div>
-    <div class="sec"><h2>날짜·시간별</h2><div id="byDay"></div></div>
+
+    <div class="sec">
+      <h2>캘린더 — 이름을 누르면 방문 완료</h2>
+      <p class="hint">한 번 더 누르면 완료를 취소합니다. 저장은 바로 시트(「방문예약관리」 탭)에 됩니다.</p>
+      <div class="wrap"><table class="cal" id="cal"></table></div>
+      <div class="lg">
+        <span><i style="background:#0ea5e9"></i>오늘</span>
+        <span><i style="background:#f5c842"></i>내일</span>
+        <span><i style="background:#22c55e"></i>방문 완료</span>
+        <span><i style="background:rgba(255,255,255,.25)"></i>후보에서 뺀 날짜 · 메모로 넣은 날짜</span>
+        <span><i style="border:1px dashed #fff"></i>메모로 옮긴 학생</span>
+      </div>
+      <div class="row">
+        <select class="sel" id="prDay" aria-label="인쇄할 날짜" data-dl="인쇄"></select>
+        <button class="btn p" id="prBtn" type="button" data-dl="인쇄">인쇄용 명단 (A4)</button>
+      </div>
+    </div>
+
+    <div class="sec"><h2>미응답</h2><p class="hint">메모에 날짜를 넣으면(예: 12/21 전공인의 밤 현장) 캘린더에 함께 표시됩니다.</p><div id="none"></div></div>
     <div class="sec"><h2>기타 (검토 후 개별 회신)</h2><div id="etc"></div></div>
-    <div class="sec"><h2>미응답 (대상 학번 중)</h2><div id="none"></div></div>
     <div class="sec"><h2>전체 응답</h2><div class="wrap"><table id="all"></table></div></div>
   </div>
 </div>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="box">
+    <h3 id="dlgT">메모</h3>
+    <p class="empty" id="dlgS"></p>
+    <label for="mMemo">메모 (100자)</label>
+    <input id="mMemo" maxlength="100" placeholder="예: 12/21 전공인의 밤 현장 제출">
+    <div class="two">
+      <div><label for="mDate">날짜 (선택)</label><input id="mDate" type="date"></div>
+      <div><label for="mTime">시간 (선택)</label><input id="mTime" type="time" step="1800"></div>
+    </div>
+    <p class="hint" style="margin-top:8px">날짜를 넣으면 캘린더에서 그 날짜로 옮겨 표시합니다(학생이 고른 시간 대신).</p>
+    <div class="acts">
+      <button class="btn" id="mClear" type="button">메모 지우기</button>
+      <button class="btn" id="mCancel" type="button">닫기</button>
+      <button class="btn p" id="mSave" type="button">저장</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div id="printArea"></div>
+
 <script>
 const SCRIPT_URL = (localStorage.getItem('kistar_stg_hub')||'https://stg-not-set.invalid/exec');
 const AUTH_KEY = 'kistar_auth_url2';
 const WD = ['일','월','화','수','목','금','토'];
-let DATA = null;
+let DATA = null, MEMO_SID = '';
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function md(d){ const m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return d; return (+m[2]) + '/' + (+m[3]) + '(' + WD[new Date(+m[1], +m[2]-1, +m[3]).getDay()] + ')'; }
+function kst(offsetDays){   // 한국 날짜 yyyy-mm-dd
+  const t = new Date(Date.now() + 9 * 3600e3 + (offsetDays || 0) * 864e5);
+  return t.toISOString().slice(0, 10);
+}
 function auth(){
   try {
     const a = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
@@ -82,20 +189,28 @@ function auth(){
   } catch (e) { return null; }
 }
 function fail(t){ $('main').style.display = 'none'; $('msg').style.display = 'block'; $('msg').innerHTML = esc(t) + '<br><a href="portal_survey.html">대문에서 관리자 로그인</a>'; }
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('on'), 2600); }
+function call(action, params){
+  return new Promise((resolve, reject) => {
+    const a = auth();
+    if (!a) { reject(new Error('관리자 로그인이 필요합니다 (출입증 6시간).')); return; }
+    const cb = '__bka_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+    const s = document.createElement('script'); s.crossOrigin = 'anonymous';
+    const t = setTimeout(() => { delete window[cb]; s.remove(); reject(new Error('응답이 없습니다. 새로고침해 주세요.')); }, 20000);
+    window[cb] = res => { clearTimeout(t); delete window[cb]; s.remove(); resolve(res); };
+    s.onerror = () => { clearTimeout(t); delete window[cb]; reject(new Error('연결에 실패했습니다.')); };
+    const q = new URLSearchParams(Object.assign({ action: action, reqId: a.studentId, reqBirth: a.birth || '', callback: cb }, params || {}));
+    s.src = SCRIPT_URL + '?' + q.toString();
+    document.body.appendChild(s);
+  });
+}
 function load(){
-  const a = auth();
-  if (!a) { fail('관리자 로그인이 필요합니다 (출입증 6시간).'); return; }
-  const cb = '__bka_' + Date.now();
-  const s = document.createElement('script'); s.crossOrigin = 'anonymous';
-  const t = setTimeout(() => { delete window[cb]; s.remove(); fail('응답이 없습니다. 새로고침해 주세요.'); }, 20000);
-  window[cb] = res => {
-    clearTimeout(t); delete window[cb]; s.remove();
+  if (!auth()) { fail('관리자 로그인이 필요합니다 (출입증 6시간).'); return; }
+  call('getBookingData').then(res => {
     if (!res || res.status !== 'ok') { fail((res && res.message) || '불러오지 못했습니다.'); return; }
-    DATA = res; fillPick(); render();
-  };
-  s.onerror = () => { clearTimeout(t); delete window[cb]; fail('연결에 실패했습니다.'); };
-  s.src = SCRIPT_URL + '?action=getBookingData&reqId=' + encodeURIComponent(a.studentId) + '&reqBirth=' + encodeURIComponent(a.birth || '') + '&callback=' + cb;
-  document.body.appendChild(s);
+    DATA = res; DATA.marks = DATA.marks || {}; DATA.people = DATA.people || {};
+    fillPick(); render();
+  }).catch(e => fail(e.message));
 }
 function fillPick(){
   const cur = $('pick').value || new URLSearchParams(location.search).get('id') || '';
@@ -104,43 +219,190 @@ function fillPick(){
   if (cur && cs.some(c => c.id === cur)) $('pick').value = cur;
   else if (cs.length) $('pick').value = cs[cs.length - 1].id;
 }
-function render(){
+
+/* ── 현재 조사의 학생 목록 하나로 모으기 ── */
+function model(){
   const id = $('pick').value;
   const cfg = (DATA.configs || []).find(c => c.id === id);
-  if (!cfg) { fail('「방문예약설정」 탭에 조사가 없습니다.'); return; }
+  if (!cfg) return null;
   const rows = (DATA.rows || []).filter(r => r.id === id);
-  const slot = rows.filter(r => r.choice !== '기타'), etc = rows.filter(r => r.choice === '기타');
-  const targets = (DATA.targets || {})[id] || [];
-  const answered = new Set(rows.map(r => r.sid));
-  const none = targets.filter(t => !answered.has(t));
-  $('chips').innerHTML =
-    '<div class="chip"><b>' + rows.length + '</b><span>응답</span></div>' +
-    '<div class="chip"><b>' + slot.length + '</b><span>시간 선택</span></div>' +
-    '<div class="chip"><b>' + etc.length + '</b><span>기타</span></div>' +
-    (targets.length ? '<div class="chip"><b>' + none.length + '</b><span>미응답 / 대상 ' + targets.length + '</span></div>' : '');
-  let h = '';
-  (cfg.dates || []).forEach(d => {
-    const day = slot.filter(r => r.date === d).sort((a, b) => a.time.localeCompare(b.time));
-    h += '<div class="day"><p class="dn">' + esc(md(d)) + ' <span class="empty">' + day.length + '명</span></p>';
-    if (!day.length) h += '<p class="empty">없음</p>';
-    const times = Array.from(new Set(day.map(r => r.time)));
-    times.forEach(tm => {
-      h += '<div class="slot"><span class="t">' + esc(tm) + '</span><span>' + day.filter(r => r.time === tm).map(r => esc(r.name || r.sid) + ' <span class="empty">' + esc(r.sid) + '</span>').join(' · ') + '</span></div>';
-    });
-    h += '</div>';
+  const marks = DATA.marks[id] || {};
+  const ppl = DATA.people || {};
+  const targets = ((DATA.targets || {})[id] || []).map(String);
+  const bySid = {};
+  function person(sid){
+    if (!bySid[sid]) {
+      const p = ppl[sid] || {};
+      bySid[sid] = { sid, name: p.name || '', dept: p.dept || '', no: p.no || '', resp: null, mark: marks[sid] || null };
+    }
+    return bySid[sid];
+  }
+  rows.forEach(r => { const p = person(r.sid); p.resp = r; if (!p.name) p.name = r.name; if (!p.dept) p.dept = r.dept; });
+  targets.forEach(s => person(s));
+  Object.keys(marks).forEach(s => person(s));
+  const list = Object.values(bySid);
+  list.forEach(p => {
+    const m = p.mark || {};
+    p.done = !!m.done;
+    p.memo = m.memo || '';
+    // 캘린더 위치 — 메모 날짜가 있으면 그것, 아니면 학생이 고른 시간
+    if (m.mdate) { p.at = { date: m.mdate, time: m.mtime || '', moved: true }; }
+    else if (p.resp && p.resp.choice !== '기타' && p.resp.date) { p.at = { date: p.resp.date, time: p.resp.time || '', moved: false }; }
+    else p.at = null;
   });
-  const odd = slot.filter(r => (cfg.dates || []).indexOf(r.date) < 0);
-  if (odd.length) h += '<div class="day"><p class="dn">설정에 없는 날짜 <span class="tag">확인</span></p>' + odd.map(r => '<div class="slot"><span class="t">' + esc(r.time) + '</span><span>' + esc(r.date) + ' · ' + esc(r.name || r.sid) + '</span></div>').join('') + '</div>';
-  $('byDay').innerHTML = h;
-  $('etc').innerHTML = etc.length ? '<table><tr><th>학생</th><th>원하는 날짜</th><th>사유</th></tr>' +
-    etc.map(r => '<tr><td>' + esc(r.name) + '<br><span class="empty">' + esc(r.sid) + '</span></td><td>' + esc(r.etcDate) + '</td><td>' + esc(r.reason) + '</td></tr>').join('') + '</table>' : '<p class="empty">없음</p>';
-  $('none').innerHTML = targets.length ? (none.length ? none.map(esc).join(' · ') : '<p class="empty">모두 응답</p>') : '<p class="empty">설문관리 N열에 학번 대상이 없어 계산하지 않습니다.</p>';
-  $('all').innerHTML = '<tr><th>학번</th><th>이름</th><th>선택</th><th>제출일시</th><th>수정</th></tr>' +
-    rows.sort((a, b) => a.sid.localeCompare(b.sid)).map(r => '<tr><td>' + esc(r.sid) + '</td><td>' + esc(r.name) + '</td><td>' +
+  const sortNo = (a, b) => (a.no || 'zz').localeCompare(b.no || 'zz') || a.sid.localeCompare(b.sid);
+  return { id, cfg, rows, list, targets, sortNo };
+}
+
+function render(){
+  const M = model();
+  if (!M) { fail('「방문예약설정」 탭에 조사가 없습니다.'); return; }
+  const { cfg, rows, list, targets, sortNo } = M;
+  const today = kst(0), tmr = kst(1);
+  const cfgDates = cfg.dates || [], cfgTimes = (cfg.am || []).concat(cfg.pm || []);
+  const placed = list.filter(p => p.at);
+  const dates = Array.from(new Set(cfgDates.concat(placed.map(p => p.at.date)))).sort();
+  const times = Array.from(new Set(cfgTimes.concat(placed.filter(p => p.at.time).map(p => p.at.time)))).sort();
+  const pmStart = (cfg.pm || [])[0] || '12:00';
+  const hasFree = placed.some(p => !p.at.time);
+  const etc = rows.filter(r => r.choice === '기타');
+  const answered = new Set(rows.map(r => r.sid));
+  const none = list.filter(p => targets.indexOf(p.sid) > -1 && !answered.has(p.sid)).sort(sortNo);
+  const visitN = placed.length, doneN = placed.filter(p => p.done).length;
+
+  $('chips').innerHTML =
+    '<div class="chip"><b>' + rows.length + '</b><span>응답' + (targets.length ? ' / 대상 ' + targets.length : '') + '</span></div>' +
+    '<div class="chip"><b>' + (rows.length - etc.length) + '</b><span>시간 선택</span></div>' +
+    '<div class="chip"><b>' + etc.length + '</b><span>기타</span></div>' +
+    (targets.length ? '<div class="chip"><b>' + none.length + '</b><span>미응답</span></div>' : '') +
+    '<div class="chip ok"><b>' + doneN + ' / ' + visitN + '</b><span>방문 완료</span></div>';
+
+  // 캘린더
+  const colCls = d => [cfgDates.indexOf(d) < 0 ? 'off' : '', d === today ? 'is-today' : '', d === tmr ? 'is-tmr' : ''].join(' ').trim();
+  let h = '<thead><tr><th>시간</th>' + dates.map(d => {
+    const n = placed.filter(p => p.at.date === d), dn = n.filter(p => p.done).length;
+    const memoOnly = cfgDates.indexOf(d) < 0 && !rows.some(r => r.date === d && r.choice !== '기타');
+    const badge = d === today ? ' <span class="tag today">오늘</span>' : d === tmr ? ' <span class="tag tmr">내일</span>' : '';
+    const off = cfgDates.indexOf(d) < 0 ? '<div><span class="tag g">' + (memoOnly ? '메모' : '후보에서 뺀 날짜') + '</span></div>' : '';
+    return '<th class="' + colCls(d) + '"><div class="d">' + esc(md(d)) + badge + '</div>' + off + '<div class="n">' + n.length + '명' + (n.length ? ' · 완료 ' + dn : '') + '</div></th>';
+  }).join('') + '</tr></thead><tbody>';
+  function cell(d, tm, free){
+    const ps = placed.filter(p => p.at.date === d && (free ? !p.at.time : p.at.time === tm)).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    return '<td class="' + colCls(d) + '">' + ps.map(nameBtn).join('') + '</td>';
+  }
+  let pmDone = false;
+  times.forEach(tm => {
+    const isPm = !pmDone && tm >= pmStart && times[0] < pmStart; if (isPm) pmDone = true;
+    h += '<tr' + (isPm ? ' class="pm"' : '') + '><td>' + esc(tm) + '</td>' + dates.map(d => cell(d, tm, false)).join('') + '</tr>';
+  });
+  if (hasFree) h += '<tr class="free pm"><td>시간<br>미정</td>' + dates.map(d => cell(d, '', true)).join('') + '</tr>';
+  h += '</tbody>';
+  $('cal').innerHTML = dates.length ? h : '<tr><td class="empty">날짜가 없습니다.</td></tr>';
+
+  // 인쇄 날짜 고르기
+  const prv = $('prDay').value;
+  $('prDay').innerHTML = '<option value="">인쇄: 모든 날짜 (날짜마다 1장)</option>' +
+    dates.map(d => '<option value="' + d + '">' + esc(md(d)) + (d === today ? ' · 오늘' : d === tmr ? ' · 내일' : '') + '</option>').join('');
+  if (prv && dates.indexOf(prv) > -1) $('prDay').value = prv;
+
+  // 미응답
+  $('none').innerHTML = targets.length ? (none.length ? '<div class="wrap"><table><tr><th>이름</th><th>학번</th><th>학과</th><th>메모</th><th></th></tr>' +
+    none.map(p => '<tr><td>' + esc(p.name || '(명단에 없음)') + '</td><td>' + esc(p.sid) + '</td><td>' + esc(p.dept) + '</td><td>' +
+      (p.memo ? esc(p.memo) : '') + (p.at ? ' <span class="tag">' + esc(md(p.at.date)) + (p.at.time ? ' ' + esc(p.at.time) : '') + ' 캘린더 표시</span>' : '') +
+      '</td><td><button class="btn s" type="button" data-memo="' + esc(p.sid) + '">메모</button></td></tr>').join('') + '</table></div>'
+    : '<p class="empty">모두 응답</p>') : '<p class="empty">설문관리 N열에 학번 대상이 없어 계산하지 않습니다.</p>';
+
+  // 기타
+  $('etc').innerHTML = etc.length ? '<div class="wrap"><table><tr><th>학생</th><th>원하는 날짜</th><th>사유</th><th></th></tr>' +
+    etc.map(r => '<tr><td>' + esc(r.name) + '<br><span class="empty">' + esc(r.sid) + ' · ' + esc(r.dept) + '</span></td><td>' + esc(r.etcDate) + '</td><td>' + esc(r.reason) +
+      '</td><td><button class="btn s" type="button" data-memo="' + esc(r.sid) + '">메모</button></td></tr>').join('') + '</table></div>' : '<p class="empty">없음</p>';
+
+  // 전체 응답
+  const all = list.filter(p => p.resp).sort(sortNo);
+  $('all').innerHTML = '<tr><th>이름</th><th>학번</th><th>학과</th><th>선택</th><th>방문</th><th>메모</th><th>제출일시</th><th>수정</th><th></th></tr>' +
+    all.map(p => { const r = p.resp; return '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.sid) + '</td><td>' + esc(p.dept) + '</td><td style="white-space:nowrap">' +
       (r.choice === '기타' ? '<span class="tag">기타</span> ' + esc(r.etcDate) : esc(md(r.date)) + ' ' + esc(r.time)) +
-      '</td><td>' + esc(r.at) + '</td><td>' + esc(r.edits || '0') + '</td></tr>').join('');
+      '</td><td>' + (p.done ? '<span class="tag ok">완료</span>' : '') + '</td><td>' + esc(p.memo) + (p.at && p.at.moved ? ' <span class="tag">→ ' + esc(md(p.at.date)) + (p.at.time ? ' ' + esc(p.at.time) : '') + '</span>' : '') +
+      '</td><td>' + esc(r.at) + '</td><td>' + esc(r.edits || '0') + '</td><td><button class="btn s" type="button" data-memo="' + esc(p.sid) + '">메모</button></td></tr>'; }).join('');
+
   $('msg').style.display = 'none'; $('main').style.display = 'block';
 }
+function nameBtn(p){
+  const tip = [p.sid, p.dept, p.resp && p.at && p.at.moved && p.resp.date ? '원래 선택 ' + md(p.resp.date) + ' ' + p.resp.time : '', p.memo ? '메모: ' + p.memo : '',
+               p.done && p.mark && p.mark.doneAt ? '완료 ' + p.mark.doneAt + (p.mark.by ? ' · ' + p.mark.by : '') : ''].filter(Boolean).join('\n');
+  return '<button type="button" class="nm' + (p.done ? ' done' : '') + (p.at && p.at.moved ? ' memo' : '') + '" data-sid="' + esc(p.sid) + '" title="' + esc(tip) + '">' +
+    '<span class="ck">' + (p.done ? '✓' : '') + '</span><span class="tx">' + esc(p.name || p.sid) + '</span>' + (p.memo ? '<span class="mm">📝 ' + esc(p.memo.slice(0, 8)) + '</span>' : '') + '</button>';
+}
+
+/* ── 방문 완료 ── */
+function setMark(sid, mark){ const id = $('pick').value; (DATA.marks[id] = DATA.marks[id] || {})[sid] = mark; }
+function toggleDone(btn){
+  const sid = btn.getAttribute('data-sid'), id = $('pick').value;
+  const p = model().list.find(x => x.sid === sid); if (!p) return;
+  const nm = p.name || sid;
+  if (p.done && !confirm(nm + ' 학생의 방문 완료를 취소할까요?')) return;
+  btn.classList.add('busy');
+  call('setBookingVisit', { id: id, sid: sid, op: p.done ? 'undo' : 'done' }).then(res => {
+    if (!res || res.status !== 'ok') throw new Error((res && res.message) || '저장하지 못했습니다.');
+    setMark(sid, res.mark); render();
+    toast(res.mark.done ? '✔ ' + nm + ' 방문 완료 저장' : nm + ' 완료 취소');
+  }).catch(e => { btn.classList.remove('busy'); alert(e.message); });
+}
+
+/* ── 메모 ── */
+function openMemo(sid){
+  const p = model().list.find(x => x.sid === sid); if (!p) return;
+  MEMO_SID = sid;
+  const m = p.mark || {};
+  $('dlgT').textContent = (p.name || sid) + ' · 메모';
+  $('dlgS').textContent = sid + (p.dept ? ' · ' + p.dept : '') + (p.resp ? (p.resp.choice === '기타' ? ' · 기타 ' + p.resp.etcDate : ' · 선택 ' + md(p.resp.date) + ' ' + p.resp.time) : ' · 미응답');
+  $('mMemo').value = m.memo || ''; $('mDate').value = m.mdate || ''; $('mTime').value = m.mtime || '';
+  $('dlg').classList.add('on'); $('mMemo').focus();
+}
+function closeMemo(){ $('dlg').classList.remove('on'); MEMO_SID = ''; }
+function saveMemo(clear){
+  if (!MEMO_SID) return;
+  const sid = MEMO_SID, id = $('pick').value;
+  const prm = clear ? { memo: '', mdate: '', mtime: '' } : { memo: $('mMemo').value.trim(), mdate: $('mDate').value, mtime: $('mTime').value };
+  if (!clear && prm.mtime && !prm.mdate) { alert('시간을 넣으려면 날짜도 넣어 주세요.'); return; }
+  $('mSave').disabled = $('mClear').disabled = true;
+  call('setBookingVisit', Object.assign({ id: id, sid: sid, op: 'memo' }, prm)).then(res => {
+    if (!res || res.status !== 'ok') throw new Error((res && res.message) || '저장하지 못했습니다.');
+    setMark(sid, res.mark); closeMemo(); render(); toast(clear ? '메모를 지웠습니다' : '메모 저장');
+  }).catch(e => alert(e.message)).finally(() => { $('mSave').disabled = $('mClear').disabled = false; });
+}
+
+/* ── 인쇄 — 날짜별 A4 ── */
+function buildPrint(){
+  const M = model(); if (!M) return;
+  const { cfg, list } = M;
+  const pick = $('prDay').value;
+  const placed = list.filter(p => p.at);
+  const dates = Array.from(new Set((cfg.dates || []).concat(placed.map(p => p.at.date)))).sort().filter(d => !pick || d === pick);
+  $('printArea').innerHTML = dates.map(d => {
+    const ps = placed.filter(p => p.at.date === d).sort((a, b) => (a.at.time || '99').localeCompare(b.at.time || '99') || a.name.localeCompare(b.name, 'ko'));
+    const blank = Math.max(0, 6 - ps.length);
+    return '<section class="pp"><h2>' + esc(md(d)) + ' 방문 명단</h2>' +
+      '<p class="meta">' + esc(cfg.title || cfg.id) + (cfg.place ? ' · ' + esc(cfg.place) : '') + ' · ' + ps.length + '명</p>' +
+      '<table><thead><tr><th style="width:16mm">시간</th><th style="width:24mm">이름</th><th style="width:26mm">학번</th><th>학과</th><th style="width:34mm">서명</th><th style="width:34mm">비고</th></tr></thead><tbody>' +
+      ps.map(p => '<tr><td>' + esc(p.at.time || '-') + '</td><td>' + esc(p.name) + '</td><td>' + esc(p.sid) + '</td><td>' + esc(p.dept) + '</td><td class="sg"></td><td class="bg">' + esc(p.memo) + '</td></tr>').join('') +
+      Array(blank).fill('<tr><td>&nbsp;</td><td></td><td></td><td></td><td class="sg"></td><td></td></tr>').join('') +
+      '</tbody></table><p class="foot">출력 ' + esc(kst(0)) + ' · 데이터허브 방문 예약 현황</p></section>';
+  }).join('');
+}
+window.addEventListener('beforeprint', buildPrint);
+$('prBtn').addEventListener('click', () => { buildPrint(); window.print(); });
+
+/* ── 이벤트 ── */
+document.addEventListener('click', ev => {
+  const nm = ev.target.closest && ev.target.closest('.nm'); if (nm) { toggleDone(nm); return; }
+  const mb = ev.target.closest && ev.target.closest('[data-memo]'); if (mb) { openMemo(mb.getAttribute('data-memo')); return; }
+});
+$('mSave').addEventListener('click', () => saveMemo(false));
+$('mClear').addEventListener('click', () => { if (confirm('메모와 날짜·시간을 지울까요?')) saveMemo(true); });
+$('mCancel').addEventListener('click', closeMemo);
+$('dlg').addEventListener('click', ev => { if (ev.target === $('dlg')) closeMemo(); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeMemo(); });
 $('pick').addEventListener('change', render);
 $('rf').addEventListener('click', load);
 load();

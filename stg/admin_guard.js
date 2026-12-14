@@ -36,7 +36,7 @@
   };
 
   var EXEC_URL = (localStorage.getItem('kistar_stg_hub')||'https://stg-not-set.invalid/exec');
-  var DL_PAGES = { 'admin_board.html': 1, 'admin_progress.html': 1, 'admin_mileage.html': 1 };       // 내려받기 버튼이 있는 화면
+  var DL_PAGES = { 'admin_board.html': 1, 'admin_progress.html': 1, 'admin_mileage.html': 1, 'admin_booking.html': 1 };   // T239 방문 예약 인쇄 명단       // 내려받기 버튼이 있는 화면
   var LOG_VIEW = { 'admin_curriculum.html': 1, 'admin_bulk_pdf.html': 1, 'admin_staff.html': 1, 'admin_cert.html': 1 };    // 서버가 열람을 안 남기는 화면
 
   var auth = null;
