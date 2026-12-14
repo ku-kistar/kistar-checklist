@@ -37,6 +37,11 @@ h1{font-size:18px;font-weight:700}
 .chip b{display:block;font-size:20px}
 .chip span{font-size:12px;color:var(--sub)}
 .chip.ok b{color:var(--ok)}
+button.chip{font:inherit;color:#fff;text-align:left;cursor:pointer}
+button.chip:hover{border-color:var(--blue)}
+button.chip span::after{content:" ›";opacity:.6}
+.sec{scroll-margin-top:64px;transition:box-shadow .3s}
+.sec.flash{box-shadow:0 0 0 2px var(--blue)}
 .sec{margin-top:16px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .sec h2{font-size:14px;font-weight:700;margin-bottom:8px;color:var(--blue)}
 .hint{font-size:12px;color:var(--mute);margin:-2px 0 8px}
@@ -124,7 +129,7 @@ button{font:inherit;cursor:pointer}
     <div class="row"><select class="sel" id="pick" aria-label="조사 선택"></select></div>
     <div class="chips" id="chips"></div>
 
-    <div class="sec">
+    <div class="sec" id="secCal">
       <h2>캘린더 — 이름을 누르면 방문 완료</h2>
       <p class="hint">한 번 더 누르면 완료를 취소합니다. 저장은 바로 시트(「방문예약관리」 탭)에 됩니다.</p>
       <div class="wrap"><table class="cal" id="cal"></table></div>
@@ -141,9 +146,9 @@ button{font:inherit;cursor:pointer}
       </div>
     </div>
 
-    <div class="sec"><h2>미응답</h2><p class="hint">메모에 날짜를 넣으면(예: 12/21 전공인의 밤 현장) 캘린더에 함께 표시됩니다.</p><div id="none"></div></div>
-    <div class="sec"><h2>기타 (검토 후 개별 회신)</h2><div id="etc"></div></div>
-    <div class="sec"><h2>전체 응답</h2><div class="wrap"><table id="all"></table></div></div>
+    <div class="sec" id="secNone"><h2>미응답</h2><p class="hint">메모에 날짜를 넣으면(예: 12/21 전공인의 밤 현장) 캘린더에 함께 표시됩니다.</p><div id="none"></div></div>
+    <div class="sec" id="secEtc"><h2>기타 (검토 후 개별 회신)</h2><div id="etc"></div></div>
+    <div class="sec" id="secAll"><h2>전체 응답</h2><div class="wrap"><table id="all"></table></div></div>
   </div>
 </div>
 
@@ -270,12 +275,14 @@ function render(){
   const none = list.filter(p => targets.indexOf(p.sid) > -1 && !answered.has(p.sid)).sort(sortNo);
   const visitN = placed.length, doneN = placed.filter(p => p.done).length;
 
+  // 위 숫자 칸을 누르면 해당 목록으로 이동 (T239)
+  const chip = (go, n, label, cls) => '<button type="button" class="chip' + (cls ? ' ' + cls : '') + '" data-go="' + go + '"><b>' + n + '</b><span>' + label + '</span></button>';
   $('chips').innerHTML =
-    '<div class="chip"><b>' + rows.length + '</b><span>응답' + (targets.length ? ' / 대상 ' + targets.length : '') + '</span></div>' +
-    '<div class="chip"><b>' + (rows.length - etc.length) + '</b><span>시간 선택</span></div>' +
-    '<div class="chip"><b>' + etc.length + '</b><span>기타</span></div>' +
-    (targets.length ? '<div class="chip"><b>' + none.length + '</b><span>미응답</span></div>' : '') +
-    '<div class="chip ok"><b>' + doneN + ' / ' + visitN + '</b><span>방문 완료</span></div>';
+    chip('secAll', rows.length, '응답' + (targets.length ? ' / 대상 ' + targets.length : '')) +
+    chip('secCal', rows.length - etc.length, '시간 선택') +
+    chip('secEtc', etc.length, '기타') +
+    (targets.length ? chip('secNone', none.length, '미응답') : '') +
+    chip('secCal', doneN + ' / ' + visitN, '방문 완료', 'ok');
 
   // 캘린더
   const colCls = d => [cfgDates.indexOf(d) < 0 ? 'off' : '', d === today ? 'is-today' : '', d === tmr ? 'is-tmr' : ''].join(' ').trim();
@@ -397,6 +404,8 @@ $('prBtn').addEventListener('click', () => { buildPrint(); window.print(); });
 document.addEventListener('click', ev => {
   const nm = ev.target.closest && ev.target.closest('.nm'); if (nm) { toggleDone(nm); return; }
   const mb = ev.target.closest && ev.target.closest('[data-memo]'); if (mb) { openMemo(mb.getAttribute('data-memo')); return; }
+  const go = ev.target.closest && ev.target.closest('[data-go]');
+  if (go) { const sec = $(go.getAttribute('data-go')); sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); sec.classList.add('flash'); setTimeout(() => sec.classList.remove('flash'), 1400); }
 });
 $('mSave').addEventListener('click', () => saveMemo(false));
 $('mClear').addEventListener('click', () => { if (confirm('메모와 날짜·시간을 지울까요?')) saveMemo(true); });
