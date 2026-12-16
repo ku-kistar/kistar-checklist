@@ -1719,7 +1719,7 @@ function doAuth() {
   if (!sid || !birth) { showMsg('error', _authAdminMode ? '학번과 비밀번호를 모두 입력해주세요.' : '학번과 생년월일을 모두 입력해주세요.'); return; }
   // ★ T40 — 학생 칸에 숫자 8자리가 아닌 값(문자 포함 또는 8자 초과)이 들어오면 관리자 비밀번호로 확인한다
   const _pwTry = !_authAdminMode && !/^\d{0,8}$/.test(birth);
-  // ★ 2026-12-14 — 8자리만 받는다. 명단 B열 135791 은 설문이 끝난 교류생을 로그인 못 하게 잠근 값이다 (6자리를 열면 잠금이 풀린다)
+  // ★ 2026-12-14 — 생년월일은 8자리만 받는다
   if (!_authAdminMode && !_pwTry && birth.length !== 8) { showMsg('error','생년월일은 8자리 숫자로 입력해주세요. (예: 20010315)'); return; }
   btn.disabled = true;
   showMsg('loading','확인 중...');
