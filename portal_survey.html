@@ -578,6 +578,11 @@ html.todo-only.todo-ready #todo-only-note{display:none}
 .cat-ext{background:rgba(16,185,129,.18);color:#5ec8a0}
 .cat-pen{background:rgba(200,57,43,.25);color:#ff8a80}
 .cat-doc{background:rgba(245,158,11,.18);color:#e8b464}
+.cat-recall{background:rgba(255,255,255,.1);color:rgba(255,255,255,.6)}
+.m-recall{background:rgba(255,255,255,.03)}
+.m-recall .m-name-text{color:rgba(255,255,255,.5);text-decoration:line-through}
+.m-recall-why{display:block;font-size:11px;color:#e8b464;margin-top:2px}
+.m-recall .m-pts,.m-recall .m-date{color:rgba(255,255,255,.4)}
 .m-name-text{display:block;font-size:13px;color:#fff;font-weight:500;line-height:1.55;word-break:keep-all;overflow-wrap:break-word}
 .m-inline-date{display:none;font-size:11px;color:rgba(255,255,255,.35);margin-top:2px}
 .m-date{font-size:11px;color:rgba(255,255,255,.4)}
@@ -1423,12 +1428,13 @@ html.todo-only.todo-ready #todo-only-note{display:none}
     <div id="mileageEduNotice" style="display:none;border:1px solid rgba(160,98,10,.3);border-radius:8px;padding:8px 12px;margin-bottom:14px">
       <div style="display:flex;align-items:center;gap:8px;cursor:pointer" onclick="toggleEduNotice()">
         <span style="font-size:12px;color:#f0b429;flex-shrink:0">⚠️</span>
-        <span style="font-size:12px;color:rgba(255,255,255,.7);flex:1">교과 마일리지는 <strong style="color:#f0b429">선지급</strong>된 점수입니다</span>
+        <span style="font-size:12px;color:rgba(255,255,255,.7);flex:1">교과 마일리지는 <strong style="color:#f0b429">선지급</strong> 점수 · <strong style="color:#ff8a80">수강포기·F학점</strong>이면 회수됩니다</span>
         <span style="font-size:11px;color:rgba(255,255,255,.4)" id="eduNoticeToggleBtn">자세히 ▼</span>
       </div>
       <div id="eduNoticeBody" style="display:none;font-size:11px;color:rgba(255,255,255,.6);line-height:1.7;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)">
-        교과 마일리지는 수강 신청 현황을 기준으로 미리 지급됩니다.<br>
-        학기 종료 후 이수 미확인(중도 포기·F학점 등) 시 해당 마일리지는 <strong style="color:#ff8a80">회수</strong>될 수 있습니다.
+        · 수강신청 현황을 기준으로 미리 지급합니다<br>
+        · 수강포기하거나 F학점을 받으면 그 과목 마일리지는 <strong style="color:#ff8a80">회수</strong>됩니다<br>
+        · 회수된 과목은 아래 내역에 「회수」로 표시되고 합계에서 빠집니다
       </div>
     </div>
     <div class="mileage-penalty" id="mileagePenalty"></div>
@@ -3880,7 +3886,7 @@ function renderMileage(data) {
   if (penaltyEl) penaltyEl.style.display = 'none';
 
   // 교과 항목 있으면 안내 박스 표시
-  const hasEdu = (data.records || []).some(r => r['카테고리'] === '교과' && r['상태'] === '정상');
+  const hasEdu = (data.records || []).some(r => r['카테고리'] === '교과' && (r['상태'] === '정상' || isRecall_(r)));
   const eduNotice = document.getElementById('mileageEduNotice');
   if (eduNotice && hasEdu) eduNotice.style.display = 'block';
 
@@ -3898,6 +3904,25 @@ function prevSem_(sem) {
   const m = String(sem || '').match(/^(\d{4})-(\d)$/);
   if (!m) return '';
   return m[2] === '2' ? m[1] + '-1' : (parseInt(m[1], 10) - 1) + '-2';
+}
+
+/** ★ T66 (2026-12-16) 회수 행 — 상태 「회수」 또는 「회수(사유)」. 합계에는 넣지 않고 목록에만 회색으로 보인다 */
+function isRecall_(r) { return /^회수/.test(String(r['상태'] || '').trim()); }
+function recallRow_(r) {
+  const m = String(r['상태'] || '').trim().match(/^회수\s*\(\s*([^)]+?)\s*\)/);
+  const josa = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return (c >= 0 && c <= 11171 && c % 28 && c % 28 !== 8) ? '으로' : (/[A-Za-z0-9]$/.test(w) ? '(으)로' : '로'); };
+  const why = m ? m[1] + josa(m[1]) + ' 회수됨' : '회수됨';
+  const row = document.createElement('div');
+  row.className = 'm-row m-recall';
+  row.innerHTML =
+    '<span class="m-cat cat-recall">회수</span>' +
+    '<span class="m-name">' +
+      '<span class="m-name-text">' + escHtml(r['프로그램명'] || '') + '</span>' +
+      '<span class="m-recall-why">' + escHtml(why) + '</span>' +
+    '</span>' +
+    '<span class="m-date">-</span>' +
+    '<span class="m-pts">0</span>';
+  return row;
 }
 
 /** 요약 카드 — 선택한 학기의 점수·건수. 40점 막대·배지는 현재 학기에만 (장학금은 현재 학기 점수로 본다) */
@@ -3963,7 +3988,7 @@ function filterMileage(semester, btn) {
   const list = document.getElementById('mileageList');
   list.querySelectorAll('.m-table').forEach(el => el.remove());
 
-  const allNormal = mileageData.records.filter(r => r['상태'] === '정상' || r['상태'] === '패널티');
+  const allNormal = mileageData.records.filter(r => r['상태'] === '정상' || r['상태'] === '패널티' || isRecall_(r));
   const normSem = s => (s || '').replace(/-0*(\d)$/, '-$1');
   let recs = semester === 'all' ? allNormal : allNormal.filter(r => normSem(r['학기']) === semester);
 
@@ -3997,10 +4022,11 @@ function filterMileage(semester, btn) {
   }
   emptyEl.style.display = 'none';
 
-  const totalPts = recs.reduce((sum, r) => sum + (parseInt(r['점수']) || 0), 0);
+  const totalPts = recs.filter(r => !isRecall_(r)).reduce((sum, r) => sum + (parseInt(r['점수']) || 0), 0);
+  const liveCnt = recs.filter(r => !isRecall_(r)).length;
   if (labelEl) {
     labelEl.style.display = 'block';
-    document.getElementById('mileageListCount').textContent = recs.length + '건 · ' + totalPts + '점';
+    document.getElementById('mileageListCount').textContent = liveCnt + '건 · ' + totalPts + '점';
   }
 
   const CAT_CLS = {'교과':'cat-edu','비교과':'cat-extra','서류':'cat-doc','외부활동':'cat-ext'};
@@ -4013,6 +4039,7 @@ function filterMileage(semester, btn) {
     '</div>';
 
   recs.forEach(r => {
+    if (isRecall_(r)) { table.appendChild(recallRow_(r)); return; }
     const isPenalty = r['상태'] === '패널티';
     const cat = isPenalty ? '패널티' : (r['카테고리'] || '비교과');
     const catCls = isPenalty ? 'cat-pen' : (CAT_CLS[r['카테고리']] || 'cat-extra');
