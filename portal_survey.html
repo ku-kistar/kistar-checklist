@@ -4281,7 +4281,10 @@ function renderExtMileage(records) {
     const claimPt  = parseInt(r['학생신청점수']);
     const judgedPt = parseInt(r['판정점수']);
     const scoreChanged = !isNaN(claimPt) && !isNaN(judgedPt) && claimPt !== judgedPt;
-    const studentMsg = (isExcl || needAction || scoreChanged) ? (String(r['학생안내메모'] || '').replace(/^\s*\[정정\]\s*/, '') || (isExcl ? '인정 대상이 아니어서 별도 처리되었습니다.' : '')) : '';
+    // ★ 2026-12-16 선생님 결정 — 확정·조정이라도 P열이 「[공개]」로 시작하는 건만 안내를 보여준다 (화면엔 [공개]를 떼고 표시).
+    //   P열에 문구가 있는 확정·조정 건이 많아(195건) 「P열이 있으면 다 보이게」로 바꾸면 안 된다. 선생님이 고른 건에만 [공개]를 붙인다.
+    const isPub = /^\s*\[공개\]/.test(String(r['학생안내메모'] || ''));
+    const studentMsg = (isExcl || needAction || scoreChanged || isPub) ? (String(r['학생안내메모'] || '').replace(/^\s*\[(정정|공개)\]\s*/, '') || (isExcl ? '인정 대상이 아니어서 별도 처리되었습니다.' : '')) : '';
     // 점수는 확정·조정에만. 보류 건의 판정점수는 판정 중 임시값이라 노출하면 오해가 된다.
     const ptsRaw = DONE[st] ? parseInt(r['판정점수']) : NaN;
     const pts = isNaN(ptsRaw) ? '' : ptsRaw;
