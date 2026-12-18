@@ -219,6 +219,12 @@ body.dwopen{overflow:hidden}
 .milsub{font-size:10.5px;font-weight:400;color:var(--text3);margin-top:1px}
 .tbl td.l b,.tbl td.l strong{white-space:nowrap}
 .rq{display:flex;justify-content:center;align-items:center;gap:1px;white-space:nowrap;cursor:help;margin-top:3px}.rq i{font-style:normal;font-weight:800;font-size:11px;width:12px;text-align:center}.rq i.r-y{color:#22804f}.rq i.r-n{color:#c0392b}.rq i.r-q{color:#b3bcc8}.rq em{font-style:normal;font-size:11px;color:var(--text3);margin-left:4px}
+/* ★ 2026-12-18 명단 글자 배지 — 학과 · 트랙 · 과정 · 장학금 요건 */
+.lbd{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 4px;border-radius:4px;font-size:10.5px;font-weight:700;line-height:1;margin:1px;white-space:nowrap;border:1px solid transparent;cursor:help;font-style:normal;vertical-align:middle}
+.lbd.y{background:var(--okbg);color:var(--ok)} .lbd.n{background:var(--dangbg);color:var(--dang)} .lbd.q{background:#eef1f6;color:#8b98a9}
+.lbd.dp{background:#eeedfe;color:#3c3489;margin-left:4px} .lbd.fu{background:#3c3489;color:#fff} .lbd.tr{background:#e1f5ee;color:#085041} .lbd.md{background:#eaf3de;color:#27500a}
+.lbd.tro{background:transparent;color:#0f6e56;border:1px dashed #1d9e75} .lbd.mdo{background:transparent;color:#3b6d11;border:1px dashed #639922}
+.bdl{display:flex;justify-content:center;flex-wrap:nowrap;gap:0;margin-top:3px} .pgl{display:flex;justify-content:center;gap:0;white-space:nowrap}
 .xsum .xs{font-size:11.5px;font-weight:600;line-height:1.5;word-break:keep-all}
 .xsum .xw{font-size:12px;color:var(--text3)}
 .x-ok{color:var(--ok)}.x-no{color:var(--dang)}.x-wn{color:var(--warn)}
@@ -794,9 +800,18 @@ function schCard_(){
 }
 function reqCell_(d){
   if(!isElig(d)||!MIL) return '';
-  const it=reqIt_(d);
-  return `<span class="rq" title="${it.map(([l,o])=>`${o===null?'○':o?'✓':'✕'} ${l}`).join('  ')}">${it.map(([,o])=>`<i class="${o===null?'r-q':o?'r-y':'r-n'}">${o===null?'○':o?'✓':'✕'}</i>`).join('')}</span>`;
+  const it=reqIt_(d), v=(MIL&&MIL[d.sid])||0, dc=(MILD&&MILD[d.sid])||{};
+  const DL={ok:'제출',late:'기한 후 제출',nosign:'제출(서명 확인 필요)',none:'미제출'};
+  const tip={마일리지:`마일리지 ${v}점 / 기준 ${MILGOAL||'—'}점`, 계획서:`활동계획서 ${MILD?DL[dc.plan||'none']||'제출':'정보 없음'}`,
+             신청서:`장학금 신청서 ${MILA?(MILA[d.sid]?'제출':'미제출'):'정보 없음'}`, 보고서:`결과보고서 ${MILD?DL[dc.report||'none']||'제출':'정보 없음'}`};
+  return `<div class="bdl">${it.map(([l,o])=>`<i class="lbd ${o===null?'q':o?'y':'n'}" title="${esc(`${o===null?'○':o?'✓':'✕'} ${tip[l]}`)}">${l[0]}</i>`).join('')}</div>`;
 }
+// ★ 2026-12-18 명단 학과 배지 — 신·전·화·기·물 (마우스 = 학과 전체 이름)
+const DEPT_CH={'신소재공학부':'신','전기전자공학부':'전','화공생명공학과':'화','기계공학부':'기','물리학과':'물'};
+function deptBd_(dp){ if(!dp) return ''; const c=DEPT_CH[dp]||deptShort(dp).charAt(0); return `<i class="lbd dp" title="${esc(dp)}">${esc(c)}</i>`; }
+// ★ 2026-12-18 명단 트랙 배지 — 자(소자) · 공(공정) · 재(소재) · 패(패키징) 늘 같은 자리 · 초록 충족 · 빨강 부족
+const TR_CH=[['소자','자'],['공정','공'],['소재','재'],['패키징','패']];
+function trBd_(d){ return `<div class="bdl">${TR_CH.map(([t,c])=>`<i class="lbd ${d.tr[t]?'y':'n'}" title="${t} ${d.tr[t]?'✓ 충족':'✕ 부족'}">${c}</i>`).join('')}</div>`; }
 function sortMil_(){ MSORT = MSORT===0?1 : MSORT===1?-1 : 0; render(); }
 function init(){
   meta.textContent=`전체 ${DATA.length}명 · ${esc(SEM)}학기 기준 · KUPID 성적·수강 조회 기준`
@@ -1199,11 +1214,11 @@ const actRow=d=>`<div class="act s${d.dg.sev}${d.memo?' done':''}" onclick="open
 
 function tblHtml(L){
   return `<table class="tbl"><thead><tr>
-    <th class="l">순번 · 학생</th><th>학년</th><th>상태</th>
+    <th class="l" title="이름 옆 배지 = 학과 (신 신소재 · 전 전기전자 · 화 화공생명 · 기 기계 · 물 물리)">순번 · 학생</th><th>학년</th><th>상태</th>
     <th class="div">이수 학점</th>
-    ${AREAS.map((a,i)=>`<th class="${i===0?'div':''}">${a[0]}</th>`).join('')}
-    <th class="div">${esc(SEM)} 수강</th><th>추가 필요</th><th class="div pgc">과정 (과목 기준)</th>
-    <th class="div milh" onclick="sortMil_()" title="누르면 마일리지 순으로 정렬 (다시 누르면 반대 · 한 번 더 누르면 원래 순서)">${esc(SEM)} 마일리지${MSORT===1?' ▼':MSORT===-1?' ▲':' ⇅'}<div class="milsub" title="장학금 요건 — 마일리지 · 계획서 · 신청서 · 보고서 순 (✓ 충족 · ✕ 미충족)">장학금 요건</div></th></tr></thead><tbody>
+    ${AREAS.map((a,i)=>`<th class="${i===0?'div':''}"${a[0]==='트랙'?' title="자 소자 · 공 공정 · 재 소재 · 패 패키징 (초록 충족 · 빨강 부족)"':''}>${a[0]}</th>`).join('')}
+    <th class="div">${esc(SEM)} 수강</th><th>추가 필요</th><th class="div pgc" title="윗줄 = 지금 충족 (진보라 융합전공 · 청록 트랙 · 초록 MD) · 아랫줄 점선 = 이번 학기 수강 과목 이수 시 추가 충족 예정 · 배지에 마우스를 올리면 과정 이름">과정 (과목 기준)</th>
+    <th class="div milh" onclick="sortMil_()" title="누르면 마일리지 순으로 정렬 (다시 누르면 반대 · 한 번 더 누르면 원래 순서)">${esc(SEM)} 마일리지${MSORT===1?' ▼':MSORT===-1?' ▲':' ⇅'}<div class="milsub" title="장학금 요건 — 마 마일리지 · 계 계획서 · 신 신청서 · 보 보고서 (초록 충족 · 빨강 미충족 · 회색 정보 없음) · 배지에 마우스를 올리면 상세">장학금 요건 · 마계신보</div></th></tr></thead><tbody>
     ${L.map((d,idx)=>{const p=Math.round(d.tot/36*100);
       const st=d.st==='졸업'?(pgFuseOK(d)?['grad','🎓 졸업']:['gwarn','⚠ 졸업 · 불일치'])   // ★ 2026-11-10 졸업생 구분 · 36 미만 = 졸업사정과 불일치(데이터 확인)
         :!d.dg.active?['no',d.st]:pgFuseOK(d)?['ok','충족']:d.dg.sev?['go','조치 필요']:['no','진행 중'];   // ★ 2026-10-20 학적(수료·휴학·졸업 등)이 먼저 — 36학점 충족이어도 수료생은 「수료」
@@ -1212,14 +1227,14 @@ function tblHtml(L){
         ? `<tr class="ybrk"><td colspan="${4+AREAS.length+4}">${d.yr}학년
              <span>${L.filter(x=>x.yr===d.yr).length}명</span></td></tr>` : '';
       return brk+`<tr onclick="open_(${jsA(d.sid)})"${d.st==='졸업'?` class="gradrow" title="${pgFuseOK(d)?'졸업 — 졸업사정으로 확정':'졸업생인데 이수현황이 36학점 미만 — 성적 데이터 확인 필요'}"`:''}>
-      <td class="l"><span class="seq">${esc(d.seq)}</span><b>${esc(d.name)}</b>
-        <span class="sub2">${esc(d.sid)}<br>${esc(d.dept)}</span>${d.chg.length?`<span class="chg" title="${esc(d.chg.join(' / '))}">↔ 소속변경</span>`:''}</td>
+      <td class="l"><span class="seq">${esc(d.seq)}</span><b>${esc(d.name)}</b>${deptBd_(d.dept)}
+        <span class="sub2">${esc(d.sid)}</span>${d.chg.length?`<span class="chg" title="${esc(d.chg.join(' / '))}">↔ 소속변경</span>`:''}</td>
       <td>${esc(d.yr)}</td><td><span class="st ${st[0]}">${esc(st[1])}</span></td>
       <td class="div"><span class="tot">${d.tot}</span><span style="color:var(--text3)">/36</span>
         <span class="bar2 ${p>=100?'full':''}"><i style="width:${Math.min(p,100)}%"></i></span></td>
       ${AREAS.map(([k,m],i)=>{const lack=k==='트랙'?Object.keys(d.tr).filter(t=>!d.tr[t]):[];
         return `<td class="${i===0?'div':''}"><span class="cell ${d.ar[k]>=m?'done':d.ar[k]?'part':'zero'}">${d.ar[k]}/${m}</span>${
-        lack.length?`<div class="lack">${lack.join('·')} 부족</div>`:''}</td>`;}).join('')}
+        k==='트랙'?trBd_(d):''}</td>`;}).join('')}
       <td class="div">${d.nw||'—'}</td>
       <td><span class="need ${d.dg.need.length?'':'z'}">${d.dg.need.length||'—'}</span></td>
       <td class="div pgc" style="font-size:11.5px;white-space:nowrap">${pgBest(d)}</td>
@@ -1389,7 +1404,7 @@ function drawExtra_(sid){
   const cards=`<div class="ksum">
     <div><div class="kl">누적 마일리지</div><div class="kv">${allTot}<small>점</small></div><div class="km">${esc(sems.find(s=>semVal(s).v!=null)||cur)} ~ 현재</div></div>
     <div><div class="kl">장학금 수령</div>${sc===null?'<div class="kv" style="font-size:15px;color:var(--text3)">기록 없음</div>':`<div class="kv">${scS.length}<small>회</small></div>`}<div class="km">${sc&&scS.length?`누적 ${won(sumAmt(scS))}`:'&nbsp;'}</div></div>
-    <div><div class="kl">${esc(cur)} 노쇼</div><div class="kv${ns>=3?' kn':''}">${ns==null?'—':ns}<small>회</small></div><div class="km">${ns==null?'&nbsp;':ns>=3?'<span class="kn">✕ 장학금 제외</span>':'<span class="ky">✓ 장학금 요건 충족</span>'}</div></div>
+    <div><div class="kl">${esc(cur)} 노쇼</div><div class="kv${ns>=3?' kn':''}">${ns==null?'—':ns}<small>회</small></div><div class="km">${ns==null?'&nbsp;':ns>=3?'<span class="kn">✕ 3회 이상 · 장학금 제외</span>':'<span class="ky">✓ 3회 미만</span>'}</div></div>
   </div>`;
 
   // 학기별 한눈표
@@ -1526,16 +1541,20 @@ function pgHit(d,k,m){ const e=pgEval(d);
 function pgLabel(dr){ const [,k,m]=String(dr).split(':'); const p=PG_LIST.find(x=>x.k===k)||{l:k};
   return p.l+' — '+(m==='rule'?'규정상 충족':m==='wip'?'이번 학기 수강 중 과목을 넣으면 충족':'과목 기준 충족'); }
 function pgBest(d){
+  // ★ 2026-12-18 두 줄 — 윗줄 = 지금 충족(융합 · 트랙 · MD 색 구분) · 아랫줄 = 이번 학기 이수 시 추가 충족(점선) · 융합전공이어도 트랙 · MD 함께
   const e=pgEval(d);
   if(['졸업','융전포기'].includes(d.st)) return '<span class="pgx">—</span>';
-  if(e.st.fuse==='ok') return '<span class="pg ok">융합전공</span>';
-  const tr=PG_LIST.filter(p=>p.k[0]==='t'&&e.st[p.k]==='ok').map(p=>p.s);
-  const md=PG_LIST.filter(p=>p.k[0]==='m'&&e.st[p.k]==='ok').length;
-  const w=PG_LIST.filter(p=>e.st[p.k]==='wip').length;
-  const a=[]; if(tr.length) a.push(`<span class="pg ok">${esc(tr.join(' · '))}</span>`);
-  else if(md) a.push(`<span class="pg ok">MD ${md}개</span>`);
-  if(w) a.push(`<span class="pg wip">+수강 중 ${w}</span>`);
-  return a.length ? a.join(' ') : '<span class="pgx">—</span>';
+  const P=(pre,st)=>PG_LIST.filter(p=>p.k.startsWith(pre)&&e.st[p.k]===st).map(p=>p.l);
+  const tO=P('t','ok'), mO=P('m','ok'), tW=P('t','wip'), mW=P('m','wip');
+  const up=[], dn=[];
+  if(e.st.fuse==='ok') up.push(`<i class="lbd fu" title="융합전공 36학점 충족">융합</i>`);
+  if(tO.length) up.push(`<i class="lbd tr" title="${esc('충족: '+tO.join(' · '))}">트 ${tO.length}</i>`);
+  if(mO.length) up.push(`<i class="lbd md" title="${esc('충족: '+mO.join(' · '))}">MD ${mO.length}</i>`);
+  if(mW.length) dn.push(`<i class="lbd mdo" title="${esc('이번 학기 수강 과목을 이수하면 충족 예정: '+mW.join(' · '))}">+MD ${mW.length}</i>`);
+  if(tW.length) dn.push(`<i class="lbd tro" title="${esc('이번 학기 수강 과목을 이수하면 충족 예정: '+tW.join(' · '))}">+트 ${tW.length}</i>`);
+  if(up.length>2&&!dn.length) dn.push(up.pop());   // 융합 · 트 · MD 셋 다면 MD는 아랫줄 (칸 폭 유지)
+  if(!up.length&&!dn.length) return '<span class="pgx">—</span>';
+  return `<div class="pgl">${up.join('')||'<span class="pgx">—</span>'}</div>`+(dn.length?`<div class="pgl">${dn.join('')}</div>`:'');
 }
 function drillPg(k,m){
   drill_='pg:'+k+':'+m; fS.value=''; fD.value=''; fY.value=''; fQ.value='';
