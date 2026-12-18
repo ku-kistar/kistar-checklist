@@ -153,7 +153,7 @@ box-shadow:-6px 0 30px rgba(11,31,58,.18);transform:translateX(100%);transition:
 .hq{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;margin-top:13px;padding-top:11px;border-top:1px solid rgba(255,255,255,.12);font-size:13px}
 .hq .t{font-size:12px;color:#9fb0c6}
 .hq .i{white-space:nowrap}.hq .i b{font-weight:700;margin-right:3px}
-.hq .y b{color:#5fcf94}.hq .n{color:#ff9b9b}.hq .q{color:#9fb0c6}
+.hq .h-y b{color:#5fcf94}.hq .h-n{color:#ff9b9b}.hq .h-q{color:#9fb0c6}
 .hq a.i{color:inherit;text-decoration:none;cursor:pointer;border-bottom:1px dotted rgba(255,255,255,.35)}
 .hq .lg{margin-left:auto;font-size:12px;color:#9fb0c6;cursor:help}
 .dwh h3{font-size:19px;font-weight:700}
@@ -191,7 +191,7 @@ body.dwopen{overflow:hidden}
 .ksum .kv small{font-size:12px;font-weight:600;color:var(--text3);margin-left:2px}
 .ksum .km{font-size:11px;color:var(--text3)}
 .ksum .kr{margin-left:auto;font-size:13px;padding-bottom:16px;white-space:nowrap}.ksum .kr b{margin-right:4px}
-.ksum .kr.y b{color:#22804f}.ksum .kr.n{color:#c0392b}.ksum .kr.q{color:var(--text3)}
+.ksum .kr.k-y b{color:#22804f}.ksum .kr.k-n{color:#c0392b}.ksum .kr.k-q{color:var(--text3)}
 @media(max-width:600px){.ksum{flex-wrap:wrap;gap:12px 22px}.ksum .kr{margin-left:0;padding-bottom:0;width:100%}}
 /* ★ 2026-12-18 상세 탭 · 학기별 한눈표 · 구분별 내역 */
 .dtabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin:0 0 14px;position:sticky;top:-20px;padding-top:12px;background:#fff;z-index:5}
@@ -230,7 +230,7 @@ body.dwopen{overflow:hidden}
 .mil{font-weight:700;font-variant-numeric:tabular-nums} .mil.low{color:var(--dang)}
 .milsub{font-size:10.5px;font-weight:400;color:var(--text3);margin-top:1px}
 .tbl td.l b,.tbl td.l strong{white-space:nowrap}
-.rq{display:flex;justify-content:center;align-items:center;gap:1px;white-space:nowrap;cursor:help;margin-top:3px}.rq i{font-style:normal;font-weight:800;font-size:11px;width:12px;text-align:center}.rq i.y{color:#22804f}.rq i.n{color:#c0392b}.rq i.q{color:#b3bcc8}.rq em{font-style:normal;font-size:11px;color:var(--text3);margin-left:4px}
+.rq{display:flex;justify-content:center;align-items:center;gap:1px;white-space:nowrap;cursor:help;margin-top:3px}.rq i{font-style:normal;font-weight:800;font-size:11px;width:12px;text-align:center}.rq i.r-y{color:#22804f}.rq i.r-n{color:#c0392b}.rq i.r-q{color:#b3bcc8}.rq em{font-style:normal;font-size:11px;color:var(--text3);margin-left:4px}
 .xsum .xs{font-size:11.5px;font-weight:600;line-height:1.5;word-break:keep-all}
 .xsum .xw{font-size:12px;color:var(--text3)}
 .x-ok{color:var(--ok)}.x-no{color:var(--dang)}.x-wn{color:var(--warn)}
@@ -790,7 +790,7 @@ function reqCell_(d){
   const v=MIL[d.sid]||0, dc=(MILD&&MILD[d.sid])||{}, ok=k=>MILD?(dc[k]&&dc[k]!=='none'):null;
   const it=[['마일리지',MILGOAL?v>=MILGOAL:null],['계획서',ok('plan')],['신청서',MILA?!!MILA[d.sid]:null],['보고서',ok('report')]];
   const n=it.filter(x=>x[1]===true).length;
-  return `<span class="rq" title="${it.map(([l,o])=>`${o===null?'○':o?'✓':'✕'} ${l}`).join('  ')}">${it.map(([,o])=>`<i class="${o===null?'q':o?'y':'n'}">${o===null?'○':o?'✓':'✕'}</i>`).join('')}</span>`;
+  return `<span class="rq" title="${it.map(([l,o])=>`${o===null?'○':o?'✓':'✕'} ${l}`).join('  ')}">${it.map(([,o])=>`<i class="${o===null?'r-q':o?'r-y':'r-n'}">${o===null?'○':o?'✓':'✕'}</i>`).join('')}</span>`;
 }
 function sortMil_(){ MSORT = MSORT===0?1 : MSORT===1?-1 : 0; render(); }
 function init(){
@@ -1340,8 +1340,8 @@ function headSet_(d,r){
   const wishCr=(d.dg.wish||0)*3, soon=d.tot<36 && d.tot+wishCr>=36;
   hr.innerHTML=`<div class="l">이수 학점</div><div class="v">${d.tot}<small> / 36</small></div>`
     +(soon?`<div class="p" title="이번 학기 수강 과목 ${d.dg.wish}개를 모두 이수하면 36학점">◐ 이번 학기 이수 시 충족</div>`:'');
-  if(!isElig(d)){ hq.innerHTML=`<span class="t">${esc(SEM)} 장학금</span><span class="i q">대상 아님 (재학 · 초과학기 제외만 대상)</span>`; return; }
-  if(!r){ hq.innerHTML=`<span class="t">${esc(SEM)} 장학금</span><span class="i q">불러오는 중…</span>`; return; }
+  if(!isElig(d)){ hq.innerHTML=`<span class="t">${esc(SEM)} 장학금</span><span class="i h-q">대상 아님 (재학 · 초과학기 제외만 대상)</span>`; return; }
+  if(!r){ hq.innerHTML=`<span class="t">${esc(SEM)} 장학금</span><span class="i h-q">불러오는 중…</span>`; return; }
   const M=r.mileage||{bySem:{}}, v=M.bySem[r.sem]||0, goal=Number(r.goal)||0;
   const dS_=k=>(r.docs&&r.docs[k]&&r.docs[k].state)||'none', dL=k=>(DOC_LB[dS_(k)]||DOC_LB.none)[0];
   const it=[
@@ -1350,7 +1350,7 @@ function headSet_(d,r){
     {l:'신청서', o:!!r.app, tip:r.app?`장학금 신청서 제출 ${esc(r.app.date||'')} ${esc(r.app.how||'')}`.trim():'장학금 신청서 미제출 (전공인의 밤 현장·사무실 방문 자필 제출 — 데이터허브 시트 「장학금신청서」 탭 기록 기준)'},
     {l:'보고서', o:dS_('report')!=='none', tip:`결과보고서 ${dL('report')}`}];
   if(r.noShow>=3) it.push({l:`노쇼 ${r.noShow}회`, o:false, tip:'노쇼 3회 이상 — 장학금 제외'});
-  const ic=o=>o===null?'○':o?'✓':'✕', cl=o=>o===null?'q':o?'y':'n';
+  const ic=o=>o===null?'○':o?'✓':'✕', cl=o=>o===null?'h-q':o?'h-y':'h-n';
   hq.innerHTML=`<span class="t">${esc(r.sem)} 장학금</span>`
     + it.map(x=>x.go?`<a class="i ${cl(x.o)}" title="${x.tip}" onclick="goMil_()"><b>${ic(x.o)}</b>${esc(x.l)}</a>`
                      :`<span class="i ${cl(x.o)}" title="${x.tip}"><b>${ic(x.o)}</b>${esc(x.l)}</span>`).join('')
@@ -1381,7 +1381,7 @@ function drawExtra_(sid){
   const cards=`<div class="ksum">
     <div><div class="kl">누적 마일리지</div><div class="kv">${allTot}<small>점</small></div><div class="km">${esc(sems.find(s=>semVal(s).v!=null)||cur)} ~ 현재</div></div>
     <div><div class="kl">장학금 수령</div>${sc===null?'<div class="kv" style="font-size:15px;color:var(--text3)">기록 없음</div>':`<div class="kv">${scS.length}<small>회 · ${won(sumAmt(scS))}</small></div>`}<div class="km">${sc&&scS.length?`인재 ${nBase.length} · 우수 ${nTop.length}${nEtc.length?` · 기타 ${nEtc.length}`:''}`:'&nbsp;'}</div></div>
-    <div class="kr ${ns==null?'q':ns>=3?'n':'y'}" title="노쇼 3회 이상이면 장학금 제외"><b>${ns==null?'○':ns>=3?'✕':'✓'}</b>${esc(cur)} 노쇼 ${ns==null?'—':ns+'회'}</div>
+    <div class="kr ${ns==null?'k-q':ns>=3?'k-n':'k-y'}" title="노쇼 3회 이상이면 장학금 제외"><b>${ns==null?'○':ns>=3?'✕':'✓'}</b>${esc(cur)} 노쇼 ${ns==null?'—':ns+'회'}</div>
   </div>`;
 
   // 학기별 한눈표
