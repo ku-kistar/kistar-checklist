@@ -167,22 +167,21 @@ body.dwopen{overflow:hidden}
 .xsum .xl{font-size:11px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .xsum .xn{font-size:19px;font-weight:800;letter-spacing:-.5px;line-height:1.25}
 .xsum .xn small{font-size:12px;font-weight:600;margin-left:1px}
-.xstrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.45fr);gap:8px;margin:0 0 14px}
-.xstrip .sb{background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 12px;min-width:0}
-.xstrip .sl{font-size:11px;color:var(--text2);font-weight:600;margin-bottom:4px}
-.xstrip .sv{display:flex;align-items:baseline;gap:4px;min-height:26px}
-.xstrip .sv b{font-size:21px;font-weight:800;letter-spacing:-.5px;line-height:1.15}
-.xstrip .sd{font-size:12px;color:var(--text3);font-weight:600}
-.xstrip .ss{font-size:11px;color:var(--text3);margin-top:5px}
-.xstrip .st{font-size:12px;padding:3px 9px}
-.xstrip .sbar{height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}
-.xstrip .sbar i{display:block;height:100%;border-radius:3px}
-.xstrip .schips{display:flex;flex-wrap:wrap;gap:4px;min-height:26px;align-items:center}
-.xstrip .sc{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;white-space:nowrap}
-.xstrip .sc::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:1px;background:currentColor}
-.xstrip .sc.sc-y{background:#e6f4ec;color:#22804f}.xstrip .sc.sc-n{background:#fdecec;color:#c0392b}.xstrip .sc.sc-q{background:#f0f2f5;color:#8b98a9}
-.xstrip .snot{font-size:13px;font-weight:700;color:var(--text3)}
-@media(max-width:600px){.xstrip{grid-template-columns:repeat(2,minmax(0,1fr))}.xstrip .sb.wide{grid-column:1/-1}}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border:1px solid var(--border);border-radius:12px;margin:0 0 14px;overflow:hidden}
+.kp.soft{background:#f8fafc;border-color:var(--line)}
+.kp .kc{display:flex;flex-direction:column;padding:11px 14px 12px;min-width:0;border-left:1px solid var(--line)}
+.kp .kc:first-child{border-left:0}
+.kp .kl{font-size:11px;font-weight:600;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp .kv{display:flex;align-items:baseline;gap:3px;margin-top:5px;height:28px;font-size:22px;font-weight:800;letter-spacing:-.6px;line-height:28px;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kp .kv small{font-size:12px;font-weight:600;letter-spacing:0;color:var(--text3)}
+.kp .kv.t{font-size:17px;letter-spacing:-.3px}
+.kp .kb{display:flex;gap:3px;height:4px;margin-top:7px}
+.kp .kb i{flex:1;border-radius:2px;background:var(--line);position:relative;overflow:hidden}
+.kp .kb i b{position:absolute;inset:0 auto 0 0;border-radius:2px}
+.kp .km{margin-top:auto;padding-top:7px;font-size:11px;color:var(--text3);line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp .km b{font-weight:600}
+.kp .c-ok{color:#22804f}.kp .c-go{color:#c0392b}.kp .c-wn{color:#b26a00}.kp .c-nv{color:#1f3a5f}.kp .c-mu{color:var(--text3)}
+@media(max-width:600px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.kp .kc:nth-child(3){border-left:0}.kp .kc:nth-child(n+3){border-top:1px solid var(--line)}}
 /* ★ 2026-12-18 상세 탭 · 학기별 한눈표 · 구분별 내역 */
 .dtabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin:0 0 14px;position:sticky;top:-20px;padding-top:12px;background:#fff;z-index:5}
 .dtab{flex:1;padding:9px 6px;border:none;background:none;border-bottom:2px solid transparent;font:inherit;font-size:13px;font-weight:600;color:var(--text3);cursor:pointer}
@@ -1210,7 +1209,7 @@ function open_(sid){
     if(!g){g={k,area:c.area,grp:c.grp,items:[]};groups.push(g);} g.items.push(c);});
 
   dB.innerHTML=`
-  <div class="xstrip" id="dX">${stripHtml_(d,null)}</div>
+  <div class="kp" id="dX">${stripHtml_(d,null)}</div>
   <div class="dtabs"><button class="dtab" data-t="a" onclick="setDTab_('a')">이수 현황</button><button class="dtab" data-t="m" onclick="setDTab_('m')">마일리지 · 장학금</button></div>
   <div id="dPA">
   ${d.chg.length?`<div class="chg-box"><b>↔ 소속변경</b> · ${d.chg.map(esc).join('<br>')}<br>
@@ -1312,29 +1311,32 @@ const CAT_ORD=['교과','출결','비교과','서류','외부활동','패널티'
 const CAT_COL={'교과':'#3b6fd8','출결':'#8fb0ee','비교과':'#2e9a64','서류':'#8b5cc4','외부활동':'#d98a1e','패널티':'#c0392b'};
 // ★ 2026-12-18 상세 공통 한 줄 — 이수 · 상태 · 이번 학기 마일리지 · 장학금 요건 (탭과 상관없이)
 function stripHtml_(d,r){
-  const st=d.st==='졸업'?['grad','졸업']:!d.dg.active?['no',d.st]:pgFuseOK(d)?['ok','요건 충족']:d.dg.sev?['go','조치 필요']:['no','진행 중'];
-  const left=Math.max(0,36-d.tot), pct=v=>Math.min(100,Math.round(v*100));
-  const bar=(v,c)=>`<div class="sbar"><i style="width:${pct(v)}%;background:${c}"></i></div>`;
-  let mil=`<div class="sv"><span class="xw">불러오는 중…</span></div>`, req=`<div class="sv"><span class="xw">불러오는 중…</span></div>`;
+  const st=d.st==='졸업'?['c-ok','졸업']:!d.dg.active?['c-mu',d.st]:pgFuseOK(d)?['c-ok','요건 충족']:d.dg.sev?['c-go','조치 필요']:['c-nv','진행 중'];
+  const left=Math.max(0,36-d.tot), pct=v=>Math.min(100,Math.max(0,Math.round(v*100)));
+  const bar=(v,c)=>`<div class="kb"><i><b style="width:${pct(v)}%;background:${c}"></b></i></div>`;
+  const wait=`<div class="kv t c-mu">불러오는 중…</div>`;
+  let mil=wait, milM='', req=wait, reqB='', reqM='';
   if(r){
     const M=r.mileage||{bySem:{}}, v=M.bySem[r.sem]||0, goal=Number(r.goal)||0;
-    mil=`<div class="sv"><b>${v}</b>${goal?`<span class="sd">/ ${goal}</span>`:''}</div>
-      ${goal?bar(v/goal, v>=goal?'#2e9a64':'#d98a1e'):''}
-      ${r.noShow?`<div class="ss x-no">노쇼 ${r.noShow}회</div>`:''}`;
-    if(!isElig(d)) req=`<div class="sv"><span class="snot">대상 아님</span></div><div class="ss">재학 · 초과학기 제외만 대상</div>`;
+    mil=`<div class="kv">${v}${goal?`<small>/ ${goal}</small>`:''}</div>${goal?bar(v/goal, v>=goal?'#2e9a64':'#d98a1e'):''}`;
+    milM=goal?(v>=goal?'<span class="c-ok">기준 충족</span>':`기준까지 <b class="c-wn">${goal-v}점</b>`):'';
+    if(r.noShow) milM+=`${milM?' · ':''}<span class="c-go">노쇼 ${r.noShow}회</span>`;
+    if(!isElig(d)){ req=`<div class="kv t c-mu">대상 아님</div>`; reqM='재학 · 초과학기 제외만 대상'; }
     else {
       const ok=k=>!!(r.docs&&r.docs[k]&&r.docs[k].state&&r.docs[k].state!=='none');
       const it=[['마일리지',goal?v>=goal:null],['계획서',ok('plan')],['보고서',ok('report')],['신청서',null]];
       if(r.noShow>=3) it.push(['노쇼 3회↑',false]);
-      const n=it.filter(x=>x[1]===true).length;
-      req=`<div class="schips">${it.map(([l,o])=>`<span class="sc ${o===null?'sc-q':o?'sc-y':'sc-n'}" title="${o===null?'데이터허브에 기록 없음 — 따로 확인':o?'충족':'미충족'}">${esc(l)}</span>`).join('')}</div>
-        <div class="ss">충족 ${n} / ${it.length}${it.some(x=>x[1]===null)?' · 회색 = 따로 확인':''}</div>`;
+      const n=it.filter(x=>x[1]===true).length, bad=it.filter(x=>x[1]===false).map(x=>x[0]), q=it.filter(x=>x[1]===null).map(x=>x[0]);
+      req=`<div class="kv">${n}<small>/ ${it.length} 충족</small></div>`;
+      reqB=`<div class="kb">${it.map(([l,o])=>`<i title="${esc(l)} — ${o===null?'따로 확인':o?'충족':'미충족'}"><b style="width:100%;background:${o===null?'#cfd6e0':o?'#2e9a64':'#d64545'}"></b></i>`).join('')}</div>`;
+      reqM=[bad.length?`<span class="c-go">${esc(bad.join('·'))} 미충족</span>`:'',q.length?`${esc(q.join('·'))} 확인`:''].filter(Boolean).join(' · ')||'<span class="c-ok">모두 충족</span>';
     }
   }
-  return `<div class="sb"><div class="sl">이수</div><div class="sv"><b>${d.tot}</b><span class="sd">/ 36</span></div>${bar(d.tot/36, d.tot>=36?'#2e9a64':'#3b6fd8')}</div>
-    <div class="sb"><div class="sl">상태</div><div class="sv"><span class="st ${st[0]}">${esc(st[1])}</span></div><div class="ss">${d.tot>=36?'36학점 충족':`남은 ${left}학점`}</div></div>
-    <div class="sb"><div class="sl">${esc(SEM)} 마일리지</div>${mil}</div>
-    <div class="sb wide"><div class="sl">장학금 요건</div>${req}</div>`;
+  const cell=(l,body,m,wide)=>`<div class="kc"><div class="kl">${l}</div>${body}<div class="km">${m||'&nbsp;'}</div></div>`;
+  return cell('이수 학점',`<div class="kv">${d.tot}<small>/ 36</small></div>${bar(d.tot/36, d.tot>=36?'#2e9a64':'#3b6fd8')}`, d.tot>=36?'<span class="c-ok">36학점 충족</span>':`남은 <b>${left}학점</b>`)
+    + cell('이수 상태',`<div class="kv t ${st[0]}">${esc(st[1])}</div>`, d.yr?`${esc(String(d.yr))}학년 · ${esc(d.st)}`:esc(d.st))
+    + cell(`${esc(SEM)} 마일리지`, mil, milM)
+    + cell('장학금 요건', req+reqB, reqM);
 }
 function drawExtra_(sid){
   const r=EXTRA[sid], x=document.getElementById('dX'), m=document.getElementById('dM');
@@ -1356,13 +1358,15 @@ function drawExtra_(sid){
   const dc=k=>{const st=(r.docs&&r.docs[k]&&r.docs[k].state)||'none', l=DOC_LB[st]||DOC_LB.none; return `<span class="${l[1]}">${l[0]}</span>`;};
   const curV=semVal(cur).v||0;
   const dd=DATA.find(o=>o.sid===sid); if(dd) x.innerHTML=stripHtml_(dd,r);
-  const cards=`<div class="xsum">
-    <div class="xc"><div class="xl">전체 누적 마일리지</div><div class="xn">${allTot}</div><div class="xw">${esc(sems.find(s=>semVal(s).v!=null)||cur)} ~ 현재</div></div>
-    <div class="xc"><div class="xl">${esc(cur)} 노쇼</div><div class="xn${r.noShow?' x-no':''}">${r.noShow==null?'—':r.noShow}<small>회</small></div><div class="xw">3회 이상이면 장학금 제외</div></div>
-    <div class="xc"><div class="xl">${esc(cur)} 서류</div><div class="xs">계획서 ${dc('plan')}<br>보고서 ${dc('report')}</div></div>
-    <div class="xc"><div class="xl">장학금 수령</div>
-      ${sc===null?'<div class="xw">기록 탭 없음</div>':!scS.length?'<div class="xw">수령 기록 없음</div>'
-        :`<div class="xn">${scS.length}<small>회</small></div><div class="xw">${won(sumAmt(scS))}</div>`}</div></div>`;
+  const docSt=k=>(r.docs&&r.docs[k]&&r.docs[k].state)||'none', docN=['plan','report'].filter(k=>docSt(k)!=='none').length;
+  const docM=[['plan','계획서'],['report','보고서']].map(([k,l])=>{const L=DOC_LB[docSt(k)]||DOC_LB.none;return `${l} <b class="${L[1]==='x-ok'?'c-ok':L[1]==='x-no'?'c-go':'c-wn'}">${L[0]}</b>`;}).join(' · ');
+  const kc=(l,v,m)=>`<div class="kc"><div class="kl">${l}</div>${v}<div class="km">${m||'&nbsp;'}</div></div>`;
+  const cards=`<div class="kp soft">`
+    + kc('전체 누적 마일리지',`<div class="kv">${allTot}<small>점</small></div>`,`${esc(sems.find(s=>semVal(s).v!=null)||cur)} ~ 현재`)
+    + kc(`${esc(cur)} 노쇼`,`<div class="kv${r.noShow?' c-go':''}">${r.noShow==null?'—':r.noShow}<small>회</small></div>`, r.noShow>=3?'<span class="c-go">장학금 제외 대상</span>':'3회 이상이면 장학금 제외')
+    + kc(`${esc(cur)} 서류`,`<div class="kv">${docN}<small>/ 2 제출</small></div>`, docM)
+    + kc('장학금 수령', sc===null?'<div class="kv t c-mu">기록 없음</div>':!scS.length?'<div class="kv">0<small>회</small></div>':`<div class="kv">${scS.length}<small>회</small></div>`, sc&&scS.length?`누적 <b>${won(sumAmt(scS))}</b>`:'')
+    + `</div>`;
 
   // 학기별 한눈표
   const scCell=(s,k)=>{const a=scS.filter(o=>o.sem===s&&SC_KIND(o.name)===k);
