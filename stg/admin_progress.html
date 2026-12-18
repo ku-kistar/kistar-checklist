@@ -205,6 +205,8 @@ box-shadow:-6px 0 30px rgba(11,31,58,.18);transform:translateX(100%);transition:
 .xi .p{flex:0 0 auto;font-weight:700;font-variant-numeric:tabular-nums}
 .xi.pen{color:var(--dang)} .xi.off{color:var(--text3)} .xi.off .p{text-decoration:line-through;font-weight:400}
 .xempty{font-size:12.5px;color:var(--text3);padding:14px 4px}
+.tbl th.milh{cursor:pointer;white-space:nowrap;color:var(--navy)} .tbl th.milh:hover{background:#eef4ff}
+.mil{font-weight:700;font-variant-numeric:tabular-nums} .mil.low{color:var(--dang)}
 .xsum .xs{font-size:11.5px;font-weight:600;line-height:1.5;word-break:keep-all}
 .xsum .xw{font-size:12px;color:var(--text3)}
 .x-ok{color:var(--ok)}.x-no{color:var(--dang)}.x-wn{color:var(--warn)}
@@ -738,11 +740,27 @@ function rows(){
     (!q||d.name.toLowerCase().includes(q)||d.sid.includes(q)||d.seq.includes(q)));
   const bySeq=(a,b)=>parseInt(a.seq.split('-')[1])-parseInt(b.seq.split('-')[1]);
   // 미이수 드릴다운은 높은 학년이 급하다. 4학년 → 3 → 2, 그 안에서 신전화기물.
+  if(MSORT && MIL){ const mv=d=>MIL[d.sid]||0;
+    L.sort((a,b)=>MSORT*(mv(b)-mv(a))||bySeq(a,b)); return L; }
   L.sort((a,b)=> String(drill_).startsWith('ai:') ? (Number(b.yr)-Number(a.yr))||(deptRank(a.dept)-deptRank(b.dept))||bySeq(a,b)
                : tab===0 ? ((a.memo?1:0)-(b.memo?1:0))||(a.dg.sev-b.dg.sev)||(b.yr-a.yr)||(a.tot-b.tot)
                : bySeq(a,b));
   return L;
 }
+// ★ 2026-12-18 명단 「이번 학기 마일리지」 열 — 전원 1번에 받아 둔다 (StudentExtra.gs getProgressMileage)
+let MIL=null, MILGOAL=0, MSORT=0;
+async function loadMil_(){
+  try{
+    const r=await jsonp({action:'getProgressMileage', adminId:AUTH.studentId, adminBirth:(AUTH.birth||AUTH.birthDate||'')});
+    if(r&&r.status==='ok'){ MIL=r.map||{}; MILGOAL=Number(r.goal)||0; render(); }
+  }catch(e){ console.log('[마일리지 열] '+e); }
+}
+function milCell_(d){
+  if(!MIL) return '<span style="color:var(--text3)">…</span>';
+  const v=MIL[d.sid]||0, low=MILGOAL&&isElig(d)&&v<MILGOAL;
+  return `<span class="mil${low?' low':''}"${low?` title="장학금 기준 ${MILGOAL}점 미만"`:''}>${v}</span>`;
+}
+function sortMil_(){ MSORT = MSORT===0?1 : MSORT===1?-1 : 0; render(); }
 function init(){
   meta.textContent=`전체 ${DATA.length}명 · ${esc(SEM)}학기 기준 · KUPID 성적·수강 조회 기준`
     + (ENR_N ? ` · 재적정보 ${ENR_N}명 연결` : ' · 재적정보 미연결');
@@ -751,7 +769,7 @@ function init(){
   [fD,fY].forEach(e=>e.onchange=()=>{drill_=null;render();}); fS.onchange=()=>{drill_=null;render();drawBoard();}; fQ.oninput=()=>{drill_=null;render();};
 
   more.open = LS('kistar_more_open','0')==='1';   // ★ 2026-12-18 현황 통계 — 처음엔 접힘, 펼친 상태는 기기에 기억
-  drawBoard(); drawAI(); drawPg();
+  drawBoard(); drawAI(); drawPg(); loadMil_();
   c0.textContent=actList().length; c1.textContent=DATA.length;
   render();
 }
@@ -1144,13 +1162,14 @@ function tblHtml(L){
     <th class="l">순번 · 학생</th><th>학년</th><th>상태</th>
     <th class="div">이수 학점</th>
     ${AREAS.map((a,i)=>`<th class="${i===0?'div':''}">${a[0]}</th>`).join('')}
-    <th class="div">${esc(SEM)} 수강</th><th>추가 필요</th><th class="div pgc">과정 (과목 기준)</th></tr></thead><tbody>
+    <th class="div">${esc(SEM)} 수강</th><th>추가 필요</th><th class="div pgc">과정 (과목 기준)</th>
+    <th class="div milh" onclick="sortMil_()" title="누르면 마일리지 순으로 정렬 (다시 누르면 반대 · 한 번 더 누르면 원래 순서)">${esc(SEM)} 마일리지${MSORT===1?' ▼':MSORT===-1?' ▲':' ⇅'}</th></tr></thead><tbody>
     ${L.map((d,idx)=>{const p=Math.round(d.tot/36*100);
       const st=d.st==='졸업'?(pgFuseOK(d)?['grad','🎓 졸업']:['gwarn','⚠ 졸업 · 불일치'])   // ★ 2026-11-10 졸업생 구분 · 36 미만 = 졸업사정과 불일치(데이터 확인)
         :!d.dg.active?['no',d.st]:pgFuseOK(d)?['ok','충족']:d.dg.sev?['go','조치 필요']:['no','진행 중'];   // ★ 2026-10-20 학적(수료·휴학·졸업 등)이 먼저 — 36학점 충족이어도 수료생은 「수료」
       // 미이수 드릴다운은 학년이 바뀌는 지점에 구분줄을 넣는다. 55명이면 경계가 안 보인다.
       const brk = String(drill_).startsWith('ai:') && (idx===0 || L[idx-1].yr!==d.yr)
-        ? `<tr class="ybrk"><td colspan="${4+AREAS.length+3}">${d.yr}학년
+        ? `<tr class="ybrk"><td colspan="${4+AREAS.length+4}">${d.yr}학년
              <span>${L.filter(x=>x.yr===d.yr).length}명</span></td></tr>` : '';
       return brk+`<tr onclick="open_(${jsA(d.sid)})"${d.st==='졸업'?` class="gradrow" title="${pgFuseOK(d)?'졸업 — 졸업사정으로 확정':'졸업생인데 이수현황이 36학점 미만 — 성적 데이터 확인 필요'}"`:''}>
       <td class="l"><span class="seq">${esc(d.seq)}</span><b>${esc(d.name)}</b>
@@ -1163,7 +1182,8 @@ function tblHtml(L){
         lack.length?`<div class="lack">${lack.join('·')} 부족</div>`:''}</td>`;}).join('')}
       <td class="div">${d.nw||'—'}</td>
       <td><span class="need ${d.dg.need.length?'':'z'}">${d.dg.need.length||'—'}</span></td>
-      <td class="div pgc" style="font-size:11.5px;white-space:nowrap">${pgBest(d)}</td></tr>`;}).join('')}
+      <td class="div pgc" style="font-size:11.5px;white-space:nowrap">${pgBest(d)}</td>
+      <td class="div">${milCell_(d)}</td></tr>`;}).join('')}
     </tbody></table>`;
 }
 
