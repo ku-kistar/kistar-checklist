@@ -188,6 +188,7 @@ body.dwopen{overflow:hidden}
 .kp .kq .n{color:#c0392b;font-weight:600}.kp .kq .q{color:var(--text3)}
 .kp .kq em{font-style:normal;font-size:10px;font-weight:400}
 .kp .kq .y em{display:none}
+.kp .kq.one{grid-template-columns:1fr}.kp .kq.one .y em{display:inline;color:#22804f;font-weight:600}
 @media(max-width:600px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.kp .kc:nth-child(3){border-left:0}.kp .kc:nth-child(n+3){border-top:1px solid var(--line)}}
 /* ★ 2026-12-18 상세 탭 · 학기별 한눈표 · 구분별 내역 */
 .dtabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin:0 0 14px;position:sticky;top:-20px;padding-top:12px;background:#fff;z-index:5}
@@ -1370,9 +1371,9 @@ function drawExtra_(sid){
   const kc=(l,v,m)=>`<div class="kc"><div class="kl">${l}</div>${v}<div class="km">${m||'&nbsp;'}</div></div>`;
   const cards=`<div class="kp soft">`
     + kc('전체 누적 마일리지',`<div class="kv">${allTot}<small>점</small></div>`,`${esc(sems.find(s=>semVal(s).v!=null)||cur)} ~ 현재`)
-    + kc(`${esc(cur)} 노쇼`,`<div class="kv${r.noShow?' c-go':''}">${r.noShow==null?'—':r.noShow}<small>회</small></div>`, r.noShow>=3?'<span class="c-go">장학금 제외 대상</span>':'3회↑면 장학금 제외')
-    + kc(`${esc(cur)} 서류`,`<div class="kv">${docN}<small>/ 2 제출</small></div>`, docM)
-    + kc('장학금 수령', sc===null?'<div class="kv t c-mu">기록 없음</div>':!scS.length?'<div class="kv">0<small>회</small></div>':`<div class="kv">${scS.length}<small>회</small></div>`, sc&&scS.length?`누적 <b>${won(sumAmt(scS))}</b>`:'')
+    + kc(`${esc(cur)} 노쇼`,`<div class="kv${r.noShow?' c-go':''}">${r.noShow==null?'—':r.noShow}<small>회</small></div>`, r.noShow>=3?'<span class="c-go">장학금 제외 대상</span>':'3회 이상이면 장학금 제외')
+    + `<div class="kc"><div class="kl">${esc(cur)} 서류</div><div class="kv">${docN}<small>/ 2 제출</small></div><div class="kq one">${[['plan','계획서'],['report','보고서']].map(([k,l])=>{const st=docSt(k),L=DOC_LB[st]||DOC_LB.none,c=st==='ok'?'y':st==='none'?'n':'q';return `<span class="${c}"><i>${c==='y'?'✓':c==='n'?'✕':'!'}</i>${l} <em>${L[0]}</em></span>`;}).join('')}</div></div>`
+    + kc('장학금 수령', sc===null?'<div class="kv t c-mu">기록 없음</div>':`<div class="kv">${scS.length}<small>회 · ${won(sumAmt(scS))}</small></div>`, sc&&scS.length?`인재 <b>${nBase.length}</b> · 우수 <b>${nTop.length}</b>${nEtc.length?` · 기타 <b>${nEtc.length}</b>`:''}`:'수령 기록 없음')
     + `</div>`;
 
   // 학기별 한눈표
