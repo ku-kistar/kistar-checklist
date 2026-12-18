@@ -181,6 +181,13 @@ body.dwopen{overflow:hidden}
 .kp .km{margin-top:auto;padding-top:7px;font-size:11px;color:var(--text3);line-height:1.45;word-break:keep-all;min-height:calc(2.9em + 7px)}
 .kp .km b{font-weight:600}
 .kp .c-ok{color:#22804f}.kp .c-go{color:#c0392b}.kp .c-wn{color:#b26a00}.kp .c-nv{color:#1f3a5f}.kp .c-mu{color:var(--text3)}
+.kp .kq{display:grid;grid-template-columns:1fr 1fr;gap:3px 6px;margin-top:7px;font-size:11px;line-height:1.35}
+.kp .kq span{display:flex;align-items:center;gap:4px;white-space:nowrap;min-width:0;color:var(--text)}
+.kp .kq i{font-style:normal;font-weight:800;font-size:10px;width:14px;height:14px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.kp .kq .y i{background:#e6f4ec;color:#22804f}.kp .kq .n i{background:#fdecec;color:#c0392b}.kp .kq .q i{background:#eef1f5;color:#8b98a9}
+.kp .kq .n{color:#c0392b;font-weight:600}.kp .kq .q{color:var(--text3)}
+.kp .kq em{font-style:normal;font-size:10px;font-weight:400}
+.kp .kq .y em{display:none}
 @media(max-width:600px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.kp .kc:nth-child(3){border-left:0}.kp .kc:nth-child(n+3){border-top:1px solid var(--line)}}
 /* ★ 2026-12-18 상세 탭 · 학기별 한눈표 · 구분별 내역 */
 .dtabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin:0 0 14px;position:sticky;top:-20px;padding-top:12px;background:#fff;z-index:5}
@@ -1328,11 +1335,11 @@ function stripHtml_(d,r){
       if(r.noShow>=3) it.push(['노쇼 3회↑',false]);
       const n=it.filter(x=>x[1]===true).length, bad=it.filter(x=>x[1]===false).map(x=>x[0]), q=it.filter(x=>x[1]===null).map(x=>x[0]);
       req=`<div class="kv">${n}<small>/ ${it.length} 충족</small></div>`;
-      reqB=`<div class="kb">${it.map(([l,o])=>`<i title="${esc(l)} — ${o===null?'따로 확인':o?'충족':'미충족'}"><b style="width:100%;background:${o===null?'#cfd6e0':o?'#2e9a64':'#d64545'}"></b></i>`).join('')}</div>`;
-      reqM=[bad.length?`<span class="c-go">${esc(bad.join('·'))} 미충족</span>`:'',q.length?`${esc(q.join('·'))} 확인`:''].filter(Boolean).join(' · ')||'<span class="c-ok">모두 충족</span>';
+      reqB=`<div class="kq">${it.map(([l,o])=>`<span class="${o===null?'q':o?'y':'n'}"><i>${o===null?'?':o?'✓':'✕'}</i>${esc(l)}${o===null?' <em>확인</em>':o?'':' <em>미충족</em>'}</span>`).join('')}</div>`;
+      reqM='__NOMETA__';
     }
   }
-  const cell=(l,body,m,wide)=>`<div class="kc"><div class="kl">${l}</div>${body}<div class="km">${m||'&nbsp;'}</div></div>`;
+  const cell=(l,body,m)=>`<div class="kc"><div class="kl">${l}</div>${body}${m==='__NOMETA__'?'':`<div class="km">${m||'&nbsp;'}</div>`}</div>`;
   return cell('이수 학점',`<div class="kv">${d.tot}<small>/ 36</small></div>${bar(d.tot/36, d.tot>=36?'#2e9a64':'#3b6fd8')}`, d.tot>=36?'<span class="c-ok">36학점 충족</span>':`남은 <b>${left}학점</b>`)
     + cell('이수 상태',`<div class="kv t ${st[0]}">${esc(st[1])}</div>`, d.yr?`${esc(String(d.yr))}학년 · ${esc(d.st)}`:esc(d.st))
     + cell(`${esc(SEM)} 마일리지`, mil, milM)
