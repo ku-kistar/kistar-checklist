@@ -1329,7 +1329,7 @@ function drawExtra_(sid){
   // 학기별 한눈표
   const scCell=(s,k)=>{const a=scS.filter(o=>o.sem===s&&SC_KIND(o.name)===k);
     if(!a.length) return '<td class="c z">·</td>';
-    return k==='etc'?`<td class="c"><span class="sct e" title="${esc(a.map(o=>o.name+' '+won(o.amt)).join(' / '))}">${a.map(o=>esc(String(o.name).replace(/\s*장학금$/,''))).join('·')}</span></td>`
+    return k==='etc'?`<td class="c"><span class="sct e" title="${esc(a.map(o=>o.name+' '+won(o.amt)).join(' / '))}">${a.map(o=>esc(String(o.name).replace(/\s*장학금.*$/,'').replace(/\s*\(.*\)$/,''))).join('·')}</span></td>`
       :`<td class="c"><span class="sct ${k}">✔</span></td>`;};
   if(extraSem!=='*' && !sems.includes(extraSem)) extraSem=cur;
   const grid=`<table class="xg"><thead><tr><th>학기</th><th class="r">마일리지</th><th class="c">인재<br><small>100만</small></th><th class="c">우수<br><small>+100만</small></th><th class="c">기타</th></tr></thead><tbody>
