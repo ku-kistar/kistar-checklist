@@ -797,12 +797,12 @@ function reqIt_(d){
 }
 // 장학금 요건 충족 (모두 ✓) · 신청서만 빼고 충족 — 노쇼는 명단 데이터에 없어 상세에서 확인
 const schOK_=d=>isElig(d)&&!!MIL&&reqIt_(d).every(x=>x[1]===true);
-const schPre_=d=>isElig(d)&&!!MIL&&reqIt_(d).every(x=>x[0]==='신청서'||x[1]===true);
+const schPre_=d=>isElig(d)&&!!MIL&&reqIt_(d).every(x=>x[0]==='신청서'||x[0]==='보고서'||x[1]===true);
 function schCard_(){
   if(!MIL) return `<div class="aist q"><b>…</b><em>장학금 요건 충족</em></div>`;
   const nOk=DATA.filter(schOK_).length, nPre=DATA.filter(schPre_).length;
   return `<div class="aist g cl${drill_==='sch'?' on':''}" onclick="drill('sch')" title="${esc(SEM)} 장학금 요건(마일리지 · 계획서 · 신청서 · 보고서)을 모두 채운 학생 · 노쇼 3회 이상은 학생 상세에서 확인"><b>${nOk}</b>
-     <em>장학금 요건 충족 &rsaquo;</em><span class="sub${drill_==='schp'?' on':''}" onclick="event.stopPropagation();drill('schp')" title="신청서만 아직이고 나머지 요건은 충족한 학생">신청서 빼면 ${nPre}명 &rsaquo;</span></div>`;
+     <em>장학금 요건 충족 &rsaquo;</em><span class="sub${drill_==='schp'?' on':''}" onclick="event.stopPropagation();drill('schp')" title="마일리지 · 계획서를 충족한 학생 (신청서 · 보고서는 아직 받는 중)">마일리지·계획서 ${nPre}명 &rsaquo;</span></div>`;
 }
 function reqCell_(d){
   if(!isElig(d)||!MIL) return '';
@@ -1169,7 +1169,7 @@ function render(){
             act:'조치 필요 — 연락·안내가 필요한 학생',
             ok:'요건 충족 — 36학점 전부 이수',
             sch:SEM+' 장학금 요건 충족 — 마일리지 · 계획서 · 신청서 · 보고서 모두 ✓',
-            schp:SEM+' 장학금 — 신청서만 빼고 요건 충족'};
+            schp:SEM+' 장학금 — 마일리지 · 계획서 충족 (신청서 · 보고서 남음)'};
   const lb = String(drill_).startsWith('ai:')
     ? `AI반도체개론 — ${String(drill_).slice(3)}`
     : String(drill_).startsWith('pg:') ? pgLabel(drill_) : DN[drill_];
