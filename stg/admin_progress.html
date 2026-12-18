@@ -179,7 +179,7 @@ box-shadow:-6px 0 30px rgba(11,31,58,.18);transform:translateX(100%);transition:
 .xstrip .schips{display:flex;flex-wrap:wrap;gap:4px;min-height:26px;align-items:center}
 .xstrip .sc{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;white-space:nowrap}
 .xstrip .sc::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:1px;background:currentColor}
-.xstrip .sc.y{background:#e6f4ec;color:#22804f}.xstrip .sc.n{background:#fdecec;color:#c0392b}.xstrip .sc.q{background:#f0f2f5;color:#8b98a9}
+.xstrip .sc.sc-y{background:#e6f4ec;color:#22804f}.xstrip .sc.sc-n{background:#fdecec;color:#c0392b}.xstrip .sc.sc-q{background:#f0f2f5;color:#8b98a9}
 .xstrip .snot{font-size:13px;font-weight:700;color:var(--text3)}
 @media(max-width:600px){.xstrip{grid-template-columns:repeat(2,minmax(0,1fr))}.xstrip .sb.wide{grid-column:1/-1}}
 /* ★ 2026-12-18 상세 탭 · 학기별 한눈표 · 구분별 내역 */
@@ -1326,7 +1326,7 @@ function stripHtml_(d,r){
       const it=[['마일리지',goal?v>=goal:null],['계획서',ok('plan')],['보고서',ok('report')],['신청서',null]];
       if(r.noShow>=3) it.push(['노쇼 3회↑',false]);
       const n=it.filter(x=>x[1]===true).length;
-      req=`<div class="schips">${it.map(([l,o])=>`<span class="sc ${o===null?'q':o?'y':'n'}" title="${o===null?'데이터허브에 기록 없음 — 따로 확인':o?'충족':'미충족'}">${esc(l)}</span>`).join('')}</div>
+      req=`<div class="schips">${it.map(([l,o])=>`<span class="sc ${o===null?'sc-q':o?'sc-y':'sc-n'}" title="${o===null?'데이터허브에 기록 없음 — 따로 확인':o?'충족':'미충족'}">${esc(l)}</span>`).join('')}</div>
         <div class="ss">충족 ${n} / ${it.length}${it.some(x=>x[1]===null)?' · 회색 = 따로 확인':''}</div>`;
     }
   }
