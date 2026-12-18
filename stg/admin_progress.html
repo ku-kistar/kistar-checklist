@@ -200,7 +200,7 @@ box-shadow:-6px 0 30px rgba(11,31,58,.18);transform:translateX(100%);transition:
 .xg .z{color:#c3cad5}
 .xg em.now{font-style:normal;font-size:10px;color:var(--accent);border:1px solid #b9cdf3;border-radius:4px;padding:0 4px;margin-left:3px}
 .sct{display:inline-block;min-width:22px;border-radius:5px;font-size:11px;font-weight:700;padding:1px 5px}
-.sct.base{background:#e6f4ec;color:#22804f}.sct.top{background:#fff2dc;color:#b26a00}.sct.e{background:#f1ebfa;color:#6b44a8;font-weight:600}
+.sct.k-base{background:#e6f4ec;color:#22804f}.sct.k-top{background:#fff2dc;color:#b26a00}.sct.k-e{background:#f1ebfa;color:#6b44a8;font-weight:600}
 .xsum1{margin-left:6px;color:var(--navy)}
 .xbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--line);margin:2px 0 7px}
 .xbar i{display:block}
@@ -1366,8 +1366,8 @@ function drawExtra_(sid){
   // 학기별 한눈표
   const scCell=(s,k)=>{const a=scS.filter(o=>o.sem===s&&SC_KIND(o.name)===k);
     if(!a.length) return '<td class="c z">·</td>';
-    return k==='etc'?`<td class="c"><span class="sct e" title="${esc(a.map(o=>o.name+' '+won(o.amt)).join(' / '))}">${a.map(o=>esc(String(o.name).replace(/\s*장학금.*$/,'').replace(/\s*\(.*\)$/,''))).join('·')}</span></td>`
-      :`<td class="c"><span class="sct ${k}">✔</span></td>`;};
+    return k==='etc'?`<td class="c"><span class="sct k-e" title="${esc(a.map(o=>o.name+' '+won(o.amt)).join(' / '))}">${a.map(o=>esc(String(o.name).replace(/\s*장학금.*$/,'').replace(/\s*\(.*\)$/,''))).join('·')}</span></td>`
+      :`<td class="c"><span class="sct k-${k}">✔</span></td>`;};
   if(extraSem!=='*' && !sems.includes(extraSem)) extraSem=cur;
   const grid=`<table class="xg"><thead><tr><th>학기</th><th class="r">마일리지</th><th class="c">인재<br><small>100만</small></th><th class="c">우수<br><small>+100만</small></th><th class="c">기타</th></tr></thead><tbody>
     ${sems.map(s=>{const v=semVal(s);
