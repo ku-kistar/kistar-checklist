@@ -1292,7 +1292,7 @@ function drawExtra_(sid){
   const dc=k=>{const st=(r.docs&&r.docs[k]&&r.docs[k].state)||'none', l=DOC_LB[st]||DOC_LB.none; return `<span class="${l[1]}">${l[0]}</span>`;};
   const curV=semVal(cur).v||0;
   x.innerHTML=`
-    <div class="xc cl" onclick="setDTab_('m')"><div class="xl">전체 누적 마일리지</div><div class="xn">${allTot}</div><div class="xw">${esc(sems[0]||cur)} ~ 현재</div></div>
+    <div class="xc cl" onclick="setDTab_('m')"><div class="xl">전체 누적 마일리지</div><div class="xn">${allTot}</div><div class="xw">${esc(sems.find(s=>semVal(s).v!=null)||cur)} ~ 현재</div></div>
     <div class="xc cl" onclick="setDTab_('m')"><div class="xl">${esc(cur)} 마일리지</div><div class="xn">${curV}</div>
       ${r.noShow?`<div class="xs x-no">노쇼 ${r.noShow}회</div>`:'<div class="xw">이번 학기</div>'}</div>
     <div class="xc"><div class="xl">${esc(cur)} 서류</div><div class="xs">계획서 ${dc('plan')}<br>보고서 ${dc('report')}</div></div>
@@ -1308,7 +1308,7 @@ function drawExtra_(sid){
   if(extraSem!=='*' && !sems.includes(extraSem)) extraSem=cur;
   const grid=`<table class="xg"><thead><tr><th>학기</th><th class="r">마일리지</th><th class="c">인재<br><small>100만</small></th><th class="c">우수<br><small>+100만</small></th><th class="c">기타</th></tr></thead><tbody>
     ${sems.map(s=>{const v=semVal(s);
-      const mv=v.na?'<span class="na">해당없음</span>':v.none?'<span class="z">—</span>':`<b>${v.v}</b>`;
+      const mv=v.na?'<span class="na">해당없음</span>':v.none?'<span class="z" title="이 학기 마일리지 자료 없음">—</span>':`<b>${v.v}</b>`;
       return `<tr class="${s===extraSem?'on':''}${v.na?' na':''}" onclick="setExtraSem_(${jsA(sid)},${jsA(s)})">
         <td>${esc(s)}${s===cur?' <em class="now">진행 중</em>':''}</td><td class="r">${mv}</td>${scCell(s,'base')}${scCell(s,'top')}${scCell(s,'etc')}</tr>`;}).join('')}
     </tbody><tfoot><tr class="${extraSem==='*'?'on':''}" onclick="setExtraSem_(${jsA(sid)},'*')"><td>합계</td><td class="r"><b>${allTot}</b></td>
