@@ -1223,8 +1223,8 @@ function open_(sid){
   const d=DATA.find(x=>x.sid===sid); sel=sid;
   dN.textContent=d.name; headSet_(d,null);
   loadPhoto_(d.sid);
-  dS.textContent=`${d.seq} · ${d.sid} · ${d.dept} · ${d.yr}학년 · ${d.st}`
-    + (d.source ? ` · ${d.source}${d.updated?' '+d.updated:''}` : '');
+  dS.textContent=`${d.seq} · ${d.sid} · ${d.dept} ${d.yr}학년`;
+  dS.title=`${d.st}` + (d.source ? ` · ${d.source}${d.updated?' '+d.updated:''}` : '');
   const rows=CAT[d.dk]||[], tk=new Set(d.tk);
   const groups=[];
   rows.forEach(c=>{const k=c.area+'|'+c.grp;let g=groups.find(x=>x.k===k);
