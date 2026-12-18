@@ -238,6 +238,17 @@ border-radius:8px;white-space:pre-wrap;max-height:180px;overflow:auto;line-heigh
 
 /* 상단 현황판 */
 .board{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:22px}
+#board{margin-bottom:16px}
+/* ★ 2026-12-18 현황 통계 — 명단 아래 접는 구획 */
+.more{margin-top:22px}
+.more>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;margin-bottom:12px;
+  background:var(--card);border:1px solid var(--border);border-radius:10px;font-size:13px;font-weight:700;color:var(--text)}
+.more>summary::-webkit-details-marker{display:none}
+.more>summary::before{content:'▸';color:var(--text3);font-size:12px;transition:transform .15s}
+.more[open]>summary::before{transform:rotate(90deg)}
+.more>summary span{font-size:11px;color:var(--text3);font-weight:400}
+.more>summary:hover{background:#f7f9fc}
+.more .board{margin-bottom:14px}
 .bd{width:100%;border-collapse:collapse;font-size:13px}
 .bd thead th{background:#f7f9fc;color:var(--text2);font-weight:600;font-size:11.5px;padding:9px 12px;
 border-bottom:1px solid var(--border);text-align:center;white-space:nowrap}
@@ -408,9 +419,7 @@ border:1px solid var(--border);border-radius:14px;text-align:center;display:none
 <style>@keyframes sp{to{transform:rotate(360deg)}}</style>
 
 <div class="wrap" id="wrap" style="display:none">
-  <div class="board" id="board"></div>
-  <div class="board" id="aiBoard"></div>
-  <div class="board" id="pgBoard"></div>
+  <div class="board" id="board"></div>   <!-- ★ 2026-12-18 요약 한 줄만 위에 · 통계 표는 명단 아래 「현황 통계」로 -->
   <div class="tabs">
     <button class="tab on" id="t1" onclick="go(1)">전체 명단 <span class="c" id="c1"></span></button>
     <button class="tab" id="t0" onclick="go(0)">조치 필요 <span class="c" id="c0"></span></button>
@@ -443,6 +452,12 @@ border:1px solid var(--border);border-radius:14px;text-align:center;display:none
     </div>
     <div id="body"></div>
   </div>
+  <details class="more" id="more" ontoggle="LSet('kistar_more_open',this.open?'1':'0')">
+    <summary>현황 통계<span>학적상태별 인원 · AI반도체개론 학년×학과 · 과정별 충족</span></summary>
+    <div class="board" id="popBoard"></div>
+    <div class="board" id="aiBoard"></div>
+    <div class="board" id="pgBoard"></div>
+  </details>
 </div>
 
 <div class="ovl" id="ovl" onclick="close_()"></div>
@@ -680,6 +695,7 @@ function init(){
   [...new Set(DATA.map(d=>d.yr))].sort().forEach(v=>fY.insertAdjacentHTML('beforeend',`<option>${esc(v)}학년</option>`));
   [fD,fY].forEach(e=>e.onchange=()=>{drill_=null;render();}); fS.onchange=()=>{drill_=null;render();drawBoard();}; fQ.oninput=()=>{drill_=null;render();};
 
+  more.open = LS('kistar_more_open','0')==='1';   // ★ 2026-12-18 현황 통계 — 처음엔 접힘, 펼친 상태는 기기에 기억
   drawBoard(); drawAI(); drawPg();
   c0.textContent=actList().length; c1.textContent=DATA.length;
   render();
@@ -709,7 +725,7 @@ function drawBoard(){
   const R=STATUS.map(row), T=R.filter(r=>r.n);
   const enrolled=['재학','초과학기','재학(재적정보 없음)','휴학','수강유예','미수강유예','수료'];
   const sum=k=>T.filter(r=>enrolled.includes(r.st)).reduce((a,r)=>a+r[k],0);
-  const open=LS('kistar_pop_open','1')==='1';
+  const aiN=aiBase().filter(d=>aiState(d)==='미이수·미신청').length;   // ★ 2026-12-18 AI반도체개론 미이수를 요약 줄에
   const head=`<div class="aihd">
      <div class="aitt">인원 현황<span>차세대반도체 융합전공</span></div>
      <div class="aistat">
@@ -723,16 +739,18 @@ function drawBoard(){
          <b>${sum('ac')}</b><em>조치 필요${sum('ac')?' &rsaquo;':''}</em></div>
        <div class="aist r${sum('ur')?' cl':''}"${sum('ur')?` onclick="drill('urg')"`:''}>
          <b>${sum('ur')}</b><em>긴급${sum('ur')?' &rsaquo;':''}</em></div>
+       <div class="aist r${aiN?' cl':''}"${aiN?` onclick="drillAI('','','미이수·미신청')"`:''}>
+         <b>${aiN}</b><em>AI개론 미이수${aiN?' &rsaquo;':''}</em></div>
      </div>
-     <button class="aitg" id="popTg" onclick="togglePop()">상세 ${open?'▴':'▾'}</button>
-   </div>
-   <div id="popDetail" style="display:${open?'block':'none'}">
+   </div>`;
+  board.innerHTML=head;
+  const ph=`<div class="aihd"><div class="aitt">학적상태별 인원<span>숫자를 누르면 위 명단이 바뀝니다</span></div></div>
    <div class="ptabs">
      <button class="ptab ${POPTAB===0?'on':''}" onclick="setPopTab(0)">학적상태</button>
      <button class="ptab ${POPTAB===1?'on':''}" onclick="setPopTab(1)">학년 × 학과</button>
    </div>`;
-  if(POPTAB===1){ board.innerHTML=head+popHtml()+`</div>`; return; }
-  board.innerHTML=head+`<table class="bd">
+  if(POPTAB===1){ popBoard.innerHTML=ph+popHtml(); return; }
+  popBoard.innerHTML=ph+`<table class="bd">
    <thead><tr><th class="l">학적상태</th><th>인원</th><th>요건 충족</th><th>이수 중</th>
      <th>조치 필요</th><th>그중 긴급</th></tr></thead><tbody>
    ${T.map(r=>{const off=['졸업','융전포기'].includes(r.st);
@@ -755,7 +773,7 @@ function drawBoard(){
        <span class="hintx">졸업·포기 포함</span></td>
      <td>${DATA.length}</td><td class="z">—</td>
      <td class="z">—</td><td class="z">—</td><td class="z">—</td></tr>
-   </tbody></table></div>`;
+   </tbody></table>`;
 }
 // 2학년 이하 미이수는 잔여 여석 신청 대상이라 색을 뺀다. 수강 자체는 가능하다.
 const lowYr=y=>{ const v=Number(y); return !!v && v<=2; };
