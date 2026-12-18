@@ -443,6 +443,70 @@ font-variant-numeric:tabular-nums;font-weight:600}
 .act.done{opacity:.72}
 .act.done .sev{opacity:.4}
 .memo-tag{margin-top:5px;font-size:11.5px;color:var(--text2);line-height:1.5}
+/* ★ 2026-12-19 휴대폰 전용 화면 — 표가 화면 밖으로 넘쳐 페이지 전체가 축소되던 것
+   · 표는 가로 스크롤 영역 안에서만 넘치게 · 700px 이하에서는 표 대신 학생 카드
+   · 숫자 카드 = 작은 알약 모양으로 줄바꿈(잘리지 않게) · 필터는 「필터」 버튼으로 접기 */
+#body{overflow-x:auto}
+.fbtn{display:none}
+.mchd{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--text2)}
+.mchd button{margin-left:auto;padding:5px 10px;border:1px solid var(--border);border-radius:6px;background:#fff;font:inherit;font-size:11.5px;color:var(--navy);white-space:nowrap;cursor:pointer}
+.mc{padding:11px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.mc:active{background:#f4f7fb}
+.mc.gradrow{background:rgba(31,58,95,.06)}
+.mc1{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:14px}
+.mc1 b{font-weight:700;margin-left:2px}
+.mc1 .mcy{font-size:12px;color:var(--text2);margin-left:2px}
+.mc1 .st{margin-left:auto}
+.mc2{display:flex;align-items:center;gap:8px;margin:7px 0 6px}
+.mc2 .tot{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.mc2 .bar2{flex:1;width:auto;margin-left:0;height:6px}
+.mc3,.mc4{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:12px;color:var(--text2);line-height:1.5}
+.mc4{margin-top:4px}
+.mc .bdl{display:inline-flex;margin-top:0}
+.mc .mlack{color:var(--dang);font-weight:600}
+.mc .mok{color:var(--ok)}
+.mc .mr{margin-left:auto;display:inline-flex;align-items:center;gap:4px}
+.mybrk{padding:6px 12px;background:#f4f7fb;border-bottom:1px solid var(--line);font-size:11.5px;font-weight:700;color:var(--navy)}
+.mybrk span{font-weight:400;color:var(--text3);margin-left:6px}
+@media(max-width:700px){
+  .wrap{margin:14px auto 60px;padding:0 12px}
+  #board .aihd{padding:10px 12px;gap:8px}
+  #board .aitt{order:1}
+  #board .aitt span{display:none}
+  #board .aitg{order:2;margin-left:auto;padding:5px 10px;font-size:11.5px}
+  #board .aistat{order:3;width:100%;margin-left:0;gap:6px}
+  #board .aist{min-width:0;flex:0 1 auto;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 4px;
+    padding:5px 11px;border-radius:999px;text-align:left;white-space:nowrap}
+  #board .aist b{display:inline;font-size:14px}
+  #board .aist em{display:inline;font-size:11.5px;color:var(--text2)}
+  #board .aist.r.on em,#board .aist.g.on em{color:#fff}
+  #board .aist.q.on em{color:var(--navy)}
+  .act{flex-wrap:wrap;gap:6px 10px;padding:12px 12px 12px 10px;border-left:4px solid var(--text3)}
+  .act.s1{border-left-color:var(--dang)} .act.s2{border-left-color:#e08c2a} .act.done{border-left-color:#d5dbe4}
+  .act .sev{display:none}
+  .act .who{order:1;flex:1 1 0;min-width:0}
+  .act .prog{order:2;min-width:0}
+  .act .why{order:3;flex:1 1 100%}
+  #board .aist .sub{display:inline;margin:0 0 0 2px;font-size:11px}
+  .pick{padding:9px 12px;gap:6px 8px}
+  .pick button{white-space:nowrap}
+  .tab{padding:10px 14px}
+  .jump{padding:10px 12px}
+  .jump .tip{display:none}
+  .jump input{flex:1 1 0;min-width:0;width:auto}
+  .jump .btn{white-space:nowrap}
+  .bar{padding:10px 12px;gap:6px}
+  .bar .q{order:1;flex:1 1 100%;min-width:0}
+  .bar .fbtn{display:inline-block;order:2}
+  .bar .fbtn.on{border-color:var(--navy);color:var(--navy);background:#eef4ff}
+  .bar>button[onclick="reset_()"]{order:3}
+  .bar select{order:4;display:none;flex:1 1 calc(50% - 3px);min-width:0}
+  .bar.fopen select{display:block}
+  .bar .btn{white-space:nowrap}
+  .bar>button[onclick="csv()"]{order:5}
+  .bar .cnt{order:6;flex:1 1 100%;margin-left:0;white-space:normal;text-align:left}
+  .more .board{overflow-x:auto}
+}
 .memo-tag .ck{display:inline-block;background:#e8f4ea;color:#1a7f37;border-radius:4px;
   padding:1px 6px;font-size:10.5px;font-weight:700;margin-right:6px;vertical-align:1px}
 .memo-log{background:#f6f8fb;border:1px solid var(--border);border-radius:8px;padding:10px 12px;
@@ -525,6 +589,7 @@ border:1px solid var(--border);border-radius:14px;text-align:center;display:none
       <option value="졸업">졸업</option><option value="융전포기">융전포기</option>
       <option value="_all">전체 155명</option></select>
       <input class="q" id="fQ" placeholder="이름 · 학번 · 순번 검색">
+      <button class="btn fbtn" id="fBtn" type="button" onclick="this.parentNode.classList.toggle('fopen')">필터</button>
       <button class="btn" onclick="reset_()">초기화</button>
       <button class="btn p" data-dl="이수현황 엑셀(CSV)" onclick="csv()">엑셀 내려받기</button>
       <span class="cnt" id="cnt"></span>
@@ -1178,8 +1243,9 @@ function render(){
     : String(drill_).startsWith('pg:') ? pgLabel(drill_) : DN[drill_];
   cnt.innerHTML = drill_ ? `<b style="color:var(--navy)">${lb}</b> · ${L.length}명` : `${L.length}명`;
   pickBar_(drill_?lb:'', L.length);
+  const fb=document.getElementById('fBtn'); if(fb) fb.classList.toggle('on', !!(fD.value||fY.value||fS.value));
   if(!L.length){body.innerHTML='<div class="empty">해당하는 학생이 없습니다.</div>';return;}
-  body.innerHTML = tab===0 ? L.map(actRow).join('') : tblHtml(L);
+  body.innerHTML = tab===0 ? L.map(actRow).join('') : (isM_() ? cardHtml(L) : tblHtml(L));
 }
 // ★ 2026-12-18 위 숫자를 누르면 「지금 보는 명단」 띠로 분명히 보여 준다
 let pickKey_='';
@@ -1212,6 +1278,36 @@ const actRow=d=>`<div class="act s${d.dg.sev}${d.memo?' done':''}" onclick="open
   <div class="prog"><div class="p1">${d.tot}<span class="p2"> / 36</span></div>
     <div class="p2">희망등록 ${d.nw}건</div></div></div>`;
 
+function stOf_(d){
+  return d.st==='졸업'?(pgFuseOK(d)?['grad','🎓 졸업']:['gwarn','⚠ 졸업 · 불일치'])   // ★ 2026-11-10 졸업생 구분 · 36 미만 = 졸업사정과 불일치(데이터 확인)
+    :!d.dg.active?['no',d.st]:pgFuseOK(d)?['ok','충족']:d.dg.sev?['go','조치 필요']:['no','진행 중'];   // ★ 2026-10-20 학적(수료·휴학·졸업 등)이 먼저 — 36학점 충족이어도 수료생은 「수료」
+}
+// ★ 2026-12-19 휴대폰 — 표 대신 학생 1명당 카드 1장
+const MQ_=window.matchMedia?window.matchMedia('(max-width:700px)'):null;
+const isM_=()=>!!(MQ_&&MQ_.matches);
+if(MQ_){ const f=()=>{ if(DATA&&DATA.length) render(); };
+  MQ_.addEventListener?MQ_.addEventListener('change',f):MQ_.addListener(f); }
+function cardHtml(L){
+  const head=`<div class="mchd">이름을 누르면 학생 상세<button type="button" onclick="sortMil_()">${esc(SEM)} 마일리지순${MSORT===1?' ▼':MSORT===-1?' ▲':' ⇅'}</button></div>`;
+  return head+L.map((d,idx)=>{
+    const p=Math.round(d.tot/36*100), st=stOf_(d);
+    const brk = String(drill_).startsWith('ai:') && (idx===0 || L[idx-1].yr!==d.yr)
+      ? `<div class="mybrk">${esc(d.yr)}학년<span>${L.filter(x=>x.yr===d.yr).length}명</span></div>` : '';
+    const lack=AREAS.slice(1).filter(([k,m])=>d.ar[k]<m);
+    const ar = lack.length
+      ? lack.map(([k,m])=>`<span class="mlack">${k} ${d.ar[k]}/${m}</span>`).join('')
+      : `<span class="mok">${AREAS.slice(1).map(a=>a[0]).join('·')} 충족</span>`;
+    return brk+`<div class="mc${d.st==='졸업'?' gradrow':''}" onclick="open_(${jsA(d.sid)})">
+      <div class="mc1"><span class="seq">${esc(d.seq)}</span><b>${esc(d.name)}</b>${deptBd_(d.dept)}<span class="mcy">${esc(d.yr)}학년</span>
+        ${d.chg.length?`<span class="chg" title="${esc(d.chg.join(' / '))}">↔ 소속변경</span>`:''}<span class="st ${st[0]}">${esc(st[1])}</span></div>
+      <div class="mc2"><span class="tot">${d.tot}<span style="color:var(--text3);font-weight:400;font-size:12px">/36</span></span>
+        <span class="bar2 ${p>=100?'full':''}"><i style="width:${Math.min(p,100)}%"></i></span></div>
+      <div class="mc3"><span>트랙 ${d.ar['트랙']}/12</span>${trBd_(d)}${ar}</div>
+      <div class="mc4"><span>${esc(SEM)} 수강 ${d.nw||0}</span><span>추가 필요 <b class="need ${d.dg.need.length?'':'z'}">${d.dg.need.length||0}</b></span>
+        <span class="mr">마일리지 ${milCell_(d)}${reqCell_(d)}</span></div>
+    </div>`;}).join('');
+}
+
 function tblHtml(L){
   return `<table class="tbl"><thead><tr>
     <th class="l" title="이름 옆 배지 = 학과 (신 신소재 · 전 전기전자 · 화 화공생명 · 기 기계 · 물 물리)">순번 · 학생</th><th>학년</th><th>상태</th>
@@ -1220,8 +1316,7 @@ function tblHtml(L){
     <th class="div">${esc(SEM)} 수강</th><th>추가 필요</th><th class="div pgc" title="윗줄 = 지금 충족 (진보라 융합전공 · 청록 트랙 · 초록 MD) · 아랫줄 점선 = 이번 학기 수강 과목 이수 시 추가 충족 예정 · 배지에 마우스를 올리면 과정 이름">과정 (과목 기준)</th>
     <th class="div milh" onclick="sortMil_()" title="누르면 마일리지 순으로 정렬 (다시 누르면 반대 · 한 번 더 누르면 원래 순서)">${esc(SEM)} 마일리지${MSORT===1?' ▼':MSORT===-1?' ▲':' ⇅'}<div class="milsub" title="장학금 요건 — 마 마일리지 · 계 계획서 · 신 신청서 · 보 보고서 (초록 충족 · 빨강 미충족 · 회색 정보 없음) · 배지에 마우스를 올리면 상세">장학금 요건 · 마계신보</div></th></tr></thead><tbody>
     ${L.map((d,idx)=>{const p=Math.round(d.tot/36*100);
-      const st=d.st==='졸업'?(pgFuseOK(d)?['grad','🎓 졸업']:['gwarn','⚠ 졸업 · 불일치'])   // ★ 2026-11-10 졸업생 구분 · 36 미만 = 졸업사정과 불일치(데이터 확인)
-        :!d.dg.active?['no',d.st]:pgFuseOK(d)?['ok','충족']:d.dg.sev?['go','조치 필요']:['no','진행 중'];   // ★ 2026-10-20 학적(수료·휴학·졸업 등)이 먼저 — 36학점 충족이어도 수료생은 「수료」
+      const st=stOf_(d);
       // 미이수 드릴다운은 학년이 바뀌는 지점에 구분줄을 넣는다. 55명이면 경계가 안 보인다.
       const brk = String(drill_).startsWith('ai:') && (idx===0 || L[idx-1].yr!==d.yr)
         ? `<tr class="ybrk"><td colspan="${4+AREAS.length+4}">${d.yr}학년
