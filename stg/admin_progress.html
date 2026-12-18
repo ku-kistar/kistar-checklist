@@ -158,7 +158,8 @@ box-shadow:-6px 0 30px rgba(11,31,58,.18);transform:translateX(100%);transition:
 .plb .px{position:absolute;top:-12px;right:-12px;width:30px;height:30px;border-radius:50%;border:none;
   background:var(--navy);color:#fff;font-size:18px;line-height:30px;cursor:pointer;padding:0}
 .dwh .x{margin-left:auto;background:none;border:none;color:#fff;font-size:23px;cursor:pointer;opacity:.75;line-height:1}
-.dwb{padding:20px 22px 50px;overflow:auto;flex:1}
+.dwb{padding:20px 22px 50px;overflow:auto;flex:1;overscroll-behavior:contain}
+body.dwopen{overflow:hidden}
 .sec{font-size:12px;font-weight:700;color:var(--navy);margin:22px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
 /* ★ 2026-12-17 학생 상세 — 비교과·마일리지 요약 칸 · 내역 (StudentExtra.gs getProgressExtra) */
 .xsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:2px 0 14px}
@@ -1273,7 +1274,7 @@ function open_(sid){
   <div id="dM"><div class="xempty">마일리지 · 장학금을 불러오는 중…</div></div>
 `;
   extraSem=SEM; setDTab_(DTAB);
-  dw.classList.add('on'); ovl.classList.add('on');
+  dw.classList.add('on'); ovl.classList.add('on'); document.body.classList.add('dwopen');
   loadExtra_(d.sid);   // ★ 2026-12-17 비교과·마일리지·서류·장학금 수령 (이 학생 1명만 따로 불러온다)
 }
 
@@ -1487,7 +1488,7 @@ function jump(){
 document.addEventListener('DOMContentLoaded',()=>{
   const el=document.getElementById('jS'); if(el) el.addEventListener('keydown',e=>{if(e.key==='Enter')jump();});
 });
-function close_(){closePhoto_();dw.classList.remove('on');ovl.classList.remove('on');}
+function close_(){closePhoto_();dw.classList.remove('on');ovl.classList.remove('on');document.body.classList.remove('dwopen');}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){ if(closePhoto_()) return; close_(); }});
 
 // ★ 2026-10-28 T130 — 과정별 충족 판정(CAT · PG_RULE · PG_LIST · pgEval · PG_CERT · pgEvidence · lastSem)은 pg_rules.js 로 옮김
