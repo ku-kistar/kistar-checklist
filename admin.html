@@ -883,7 +883,7 @@ function loadSheetJS(){
   if (window.XLSX) return Promise.resolve();
   return new Promise(function(resolve, reject){
     var s=document.createElement('script');
-    s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.src='lib/xlsx-0.20.3.full.min.js';
     s.onload=resolve;
     s.onerror=function(){ reject(new Error('엑셀 판독기를 불러오지 못했습니다. 성적을 복사해서 붙여넣어 주세요.')); };
     document.head.appendChild(s);
