@@ -117,6 +117,8 @@ def build():
         n += 1
     if os.path.isdir(os.path.join(ROOT, 'cert_assets')):
         shutil.copytree(os.path.join(ROOT, 'cert_assets'), os.path.join(OUT, 'cert_assets'))
+    if os.path.isdir(os.path.join(ROOT, 'lib')):   # 외부 프로그램 사본 (글꼴은 캘린더 전용이라 뺀다)
+        shutil.copytree(os.path.join(ROOT, 'lib'), os.path.join(OUT, 'lib'), ignore=shutil.ignore_patterns('pretendard'))
     open(os.path.join(OUT, 'setup.html'), 'w', encoding='utf-8').write(SETUP)
     print('stg/ 화면 %d개 + setup.html' % n)
     return check()
