@@ -1,0 +1,16 @@
+{
+  "id": "../admin_app.html",
+  "name": "KI-STAR 데이터허브",
+  "short_name": "KI-STAR",
+  "lang": "ko",
+  "start_url": "../portal_survey.html?admin",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#0b1f3a",
+  "theme_color": "#0b1f3a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
