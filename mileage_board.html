@@ -531,6 +531,8 @@ function docPh(k){ return (DATA.docPhase || {})[['plan','report'][k]] || {}; }  
    점수 열이 아니라서 서버 programs 에 없다. 화면에서 맨 뒤에 한 열을 붙인다. */
 function addAppCol(d){
   if (d.closed || !d.app || !d.app.open) return;
+  // 4기 신입처럼 신청서에 점수를 주는 학기는 서버에 이미 열이 있다 → 그 열에 제출/미제출을 함께 보인다
+  for (var i = 0; i < d.programs.length; i++) if (docKey(d.programs[i].id) === 2) return;
   d.programs.push({ id:'DOC-장학금신청서', name:'장학금 신청서', abbr:'장학금신청서', cat:'서류', date:'', n:0 });
 }
 /* 서류 집계 (2026-10-13) — students[].d 를 그대로 센다. 3·4학년 포함 · 학년 무관.
