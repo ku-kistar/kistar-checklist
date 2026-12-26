@@ -2156,7 +2156,7 @@ function stpSend() {
     document.getElementById('stp-step1').style.display = 'none';
     document.getElementById('stp-step2').style.display = '';
     document.getElementById('stp-sub').textContent = r.email + ' 로 인증번호를 보냈습니다. ' + r.minutes + '분 안에 입력해 주세요.';
-    _stpMsg('', '메일이 안 보이면 스팸함도 확인해 주세요.');
+    _stpMsg('loading', '메일이 안 보이면 스팸함도 확인해 주세요.');
     document.getElementById('stp-code').focus();
   });
 }
