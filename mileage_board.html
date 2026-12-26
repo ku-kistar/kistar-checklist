@@ -373,6 +373,7 @@ tbody .ph{border-bottom:1px solid var(--line2)}
   <ul>
     <li>누적 마일리지는 이수·출석·비교과·서류·외부활동을 합산한 값입니다. 2026-2학기 서류 마일리지(활동계획서·결과보고서)는 <b>2학년과 학기 중 진입한 신입생</b>에게 적용됩니다.</li>
     <li>서류 칸 — <b>제출</b>(기한 내·서명 확인) · <b>서명확인</b>(서명이 확인되지 않음) · <b>기한후</b> · <b>미제출</b>. 점수가 없는 학년도 제출 상태가 표시됩니다. <b>기한 내 미제출·기한 후 제출은 인재·우수학생 장학금 지급 불가</b>입니다. 칸을 누르면 설명이 나옵니다.</li>
+    <li id="appNote" hidden><b>장학금신청서</b> 칸 — 사업단에 신청서를 냈으면 <b>제출</b>, 아직이면 <b>미제출</b>로 표시됩니다.</li>
     <li>붉은 <b>노</b> 칸은 신청 후 참석하지 않은 행사, 빗금 칸은 그로 인해 참여가 제한된 행사, <b>제외</b> 칸은 대상자가 아니어서 건너뛴 행사입니다.</li>
     <li>학번 옆 <b>노쇼</b> 뒤의 숫자는 노쇼 횟수입니다. <b>한 학기 내</b> 3회부터 장학금 지급 대상에서 제외됩니다. (노쇼 횟수는 학기별로 초기화)</li>
   </ul>
@@ -501,6 +502,7 @@ function load(force){
         (VIEW_SEM ? '&sem=' + encodeURIComponent(VIEW_SEM) : ''))
     .then(function(d){
       if (!d || d.status !== 'ok') throw new Error((d && d.message) || '데이터를 받지 못했습니다');
+      addAppCol(d);
       DATA = d;
       render();
     })
@@ -520,7 +522,16 @@ function docKey(id){
   id = String(id || '');
   if (id.indexOf('DOC-활동계획서') === 0) return 0;
   if (id.indexOf('DOC-결과보고서') === 0) return 1;
+  if (id.indexOf('DOC-장학금신청서') === 0) return 2;
   return -1;
+}
+var DOCNAME = ['활동계획서', '결과보고서', '장학금 신청서'];
+function docPh(k){ return (DATA.docPhase || {})[['plan','report'][k]] || {}; }   // 장학금 신청서는 마감이 없다 → {}
+/* 장학금 신청서 열 (2026-12-26) — Board.gs v7 의 students[].d[2].
+   점수 열이 아니라서 서버 programs 에 없다. 화면에서 맨 뒤에 한 열을 붙인다. */
+function addAppCol(d){
+  if (d.closed || !d.app || !d.app.open) return;
+  d.programs.push({ id:'DOC-장학금신청서', name:'장학금 신청서', abbr:'장학금신청서', cat:'서류', date:'', n:0 });
 }
 /* 서류 집계 (2026-10-13) — students[].d 를 그대로 센다. 3·4학년 포함 · 학년 무관.
    점수 행(p.n)으로 세면 2026-2 서류 점수가 2학년만이라 「0명 참여」로 나왔다. */
@@ -543,7 +554,7 @@ function docDday(due){
 }
 /* k — 0 활동계획서 · 1 결과보고서 (2026-12-10 결과보고서 칩 추가). 접수가 열리기 전에는 숨는다 */
 function docChip(k){
-  var ph = DATA.docPhase && DATA.docPhase[k ? 'report' : 'plan'], nm = k ? '결과보고서' : '활동계획서';
+  var ph = DATA.docPhase && DATA.docPhase[k ? 'report' : 'plan'], nm = DOCNAME[k];
   if (DATA.closed || !ph || !ph.open) return '';
   var c = docCount(k);
   if (!c.all) return '';                     // 구버전 GAS(서류 표시 없음) 대비
@@ -555,6 +566,12 @@ function docChip(k){
                        (n <= 0 ? 'D-DAY' : 'D-' + n) + '</span>';
   return '<div class="stat doc" title="마감 ' + esc(ph.due) + '">' +
          '<b>' + c.ok + '<small>/' + c.all + '</small></b><span>' + nm + ' 제출</span>' + dd + '</div>' + signChip(c, nm);
+}
+/* 장학금 신청서 칩 — 분모는 현황판 전체 학생 */
+function appChip(){
+  if (DATA.closed || !DATA.app || !DATA.app.open) return '';
+  var c = docCount(2);
+  return '<div class="stat doc"><b>' + c.ok + '<small>/' + c.all + '</small></b><span>장학금 신청서 제출</span></div>';
 }
 /* 서명확인 — 냈지만 서명이 확인되지 않은 학생. 제출 수에 넣지 않고 따로 보인다 (0명이면 숨김) */
 function signChip(c, nm){
@@ -579,12 +596,13 @@ function render(){
     }
   }
   var P = DATA.programs, S = DATA.students, i;
+  document.getElementById('appNote').hidden = !!DATA.closed || !(DATA.app && DATA.app.open);
 
   /* 요약 */
   document.getElementById('stats').innerHTML =
     '<div class="stat"><b>' + esc(DATA.stats.students) + '</b><span>전체 학생</span></div>' +
     '<div class="stat goal"><b>' + esc(DATA.stats.goalCount) + '</b><span>' + esc(DATA.goal) + '점 이상</span></div>' +
-    docChip(0) + docChip(1) +
+    docChip(0) + docChip(1) + appChip() +
     '<a class="reload go" href="portal_survey.html">내 마일리지</a>' +
     '<button class="reload" id="reload" onclick="load(true)">새로고침</button>';
 
@@ -682,7 +700,7 @@ function render(){
         } else if (!v && st.d && DK[b] >= 0 && DOCMARK[st.d[DK[b]]]){   // 서류 — 점수 없는 칸만
           var dc = st.d[DK[b]], dm = DOCMARK[dc];
           cls += ' ' + dm[0];
-          if (dc === 'none' && DPH && DPH[DK[b] ? 'report' : 'plan'].past) cls += ' past';
+          if (dc === 'none' && (DK[b] === 2 || (DPH && docPh(DK[b]).past))) cls += ' past';   // 장학금 신청서 미제출은 늘 붉게
           mark = dm[1];
           attr = ' data-doc="' + b + '" data-ds="' + dc + '" tabindex="0"';
         }
@@ -770,10 +788,10 @@ document.getElementById('rankHead').addEventListener('click', function(){
       var p = DATA.programs[+th.dataset.p];
       var dk = docKey(p.id), cnt = p.n + '명 참여';
       if (dk >= 0 && !DATA.closed){              // 서류 열 — 점수 행이 아니라 제출 상태로 센다 (2026-10-13)
-        var dph = (DATA.docPhase || {})[dk ? 'report' : 'plan'] || {}, dc = docCount(dk);
+        var dph = docPh(dk), dc = docCount(dk);
         if (dc.all){
           var sg = dc.nosign ? ' · 서명확인 ' + dc.nosign + '명' : '';
-          if (!dph.open && !dc.any) cnt = '접수 전';
+          if (dk < 2 && !dph.open && !dc.any) cnt = '접수 전';
           else if (dph.past) cnt = '기한 내 제출 ' + dc.ok + '명' + sg + (dc.late ? ' · 기한후 ' + dc.late + '명' : '');
           else cnt = '제출 ' + dc.ok + '명' + sg + ' / ' + dc.all + '명';
         }
@@ -792,8 +810,11 @@ document.getElementById('rankHead').addEventListener('click', function(){
     var tdc = e.target.closest('td[data-doc]');
     if (tdc){
       var j  = +tdc.dataset.doc, ds = tdc.dataset.ds;
-      var nm = docKey(DATA.programs[j].id) ? '결과보고서' : '활동계획서';
-      var ph = (DATA.docPhase || {})[docKey(DATA.programs[j].id) ? 'report' : 'plan'] || {};
+      var dk2 = docKey(DATA.programs[j].id), nm = DOCNAME[dk2], ph = docPh(dk2);
+      if (dk2 === 2){                              // 서명·마감 설명이 없는 서류
+        info(nm + (ds === 'ok' ? ' — 제출 완료' : ' — 아직 제출하지 않았습니다'), { tag:'서류', warn:ds !== 'ok' });
+        return;
+      }
       var due = ph.due ? ' (마감 ' + ph.due + ')' : '';
       var T = {
         ok:     [nm + ' — 기한 내 제출 · 서명 확인 완료', false],
