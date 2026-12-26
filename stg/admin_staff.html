@@ -145,7 +145,7 @@ body{font-family:'Noto Sans KR','Malgun Gothic',sans-serif;background:var(--navy
     <div class="tmp-title" id="tmpTitle">임시 비밀번호</div>
     <div class="tmp-pw"><code id="tmpPw"></code><button class="btn" type="button" onclick="copyTmp()" id="copyBtn">복사</button></div>
     <div class="note">
-      직원에게 <b>교번과 이 임시 비밀번호</b>를 전달하세요. 데이터허브 대문 → 「관리자 로그인 (비밀번호)」으로 들어가면 <b>새 비밀번호를 정하는 창</b>이 먼저 뜹니다.<br>
+      본인에게 <b>교번(학번)과 이 임시 비밀번호</b>를 전달하세요. 데이터허브 대문에서 로그인하면(직원은 「관리자 로그인 (비밀번호)」) <b>새 비밀번호를 정하는 창</b>이 먼저 뜹니다.<br>
       이 상자를 닫거나 새로고침하면 <b>다시 볼 수 없습니다</b>. 잃어버리면 다시 초기화하면 됩니다.
     </div>
     <div class="form-foot"><button class="btn" type="button" onclick="hideTmp()">전달했습니다 · 닫기</button></div>
@@ -173,6 +173,19 @@ body{font-family:'Noto Sans KR','Malgun Gothic',sans-serif;background:var(--navy
         <button class="btn primary" type="button" id="saveBtn" onclick="saveStaff()">등록</button>
         <span class="msg" id="formMsg"></span>
       </div>
+    </div>
+  </div>
+
+  <!-- T214 학생 비밀번호 -->
+  <div class="card" id="stuCard" style="display:none">
+    <div class="card-head"><span class="card-title">학생 비밀번호</span><span class="note" id="stuNote"></span></div>
+    <div class="card-body">
+      <form onsubmit="findStu();return false" class="row2">
+        <div class="field"><label for="stuQ">학번 또는 이름</label><input type="text" id="stuQ" maxlength="20" autocomplete="off" placeholder="예: 2025111111"></div>
+        <div class="field" style="align-self:end"><button class="btn primary" type="submit" id="stuBtn">찾기</button></div>
+      </form>
+      <div id="stuList"></div>
+      <div class="note">비밀번호를 잊은 학생은 대문의 「비밀번호를 잊었어요」에서 <b>본인 이메일로 직접</b> 다시 정합니다. 이메일이 없거나 틀린 학생만 여기서 초기화하고 임시 비밀번호를 전달하세요.</div>
     </div>
   </div>
 
@@ -390,6 +403,30 @@ function resetPw(sid) {
     loadList();
   });
 }
+/* ── ★ 2026-12-26 T214 학생 비밀번호 (서버 StuPw.gs). 방식이 꺼져 있으면 카드를 띄우지 않는다 ── */
+function findStu() {
+  const q = document.getElementById('stuQ').value.trim(), box = document.getElementById('stuList');
+  if (q) box.innerHTML = '<div class="empty">찾는 중...</div>';
+  post({ action: 'stuPwInfo', q: q }).then(res => {
+    if (!res || res.status !== 'ok') { box.innerHTML = q ? '<div class="empty bad">' + esc((res && res.message) || '불러오지 못했습니다.') + '</div>' : ''; return; }
+    document.getElementById('stuCard').style.display = res.mode ? '' : 'none';
+    document.getElementById('stuNote').textContent = '만든 학생 ' + res.done + ' / ' + res.total + '명 · 이메일 없음 ' + res.noMail + '명 · 오늘 보낼 수 있는 인증 메일 ' + res.left + '통';
+    if (!q) return;
+    box.innerHTML = res.found.length ? res.found.map(s => {
+      const st = s.state === 'set' ? '<b class="ok">비밀번호 있음</b>' : s.state === 'temp' ? '<b class="wait">임시 비밀번호 발급됨</b>' : '아직 안 만듦';
+      return '<div class="staff"><div class="staff-main"><div class="staff-name">' + esc(s.name) + '<span class="staff-sid">' + esc(s.sid) + '</span></div>' +
+        '<div class="state">' + esc(s.dept) + ' · ' + st + ' · 이메일 ' + (s.mail ? esc(s.mail) : '<b class="bad">없음</b>') + '</div></div>' +
+        '<div class="staff-act"><button class="btn warn" type="button" onclick="armBtn(this, () => resetStu(' + jsA(s.sid) + '), \'정말 초기화\')">비밀번호 초기화</button></div></div>';
+    }).join('') : '<div class="empty">찾는 학생이 없습니다. 학번 전체 또는 이름 전체를 넣어 주세요.</div>';
+  });
+}
+function resetStu(sid) {
+  post({ action: 'stuPwReset', sid: sid }).then(res => {
+    if (!res || res.status !== 'ok') { alertBox((res && res.message) || '초기화하지 못했습니다.'); return; }
+    showTmp(res.name + '(' + res.sid + ') 학생 임시 비밀번호 — 대문에서 학번과 이 비밀번호로 로그인하면 새 비밀번호를 정합니다', res.tempPw);
+    findStu();
+  });
+}
 function removeStaff(sid) {
   post({ action: 'staffRemove', sid: sid }).then(res => {
     if (!res || res.status !== 'ok') { alertBox((res && res.message) || '회수하지 못했습니다.'); return; }
@@ -425,6 +462,7 @@ function copyTmp() {
   renderPerms([]);
   loadList();
   loadLog();
+  findStu();
 })();
 </script>
 </body>

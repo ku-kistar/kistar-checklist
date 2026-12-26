@@ -32,6 +32,7 @@ SKIP = {'calendar.html', 'admin_app.html'}   # 캘린더는 별개 시스템 · 
 
 HUB_EXPR = "(localStorage.getItem('kistar_stg_hub')||'https://stg-not-set.invalid/exec')"
 BLOCK_URL = 'https://stg-blocked.invalid/exec'
+CK_EXPR = "(localStorage.getItem('kistar_stg_ck')||'" + BLOCK_URL + "')"
 
 SHIM = """<meta name="robots" content="noindex,nofollow">
 <script>/* [시험용] make_stg.py — 저장소 분리(stg:) */
@@ -54,16 +55,19 @@ input{width:100%;padding:10px;font-size:14px;box-sizing:border-box}button{margin
 .b{background:#c62828;color:#fff;padding:8px 12px;font-weight:700}</style></head><body>
 <div class="b">시험용(스테이징) 설정 — 학생에게 공유 금지</div>
 <p>이 기기에서 시험용 화면이 쓸 <b>시험용 데이터허브 GAS 주소</b>를 넣습니다. 주소는 이 브라우저에만 저장되고 저장소에는 들어가지 않습니다.</p>
-<input id="u" placeholder="https://script.google.com/macros/s/…/exec">
+<input id="u" placeholder="시험용 데이터허브 GAS 주소 https://script.google.com/macros/s/…/exec">
+<input id="c" placeholder="시험용 체크리스트 GAS 주소 (없으면 비워 두기)" style="margin-top:8px">
 <button onclick="save()">저장</button> <button onclick="clr()">지우기</button>
 <p id="m"></p><p><a href="portal_survey.html">시험용 대문으로 →</a></p>
 <script>
-var K='stg:kistar_stg_hub';var u=document.getElementById('u'),m=document.getElementById('m');
+var K='stg:kistar_stg_hub',KC='stg:kistar_stg_ck',c=document.getElementById('c');c.value=localStorage.getItem(KC)||'';var u=document.getElementById('u'),m=document.getElementById('m');
 u.value=localStorage.getItem(K)||'';
 function save(){var v=u.value.trim();if(!/^https:\\/\\/script\\.google\\.com\\/macros\\/s\\/[\\w-]+\\/exec$/.test(v)){m.textContent='주소 형식이 아닙니다.';return}
 if(v.indexOf('AKfycbz-'+'RfQ4')>=0){m.textContent='실제 데이터허브 주소입니다. 시험용 주소를 넣으세요.';return}
-localStorage.setItem(K,v);m.textContent='저장했습니다.'}
-function clr(){localStorage.removeItem(K);u.value='';m.textContent='지웠습니다.'}
+var w=c.value.trim();if(w&&!/^https:\\/\\/script\\.google\\.com\\/macros\\/s\\/[\\w-]+\\/exec$/.test(w)){m.textContent='체크리스트 주소 형식이 아닙니다.';return}
+if(w.indexOf('AKfycbwb'+'cXNJ')>=0){m.textContent='실제 체크리스트 주소입니다. 시험용 주소를 넣으세요.';return}
+localStorage.setItem(K,v);if(w)localStorage.setItem(KC,w);else localStorage.removeItem(KC);m.textContent='저장했습니다.'}
+function clr(){localStorage.removeItem(K);localStorage.removeItem(KC);u.value='';c.value='';m.textContent='지웠습니다.'}
 </script></body></html>
 """
 
@@ -73,7 +77,12 @@ def convert(text, is_html):
     text = re.sub(r"(['\"])" + re.escape(HUB) + r"\1", HUB_EXPR, text)
     # 2) 막을 GAS
     for dep in BLOCK:
-        text = re.sub(r"https://script\.google\.com/macros/s/" + re.escape(dep) + r"/exec", BLOCK_URL, text)
+        text = re.sub(r"https://script\.google\.com/macros/s/" + re.escape(dep) + r"/exec", BLOCK_URL + ('#ck' if BLOCK[dep] == '체크리스트 GAS' else ''), text)
+    # 2-1) 체크리스트 GAS 는 시험용 주소가 저장돼 있으면 그 주소로 (없으면 막힌 주소)
+    text = re.sub(r"(['\"])" + re.escape(BLOCK_URL + '#ck') + r"\1", CK_EXPR, text)
+    text = text.replace(BLOCK_URL + '#ck', BLOCK_URL)
+    # 2-2) 시험용에서만 켜는 기능 (T214 학생 비밀번호)
+    text = re.sub(r'(const STU_PW_ON\s*=\s*)false;', r'\1true;', text)
     # 3) 실제 사이트 절대 주소 → stg/
     text = text.replace(SITE, SITE + 'stg/')
     if is_html:

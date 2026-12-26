@@ -323,7 +323,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--navy);min-height:100
       <input type="text" id="auth-id" placeholder="학번 또는 교번 입력" maxlength="20">
     </div>
     <div class="auth-field">
-      <label>생년월일 8자리</label>
+      <label id="auth-birth-label">생년월일 8자리</label>
       <div style="position:relative;display:flex;align-items:center">
         <input type="password" id="auth-birth" placeholder="예: 20010315" maxlength="8" inputmode="numeric" style="padding-right:40px;width:100%">
         <button type="button" id="togglePw" onclick="togglePassword()" title="비밀번호 표시/숨기기"
@@ -524,10 +524,34 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--navy);min-height:100
 </div>
 
 <script>
-const EXEC_URL = 'https://stg-blocked.invalid/exec';
+const EXEC_URL = (localStorage.getItem('kistar_stg_ck')||'https://stg-blocked.invalid/exec');
 
 document.getElementById('auth-id').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('auth-birth').focus(); });
 document.getElementById('auth-birth').addEventListener('keydown', e => { if(e.key==='Enter') doAuth(); });
+
+// ★ 2026-12-26 T214 학생 비밀번호 — 비밀번호는 데이터허브 GAS 가 확인하고 출입증(숫자 20자리)을 준다. 그 출입증으로 아래 doAuth 와 같은 길을 간다
+const STU_PW_ON = true;   // 시험용(stg)은 make_stg.py 가 켠다. 실제는 GAS 「학생비밀번호_방식」을 켤 때 함께 true
+const HUB_URL = (localStorage.getItem('kistar_stg_hub')||'https://stg-not-set.invalid/exec');
+if (STU_PW_ON) {
+  document.getElementById('auth-birth-label').textContent = '비밀번호 (처음이면 생년월일 8자리)';
+  const _pi = document.getElementById('auth-birth'); _pi.removeAttribute('maxlength'); _pi.setAttribute('inputmode', 'text'); _pi.placeholder = '';
+  document.querySelector('#auth-overlay .auth-sub').innerHTML = '학번과 비밀번호로 로그인해 주세요<br>비밀번호 만들기·다시 정하기는 데이터허브 대문에서 합니다';
+}
+function pwLogin(sid, pw) {
+  const msg = document.getElementById('auth-msg'), btn = document.getElementById('auth-btn');
+  const fail = t => { msg.className = 'auth-msg error'; msg.textContent = t; btn.disabled = false; };
+  btn.disabled = true; msg.className = 'auth-msg loading'; msg.textContent = '확인 중...';
+  fetch(HUB_URL, { method: 'POST', body: new URLSearchParams({ action: 'adminLogin', studentId: sid, password: pw, userAgent: navigator.userAgent }) })
+    .then(r => r.json())
+    .then(r => {
+      if (r.status === 'mustChange') return fail('임시 비밀번호입니다. 데이터허브 대문에서 새 비밀번호로 바꾼 뒤 들어와 주세요.');
+      if (r.status !== 'ok') return fail(r.message || '학번 또는 비밀번호가 맞지 않습니다.');
+      if (r.isAdmin) return fail('교직원은 데이터허브 대문에서 로그인한 뒤 「이수 체크리스트」 버튼으로 들어와 주세요.');
+      btn.disabled = false;
+      verifyLogin(sid, r.token);
+    })
+    .catch(() => fail('오류가 발생했습니다. 다시 시도해주세요.'));
+}
 
 function doAuth() {
   const sid   = document.getElementById('auth-id').value.trim();
@@ -541,12 +565,20 @@ function doAuth() {
     msg.textContent = '학번과 생년월일을 모두 입력해주세요.';
     return;
   }
+  if (STU_PW_ON && !/^\d{0,8}$/.test(birth)) { pwLogin(sid, birth); return; }   // ★ 2026-12-26 T214 학생 비밀번호
   if (birth.length !== 8 || !/^[0-9]{8}$/.test(birth)) {
     msg.className = 'auth-msg error';
     msg.textContent = '생년월일은 8자리 숫자로 입력해주세요. (예: 20010315) · 관리자는 데이터허브 대문에서 비밀번호로 로그인합니다.';
     return;
   }
 
+  verifyLogin(sid, birth);
+}
+
+/** 체크리스트 GAS 확인 — birth 는 생년월일 또는 출입증 */
+function verifyLogin(sid, birth) {
+  const msg = document.getElementById('auth-msg');
+  const btn = document.getElementById('auth-btn');
   btn.disabled = true;
   msg.className = 'auth-msg loading';
   msg.textContent = '확인 중...';
@@ -658,12 +690,12 @@ function doAuth() {
       if (sid) {
         try { history.replaceState(null, '', location.pathname + location.hash); } catch (eH) {}
         let cur = null; try { cur = JSON.parse(localStorage.getItem('kistar_auth') || 'null'); } catch (eC) {}
-        const curOk = cur && String(cur.studentId) === String(sid) && /^\d{5,8}$/.test(String(cur.birth || ''));
+        const curOk = cur && String(cur.studentId) === String(sid) && /^(\d{5,8}|\d{20})$/.test(String(cur.birth || ''));
         if (!curOk) {
           localStorage.removeItem('kistar_auth');                 // 다른 사람·생년월일 없는 예전 로그인은 지운다
           let a2 = null; try { a2 = JSON.parse(localStorage.getItem('kistar_auth_url2') || 'null'); } catch (eA) {}
           const b2 = String((a2 && (a2.birth || a2.birthDate)) || '').replace(/[^0-9]/g, '');
-          if (a2 && String(a2.studentId) === String(sid) && /^\d{5,8}$/.test(b2) && !a2.isAdmin && !a2.isStaff) {
+          if (a2 && String(a2.studentId) === String(sid) && /^(\d{5,8}|\d{20})$/.test(b2) && !a2.isAdmin && !a2.isStaff) {
             autoWait(true);
             fetch(EXEC_URL + '?action=verify&studentId=' + encodeURIComponent(sid) + '&birthDate=' + encodeURIComponent(b2) + '&userAgent=' + encodeURIComponent((navigator.userAgent || '') + ' [데이터허브에서 이동]'))
               .then(r => r.json())
