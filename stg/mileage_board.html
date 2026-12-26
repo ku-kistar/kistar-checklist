@@ -579,7 +579,7 @@ function docChip(k){
   return '<div class="stat doc" title="마감 ' + esc(ph.due) + '">' +
          '<b>' + c.ok + '<small>/' + c.all + '</small></b><span>' + nm + ' 제출</span>' + dd + '</div>' + signChip(c, nm);
 }
-/* 장학금 신청서 칩 — 분모는 칸이 빈 학생을 뺀 인원 */
+/* 장학금 신청서 칩 — 분모는 현황판 전체 학생 */
 function appChip(){
   if (DATA.closed || !DATA.app || !DATA.app.open) return '';
   var c = docCount(2);
@@ -712,7 +712,7 @@ function render(){
         } else if (!v && st.d && DK[b] >= 0 && DOCMARK[st.d[DK[b]]]){   // 서류 — 점수 없는 칸만
           var dc = st.d[DK[b]], dm = DOCMARK[dc];
           cls += ' ' + dm[0];
-          if (dc === 'none' && DPH && docPh(DK[b]).past) cls += ' past';
+          if (dc === 'none' && (DK[b] === 2 || (DPH && docPh(DK[b]).past))) cls += ' past';   // 장학금 신청서 미제출은 늘 붉게
           mark = dm[1];
           attr = ' data-doc="' + b + '" data-ds="' + dc + '" tabindex="0"';
         }
