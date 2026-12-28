@@ -850,8 +850,13 @@ function diag0_(d){
   return r;
 }
 const actList=()=>DATA.filter(d=>d.dg.sev>0);
+// ★ 2026-12-28 이름·학번으로 찾을 때는 졸업·융전포기도 함께 찾는다 (상태를 따로 고르지 않은 기본 명단에서만 — 인원 숫자·집계는 그대로)
+const wide_=()=>!drill_&&tab!==0&&fS.value===''&&(!!fQ.value.trim()||fC.value.startsWith('job:'));
+const qHit_=(d,q)=>!q||d.name.toLowerCase().includes(q)||d.sid.includes(q)||d.seq.includes(q);
+function findAll_(){ const q=fQ.value; reset_(); go(1); fS.value='_all'; fQ.value=q; render(); drawBoard(); }
 function rows(){
   const dd=fD.value,yy=fY.value,ss=fS.value,q=fQ.value.trim().toLowerCase();
+  const wide=wide_();
   let base = tab===0?actList():DATA;
   if(drill_==='urg') base=DATA.filter(d=>d.dg.sev===1);
   else if(drill_==='act') base=actList();
@@ -866,14 +871,14 @@ function rows(){
     (!dd||d.dept===dd)&&(!yy||d.yr+'학년'===yy)&&
     // 특수 값 3개는 학적 문자열이 아니라 재적정보(en)로 판정한다.
     //   _nolv 휴학 제외 · _elig 재학 AND 등록횟수 < 경계 · _over 초과학기
-    (ss==='_all'?true
+    (ss==='_all'||wide?true
      : ss==='_nolv'? !['졸업','융전포기','휴학'].includes(d.st)
      : ss==='_elig'? isElig(d)
      : ss==='_over'? isOver(d)     // ★ 2026-10-20 재학 중 초과학기만 (수료생은 등록횟수가 많아도 수료 줄)
      : ss==='_noen'? isNoEn(d)
      : ss?d.st===ss : !['졸업','융전포기'].includes(d.st))&&
     etcHit_(d,fC.value)&&
-    (!q||d.name.toLowerCase().includes(q)||d.sid.includes(q)||d.seq.includes(q)));
+    qHit_(d,q));
   const bySeq=(a,b)=>parseInt(a.seq.split('-')[1])-parseInt(b.seq.split('-')[1]);
   // 미이수 드릴다운은 높은 학년이 급하다. 4학년 → 3 → 2, 그 안에서 신전화기물.
   if(MSORT && MIL){ const mv=d=>MIL[d.sid]||0;
@@ -1324,7 +1329,9 @@ function render(){
   cnt.innerHTML = drill_ ? `<span class="cntl"><b style="color:var(--navy)">${lb}</b> · </span>${L.length}명` : `${L.length}명`;
   pickBar_(drill_?lb:'', L.length);
   const fb=document.getElementById('fBtn'); if(fb) fb.classList.toggle('on', !!(fD.value||fY.value||fS.value||fC.value));
-  if(!L.length){body.innerHTML='<div class="empty">해당하는 학생이 없습니다.</div>';return;}
+  if(!L.length){
+    const q=fQ.value.trim().toLowerCase(), n=q?DATA.filter(d=>qHit_(d,q)).length:0;   // ★ 2026-12-28 다른 조건 때문에 빠졌으면 전체에서 찾는 단추
+    body.innerHTML='<div class="empty">해당하는 학생이 없습니다.'+(n?`<br><button type="button" class="btn p" style="margin-top:12px" onclick="findAll_()">전체 ${DATA.length}명에서 찾기 (${n}명)</button>`:'')+'</div>';return;}
   body.innerHTML = tab===0 ? L.map(actRow).join('') : (isM_() ? cardHtml(L) : tblHtml(L));
 }
 // ★ 2026-12-18 위 숫자를 누르면 「지금 보는 명단」 띠로 분명히 보여 준다
@@ -1337,6 +1344,7 @@ function pickBar_(lb,n){
   if(fD.value) parts.push(fD.value); if(fY.value) parts.push(fY.value);
   if(fC.value) parts.push(fC.options[fC.selectedIndex].text);
   if(fQ.value.trim()) parts.push('검색 「'+fQ.value.trim()+'」');
+  if(wide_()) parts.push('졸업·포기 포함');
   if(tab===0 && !lb) parts.unshift('조치 필요 탭');
   if(!parts.length){ el.style.display='none'; pickKey_=''; return; }
   const key=parts.join('|')+'|'+n;
@@ -1702,7 +1710,7 @@ function jump(){
   let hit=DATA.filter(d=>d.sid===v);
   if(!hit.length) hit=DATA.filter(d=>String(d.seq)===v);
   if(!hit.length) hit=DATA.filter(d=>d.name===v);
-  if(!hit.length){ jMsg.textContent='이수현황에 없는 학번입니다. 졸업생이거나 융합전공생이 아닐 수 있습니다.'; return; }
+  if(!hit.length){ jMsg.textContent='이수현황에 없는 학번입니다. 융합전공생이 아닐 수 있습니다.'; return; }
   if(hit.length>1){ jMsg.textContent=`같은 이름 ${hit.length}명 — 학번으로 조회하세요.`; fQ.value=v; render(); return; }
   open_(hit[0].sid);
 }
