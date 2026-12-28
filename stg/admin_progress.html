@@ -180,6 +180,8 @@ box-shadow:-6px 0 30px rgba(11,31,58,.18);transform:translateX(100%);transition:
 .dwb{padding:20px 22px 50px;overflow:auto;flex:1;overscroll-behavior:contain}
 body.dwopen{overflow:hidden}
 .sec{font-size:12px;font-weight:700;color:var(--navy);margin:22px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+/* ★ 2026-12-28 졸업 후 진로 칸 */
+.jb{font-size:12px;line-height:1.35;max-width:112px;margin:4px auto 0;word-break:keep-all}.jb small{display:block;color:var(--text3);font-size:11px}
 /* ★ 2026-12-17 학생 상세 — 비교과·마일리지 요약 칸 · 내역 (StudentExtra.gs getProgressExtra) */
 .xsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:2px 0 14px}
 .xsum .xc{background:#f6f8fb;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
@@ -623,7 +625,11 @@ border:1px solid var(--border);border-radius:14px;text-align:center;display:none
       <option value="휴학">휴학</option><option value="수강유예">수강유예</option>
       <option value="미수강유예">미수강유예</option><option value="수료">수료</option>
       <option value="졸업">졸업</option><option value="융전포기">융전포기</option>
-      <option value="_all">전체 155명</option></select>
+      <option value="_all">전체 (졸업·포기 포함)</option></select>
+      <select id="fC" style="display:none"><option value="">단톡방·진로 전체</option>
+      <option value="room:참여">전체학생방 참여</option><option value="room:미참여">전체학생방 미참여</option>
+      <option value="job:취업">졸업 후 취업</option><option value="job:진학">졸업 후 진학</option>
+      <option value="job:준비">졸업 후 준비 중</option></select>
       <input class="q" id="fQ" placeholder="이름 · 학번 · 순번 검색">
       <button class="btn fbtn" id="fBtn" type="button" onclick="this.parentNode.classList.toggle('fopen')">필터</button>
       <button class="btn" onclick="reset_()">초기화</button>
@@ -711,7 +717,7 @@ function shape(r){
     source:r.source, updated:r.updated,
     // ★ 2026-11-11 확인 메모 중 「[소속변경]」 줄은 따로 뺀다 — 배지로 보이고, 「✔ 확인함」 판단에는 안 쓴다
     ...memoSplit_(r.memo||''),
-    en:r.enroll||null
+    en:r.enroll||null, gr:r.grad||null
   };
 }
 // 대체충족 = 그 영역이 다른 과목으로 이미 채워져 수강할 필요가 없는 상태.
@@ -862,6 +868,7 @@ function rows(){
      : ss==='_over'? isOver(d)     // ★ 2026-10-20 재학 중 초과학기만 (수료생은 등록횟수가 많아도 수료 줄)
      : ss==='_noen'? isNoEn(d)
      : ss?d.st===ss : !['졸업','융전포기'].includes(d.st))&&
+    etcHit_(d,fC.value)&&
     (!q||d.name.toLowerCase().includes(q)||d.sid.includes(q)||d.seq.includes(q)));
   const bySeq=(a,b)=>parseInt(a.seq.split('-')[1])-parseInt(b.seq.split('-')[1]);
   // 미이수 드릴다운은 높은 학년이 급하다. 4학년 → 3 → 2, 그 안에서 신전화기물.
@@ -872,12 +879,43 @@ function rows(){
                : bySeq(a,b));
   return L;
 }
+// ★ 2026-12-28 전체학생방(카톡) 참여 · 졸업 후 진로 — 시트 「단톡방_진로」 탭 (getProgressMileage 응답의 etc). 탭이 없으면 열·필터를 숨긴다
+let ETC=null;
+const etc_=d=>(ETC&&ETC[d.sid])||{};
+function etcHit_(d,v){
+  if(!v||!ETC) return true;
+  const o=etc_(d), i=v.indexOf(':'), k=v.slice(0,i), w=v.slice(i+1);
+  return k==='room' ? o.room===w : w==='준비' ? /준비/.test(o.job||'') : o.job===w;
+}
+const gradYm_=d=>{ const m=/^(\d{4})-(\d{2})/.exec((d.gr&&d.gr.date)||''); return m?`${m[1]}년 ${Number(m[2])}월 졸업`:''; };
+const jobTxt_=o=>o.job?(o.job+(o.org?` · ${o.org}`:'')):'';
+function roomBd_(d){
+  const o=etc_(d); if(!o.room) return '<span class="st no">확인 필요</span>';
+  return `<span class="st ${o.room==='참여'?'ok':'go'}" title="카톡 전체학생방 ${esc(o.room)}${o.roomDate?` · ${esc(o.roomDate)} 확인`:''}">${esc(o.room)}</span>`;
+}
+function jobCell_(d){
+  if(d.st!=='졸업') return '';
+  const o=etc_(d);
+  return `<div class="jb" title="${esc([gradYm_(d),jobTxt_(o),o.detail].filter(Boolean).join(' · '))}"><b>${esc(o.job||'진로 미확인')}</b>${o.org?` ${esc(o.org)}`:''}<small>${esc(gradYm_(d))}</small></div>`;
+}
+function etcHtml_(d){
+  if(!ETC) return '';
+  const o=etc_(d), no='<span class="no">—</span>';
+  return `<div class="sec">전체학생방 · 졸업 후 진로</div>
+  <table class="et"><tbody>
+    <tr><td class="k">전체학생방</td><td class="v">${o.room?esc(o.room):'확인 필요'}${o.roomDate?` <span class="hintx">${esc(o.roomDate)} 확인</span>`:''}</td></tr>
+    ${d.st==='졸업'?`<tr><td class="k">졸업</td><td class="v">${esc(gradYm_(d))||no}</td></tr>
+    <tr><td class="k">진로</td><td class="v">${esc(jobTxt_(o))||no}${o.jobDate?` <span class="hintx">${esc(o.jobDate)} 기준</span>`:''}</td></tr>
+    ${o.detail?`<tr><td class="k">세부</td><td class="v">${esc(o.detail)}</td></tr>`:''}`:''}
+    ${o.note?`<tr><td class="k">비고</td><td class="v">${esc(o.note)}</td></tr>`:''}
+  </tbody></table>`;
+}
 // ★ 2026-12-18 명단 「이번 학기 마일리지」 열 — 전원 1번에 받아 둔다 (StudentExtra.gs getProgressMileage)
 let MIL=null, MILGOAL=0, MSORT=0, MILD=null, MILA=null;
 async function loadMil_(){
   try{
     const r=await jsonp({action:'getProgressMileage', adminId:AUTH.studentId, adminBirth:(AUTH.birth||AUTH.birthDate||'')});
-    if(r&&r.status==='ok'){ MIL=r.map||{}; MILGOAL=Number(r.goal)||0; MILD=r.docs||null; MILA=r.apps||null; render(); drawBoard(); }
+    if(r&&r.status==='ok'){ MIL=r.map||{}; MILGOAL=Number(r.goal)||0; MILD=r.docs||null; MILA=r.apps||null; ETC=r.etc||null; fC.style.display=ETC?'':'none'; render(); drawBoard(); }
   }catch(e){ console.log('[마일리지 열] '+e); }
 }
 function milCell_(d){
@@ -919,7 +957,9 @@ function init(){
     + (ENR_N ? ` · 재적정보 ${ENR_N}명 연결` : ' · 재적정보 미연결');
   deptSort([...new Set(DATA.map(d=>d.dept))]).forEach(v=>fD.insertAdjacentHTML('beforeend',`<option>${esc(v)}</option>`));
   [...new Set(DATA.map(d=>d.yr))].sort().forEach(v=>fY.insertAdjacentHTML('beforeend',`<option>${esc(v)}학년</option>`));
-  [fD,fY].forEach(e=>e.onchange=()=>{drill_=null;render();}); fS.onchange=()=>{drill_=null;render();drawBoard();}; fQ.oninput=()=>{drill_=null;render();};
+  [fD,fY].forEach(e=>e.onchange=()=>{drill_=null;render();}); fS.onchange=()=>{drill_=null;render();drawBoard();};
+  fC.onchange=()=>{ drill_=null; if(fC.value){ fS.value='_all'; tab=1; t0.classList.remove('on'); t1.classList.add('on'); } render(); drawBoard(); };   // 졸업생이 기본 필터에서 빠져 있어 「전체」로 함께 바꾼다
+  fQ.oninput=()=>{drill_=null;render();};
 
   more.open = LS('kistar_more_open','0')==='1';   // ★ 2026-12-18 현황 통계 — 처음엔 접힘, 펼친 상태는 기기에 기억
   drawBoard(); drawAI(); drawPg(); loadMil_();
@@ -1097,7 +1137,7 @@ function popChart(B,YS,DS,yk){
   </div>`;
 }
 function setPop(dept,yr){
-  drill_=null; fQ.value='';
+  drill_=null; fC.value=''; fQ.value='';
   fS.value = {all:'_all', nolv:'_nolv', elig:'_elig'}[POPSCOPE] || '';
   fD.value = dept||''; fY.value = yr?yr+'학년':'';
   tab=1; t0.classList.remove('on'); t1.classList.add('on');
@@ -1233,7 +1273,7 @@ function toggleAI(){
   try{ localStorage.setItem('kistar_ai_open', open?'1':'0'); }catch(e){}
 }
 function drillAI(dept,yr,state){
-  drill_='ai:'+(state||'미이수·미신청'); fS.value=''; fQ.value='';
+  drill_='ai:'+(state||'미이수·미신청'); fS.value=''; fC.value=''; fQ.value='';
   fD.value=dept||''; fY.value=yr?yr+'학년':'';
   tab=1; t0.classList.remove('on'); t1.classList.add('on');
   render(); drawBoard();
@@ -1241,12 +1281,12 @@ function drillAI(dept,yr,state){
 }
 let drill_=null;
 // ★ 2026-10-20 — 숫자를 누르면 항상 「전체 명단」 탭에서 보여 준다 (조치 필요 탭에 머물면 숫자와 명단이 달라진다)
-function pickStatus(v){drill_=null;fS.value=v;fD.value='';fY.value='';fQ.value='';
+function pickStatus(v){drill_=null;fS.value=v;fD.value='';fY.value='';fC.value='';fQ.value='';
   tab=1;t0.classList.remove('on');t1.classList.add('on'); render(); drawBoard();}
 // ★ 2026-10-20 — 위 숫자 카드(전체 · 양성인원 · 장학금 대상): 아래 명단 + 「학년 × 학과」 차트·표 모수를 함께 맞춘다.
 //   전체는 졸업·포기가 섞여 학년×학과가 의미가 없으므로 학적상태 표로 보여 준다.
 function pickPop(v){
-  drill_=null; fS.value=v; fD.value=''; fY.value=''; fQ.value='';
+  drill_=null; fS.value=v; fD.value=''; fY.value=''; fC.value=''; fQ.value='';
   tab=1; t0.classList.remove('on'); t1.classList.add('on');
   if(v===''){ POPSCOPE='mng'; LSet('kistar_pop_scope2','mng'); POPTAB=1; }
   else if(v==='_elig'){ POPSCOPE='elig'; LSet('kistar_pop_scope2','elig'); POPTAB=1; }
@@ -1256,16 +1296,16 @@ function pickPop(v){
   document.getElementById('pick').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 // 모수 버튼(학년 × 학과 안)도 아래 명단을 같이 맞춘다
-function setScopeSync(k){ setScope(k); fS.value = k==='elig' ? '_elig' : ''; drill_=null; render(); drawBoard(); }
+function setScopeSync(k){ setScope(k); fS.value = k==='elig' ? '_elig' : ''; fC.value=''; drill_=null; render(); drawBoard(); }
 function drill(kind, st){
-  drill_=kind; fS.value=st||''; fD.value=''; fY.value=''; fQ.value='';
+  drill_=kind; fS.value=st||''; fD.value=''; fY.value=''; fC.value=''; fQ.value='';
   tab=(kind==='ok'||kind==='sch'||kind==='schp')?1:0;
   t0.classList.toggle('on',tab===0); t1.classList.toggle('on',tab===1);
   render(); drawBoard();
   document.querySelector('.tabs').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function go(i){drill_=null;tab=i;t0.classList.toggle('on',i===0);t1.classList.toggle('on',i===1);render();}
-function reset_(){drill_=null;fD.value='';fY.value='';fS.value='';fQ.value='';render();drawBoard();}
+function reset_(){drill_=null;fD.value='';fY.value='';fS.value='';fC.value='';fQ.value='';render();drawBoard();}
 
 function render(){
   const L=rows();
@@ -1279,7 +1319,7 @@ function render(){
     : String(drill_).startsWith('pg:') ? pgLabel(drill_) : DN[drill_];
   cnt.innerHTML = drill_ ? `<span class="cntl"><b style="color:var(--navy)">${lb}</b> · </span>${L.length}명` : `${L.length}명`;
   pickBar_(drill_?lb:'', L.length);
-  const fb=document.getElementById('fBtn'); if(fb) fb.classList.toggle('on', !!(fD.value||fY.value||fS.value));
+  const fb=document.getElementById('fBtn'); if(fb) fb.classList.toggle('on', !!(fD.value||fY.value||fS.value||fC.value));
   if(!L.length){body.innerHTML='<div class="empty">해당하는 학생이 없습니다.</div>';return;}
   body.innerHTML = tab===0 ? L.map(actRow).join('') : (isM_() ? cardHtml(L) : tblHtml(L));
 }
@@ -1291,6 +1331,7 @@ function pickBar_(lb,n){
   if(lb) parts.push(lb);
   else if(fS.value) parts.push(fS.options[fS.selectedIndex].text);
   if(fD.value) parts.push(fD.value); if(fY.value) parts.push(fY.value);
+  if(fC.value) parts.push(fC.options[fC.selectedIndex].text);
   if(fQ.value.trim()) parts.push('검색 「'+fQ.value.trim()+'」');
   if(tab===0 && !lb) parts.unshift('조치 필요 탭');
   if(!parts.length){ el.style.display='none'; pickKey_=''; return; }
@@ -1341,12 +1382,13 @@ function cardHtml(L){
       <div class="mc3"><span>트랙 ${d.ar['트랙']}/12</span>${trBd_(d)}${ar}</div>
       <div class="mc4"><span>${esc(SEM)} 수강 ${d.nw||0}</span><span>추가 필요 <b class="need ${d.dg.need.length?'':'z'}">${d.dg.need.length||0}</b></span>
         <span class="mr">마일리지 ${milCell_(d)}${reqCell_(d)}</span></div>
+      ${ETC?`<div class="mc4"><span>전체학생방 ${roomBd_(d)}</span>${d.st==='졸업'?`<span class="mr">${esc([gradYm_(d),jobTxt_(etc_(d))].filter(Boolean).join(' · '))}</span>`:''}</div>`:''}
     </div>`;}).join('');
 }
 
 function tblHtml(L){
   return `<table class="tbl"><thead><tr>
-    <th class="l" title="이름 옆 배지 = 학과 (신 신소재 · 전 전기전자 · 화 화공생명 · 기 기계 · 물 물리)">순번 · 학생</th><th>학년</th><th>상태</th>
+    <th class="l" title="이름 옆 배지 = 학과 (신 신소재 · 전 전기전자 · 화 화공생명 · 기 기계 · 물 물리)">순번 · 학생</th><th>학년</th><th>상태</th>${ETC?'<th title="카톡 전체학생방 참여 여부 · 졸업생은 졸업 후 진로와 졸업 시기">전체학생방<div class="milsub">졸업 후 진로</div></th>':''}
     <th class="div">이수 학점</th>
     ${AREAS.map((a,i)=>`<th class="${i===0?'div':''}"${a[0]==='트랙'?' title="자 소자 · 공 공정 · 재 소재 · 패 패키징 (초록 충족 · 빨강 부족)"':''}>${a[0]}</th>`).join('')}
     <th class="div">${esc(SEM)} 수강</th><th>추가 필요</th><th class="div pgc" title="윗줄 = 지금 충족 (진보라 융합전공 · 청록 트랙 · 초록 MD) · 아랫줄 점선 = 이번 학기 수강 과목 이수 시 추가 충족 예정 · 배지에 마우스를 올리면 과정 이름">과정 (과목 기준)</th>
@@ -1355,12 +1397,12 @@ function tblHtml(L){
       const st=stOf_(d);
       // 미이수 드릴다운은 학년이 바뀌는 지점에 구분줄을 넣는다. 55명이면 경계가 안 보인다.
       const brk = String(drill_).startsWith('ai:') && (idx===0 || L[idx-1].yr!==d.yr)
-        ? `<tr class="ybrk"><td colspan="${4+AREAS.length+4}">${d.yr}학년
+        ? `<tr class="ybrk"><td colspan="${4+AREAS.length+4+(ETC?1:0)}">${d.yr}학년
              <span>${L.filter(x=>x.yr===d.yr).length}명</span></td></tr>` : '';
       return brk+`<tr onclick="open_(${jsA(d.sid)})"${d.st==='졸업'?` class="gradrow" title="${pgFuseOK(d)?'졸업 — 졸업사정으로 확정':'졸업생인데 이수현황이 36학점 미만 — 성적 데이터 확인 필요'}"`:''}>
       <td class="l"><span class="seq">${esc(d.seq)}</span><b>${esc(d.name)}</b>${deptBd_(d.dept)}
         <span class="sub2">${esc(d.sid)}</span>${d.chg.length?`<span class="chg" title="${esc(d.chg.join(' / '))}">↔ 소속변경</span>`:''}</td>
-      <td>${esc(d.yr)}</td><td><span class="st ${st[0]}">${esc(st[1])}</span></td>
+      <td>${esc(d.yr)}</td><td><span class="st ${st[0]}">${esc(st[1])}</span></td>${ETC?`<td>${roomBd_(d)}${jobCell_(d)}</td>`:''}
       <td class="div"><span class="tot">${d.tot}</span><span style="color:var(--text3)">/36</span>
         <span class="bar2 ${p>=100?'full':''}"><i style="width:${Math.min(p,100)}%"></i></span></td>
       ${AREAS.map(([k,m],i)=>{const lack=k==='트랙'?Object.keys(d.tr).filter(t=>!d.tr[t]):[];
@@ -1391,6 +1433,7 @@ function open_(sid){
     <span style="color:#8a6a20">이수 판정은 <b>변경 후 학과(${esc(d.dept)}) 기준</b>입니다. 변경 전 학과 과목은 학부인정에 들어가지 않습니다.</span></div>`:''}
   ${memoHtml(d)}
   ${planHtml(d)}
+  ${etcHtml_(d)}
   ${enrollHtml(d)}
   ${pgDetailHtml(d)}
   <div class="sec">이수 요약</div>
@@ -1688,7 +1731,7 @@ function pgBest(d){
   return `<div class="pgl">${up.join('')||'<span class="pgx">—</span>'}</div>`+(dn.length?`<div class="pgl">${dn.join('')}</div>`:'');
 }
 function drillPg(k,m){
-  drill_='pg:'+k+':'+m; fS.value=''; fD.value=''; fY.value=''; fQ.value='';
+  drill_='pg:'+k+':'+m; fS.value=''; fD.value=''; fY.value=''; fC.value=''; fQ.value='';
   tab=1; t0.classList.remove('on'); t1.classList.add('on');
   render(); drawBoard();
   document.querySelector('.tabs').scrollIntoView({behavior:'smooth',block:'start'});
@@ -1746,10 +1789,11 @@ function csv(){
   const L=rows();
   const h=['순번','학번','이름','학과','학년','학적상태','AI반도체개론','총학점','졸업요건',
     ...AREAS.map(a=>a[2]),SEM+' 신청건수','추가 필요 과목수','조치 사유',
-    ...PG_LIST.map(p=>p.l+' (과목 기준)'),...PG_LIST.map(p=>p.l+' (규정상)'),SEM+' 수강 중 과목'];
+    ...PG_LIST.map(p=>p.l+' (과목 기준)'),...PG_LIST.map(p=>p.l+' (규정상)'),SEM+' 수강 중 과목',...(ETC?['전체학생방','방 확인일','졸업 시기','졸업 후 진로','기관','진로 세부']:[])];
   const b=L.map(d=>[d.seq,d.sid,d.name,d.dept,d.yr,d.st,aiState(d),d.tot,pgFuseOK(d)?'충족':'미충족',
     ...AREAS.map(a=>d.ar[a[0]]),d.nw,d.dg.need.length,d.dg.rsn.replace(/<[^>]+>/g,''),
-    ...PG_LIST.map(p=>PG_TXT[pgEval(d).st[p.k]]),...PG_LIST.map(p=>PG_TXT[pgEval(d).rule[p.k]]),(d.wish||[]).join(' ')]);
+    ...PG_LIST.map(p=>PG_TXT[pgEval(d).st[p.k]]),...PG_LIST.map(p=>PG_TXT[pgEval(d).rule[p.k]]),(d.wish||[]).join(' '),
+    ...(ETC?[etc_(d).room||'확인 필요',etc_(d).roomDate||'',gradYm_(d),d.st==='졸업'?(etc_(d).job||'미확인'):'',etc_(d).org||'',etc_(d).detail||'']:[])]);
   const t=[h,...b].map(r=>r.map(c=>`"${csvSafe(c).replace(/"/g,'""')}"`).join(',')).join('\r\n');
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob(['\uFEFF'+t],{type:'text/csv;charset=utf-8'}));
