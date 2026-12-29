@@ -2135,7 +2135,7 @@ function createCard(form) {
   if (dl !== null && dl < 0 && !isGrade) { a.style.opacity='.4'; a.style.pointerEvents='none'; }
   a.innerHTML = dday +
     '<div class="card-ic" style="background:'+th.icBg+'">'+escHtml(form.icon||'📋')+'</div>'+
-    '<div class="card-cat" style="color:'+th.ic+'">'+(isGrade?'성적 · 신청서':'설문 · 제출')+'</div>'+
+    '<div class="card-cat" style="color:'+th.ic+'">'+(isGrade?'교과 · 성적':'설문 · 제출')+'</div>'+
     '<div class="card-name">'+escHtml(form.name)+'</div>'+
     '<div class="card-desc">'+escHtml(form.desc)+'</div>'+ due +
     (docKey ? '<div class="card-warn" data-warn="'+docKey+'" data-dl="'+(dl===null?'':dl)+'" hidden></div>' : '') +
