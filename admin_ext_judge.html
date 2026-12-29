@@ -2428,13 +2428,24 @@ function _dhTokQS(){
   if(!_dhTokValid()) return '';
   return '&reqId=' + encodeURIComponent(_DH_TOK.id) + '&reqBirth=' + encodeURIComponent(_DH_TOK.tok);
 }
+// ★ 2026-12-29 이 브라우저의 임의 번호 — portal_survey 의 _admDev 와 같은 값을 쓴다 (데이터허브 GAS LoginAlert.gs)
+function _admDev(){
+  try{
+    let d = localStorage.getItem('kistar_admin_dev') || '';
+    if(!/^[0-9a-f]{32}$/.test(d)){
+      d = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,'0')).join('');
+      localStorage.setItem('kistar_admin_dev', d);
+    }
+    return d;
+  }catch(e){ return ''; }
+}
 function _dhLogin(done){
   const id = ((_DH_CRED && _DH_CRED.id) || (prompt('데이터허브 관리자 교번을 입력하세요') || '')).trim();
   if(!id){ done(false, '교번 미입력'); return; }
   _pwAsk(id, function(pw){
     if(!pw){ done(false, '비밀번호 미입력'); return; }
     // 비밀번호는 POST 로만 보낸다 (주소에 남지 않게) — portal_survey 관리자 로그인과 같은 방식
-    const body = new URLSearchParams({ action:'adminLogin', studentId:id, password:pw, userAgent:navigator.userAgent||'' });
+    const body = new URLSearchParams({ action:'adminLogin', studentId:id, password:pw, deviceId:_admDev(), userAgent:navigator.userAgent||'' });
     fetch(DATAHUB_URL, { method:'POST', body:body })
       .then(r => r.json())
       .then(res => {

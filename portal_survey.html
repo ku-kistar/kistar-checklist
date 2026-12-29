@@ -1738,6 +1738,18 @@ function checkAuth() {
 document.getElementById('auth-id').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('auth-birth').focus(); });
 document.getElementById('auth-birth').addEventListener('keydown', e => { if(e.key==='Enter') doAuth(); });
 
+/** ★ 2026-12-29 이 브라우저의 임의 번호 — 처음 보는 브라우저에서 관리자가 로그인하면 알림이 간다 (데이터허브 GAS LoginAlert.gs). 로그아웃해도 남긴다 */
+function _admDev() {
+  try {
+    let d = localStorage.getItem('kistar_admin_dev') || '';
+    if (!/^[0-9a-f]{32}$/.test(d)) {
+      d = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+      localStorage.setItem('kistar_admin_dev', d);
+    }
+    return d;
+  } catch (e) { return ''; }
+}
+
 function doAuth() {
   const sid   = document.getElementById('auth-id').value.trim();
   const birth = document.getElementById('auth-birth').value.trim();
@@ -1786,7 +1798,7 @@ function doAuth() {
     }
   };
   if (_authAdminMode || _pwTry) {   // ★ 2026-10-08 T40 — 관리자 비밀번호는 POST 로만 보낸다 (주소에 남지 않게)
-    const body = new URLSearchParams({ action: 'adminLogin', studentId: sid, password: birth, userAgent: navigator.userAgent || '' });
+    const body = new URLSearchParams({ action: 'adminLogin', studentId: sid, password: birth, deviceId: _admDev(), userAgent: navigator.userAgent || '' });
     fetch(EXEC_URL, { method: 'POST', body: body })
       .then(function (r) { return r.json(); })
       .then(function (res) { if (window[cbName]) window[cbName](res); })
@@ -1870,7 +1882,7 @@ function submitPwChange() {
   if (nw !== nw2) { _pwMsg('error', '새 비밀번호 두 칸이 서로 다릅니다.'); return; }
   const btn = document.getElementById('pw-save');
   btn.disabled = true; _pwMsg('loading', '바꾸는 중...');
-  const body = new URLSearchParams({ action: 'adminChangePw', studentId: sid, oldPw: old, newPw: nw, userAgent: navigator.userAgent || '' });
+  const body = new URLSearchParams({ action: 'adminChangePw', studentId: sid, oldPw: old, newPw: nw, deviceId: _admDev(), userAgent: navigator.userAgent || '' });
   fetch(EXEC_URL, { method: 'POST', body: body })
     .then(function (r) { return r.json(); })
     .then(function (res) {
