@@ -124,7 +124,7 @@ textarea.inp{resize:vertical;min-height:64px}
         <button class="btn" id="fBtn" type="button" style="margin-top:10px">제출</button>
         <div class="ok" id="ok" role="status"></div>
       </div>
-      <p class="note" style="margin-top:16px">문의: 차세대AI반도체특성화대학사업단 02-3290-4988</p>
+      <p class="note" style="margin-top:16px">문의: 차세대AI반도체특성화대학사업단 02-3290-4988 / jiyeon310@korea.ac.kr</p>
     </div>
   </div>
 </div>
@@ -236,7 +236,7 @@ $('fBtn').addEventListener('click', () => {
   jsonp(Object.assign({ action: 'getGradeInfo', id: ID }, authParams()), r => {
     if (!r) { show('응답이 없습니다. 잠시 후 다시 시도해 주세요.'); return; }
     if (r.status !== 'ok') { show(r.message || '불러오지 못했습니다.'); return; }
-    if (!r.target) { show('이 과목 수강생에게만 열려 있는 화면입니다. 문의: 02-3290-4988'); return; }
+    if (!r.target) { show('이 과목 수강생에게만 열려 있는 화면입니다. 문의: 02-3290-4988 / jiyeon310@korea.ac.kr'); return; }
     INFO = r; render();
   });
 })();
