@@ -2128,18 +2128,19 @@ function createCard(form) {
   // 활동계획서·결과보고서 카드만 제출 상태·경고를 붙인다 (loadDocStatus 가 채움)
   const docKey = form.id === 'form_plan' ? 'plan' : (form.id === 'form_report' ? 'report' : '');
 
+  const isGrade = String(form.id).indexOf('grade_') === 0;   // 성적 확인 카드만 분류·버튼 문구가 다르다 (2026-12-29)
   const a = document.createElement('a');
   a.href = _safeUrl(form.link);
   a.className = 'form-card';
   if (dl !== null && dl < 0) { a.style.opacity='.4'; a.style.pointerEvents='none'; }
   a.innerHTML = dday +
     '<div class="card-ic" style="background:'+th.icBg+'">'+escHtml(form.icon||'📋')+'</div>'+
-    '<div class="card-cat" style="color:'+th.ic+'">설문 · 제출</div>'+
+    '<div class="card-cat" style="color:'+th.ic+'">'+(isGrade?'성적 · 신청서':'설문 · 제출')+'</div>'+
     '<div class="card-name">'+escHtml(form.name)+'</div>'+
     '<div class="card-desc">'+escHtml(form.desc)+'</div>'+ due +
     (docKey ? '<div class="card-warn" data-warn="'+docKey+'" data-dl="'+(dl===null?'':dl)+'" hidden></div>' : '') +
     '<div class="card-row">' +
-      '<span class="card-cta" style="background:'+th.cta+';color:'+th.ic+'">참여하기 <span class="arrow">→</span></span>' +
+      '<span class="card-cta" style="background:'+th.cta+';color:'+th.ic+'">'+(isGrade?'확인하기':'참여하기')+' <span class="arrow">→</span></span>' +
       (docKey ? '<span class="card-st" data-doc="'+docKey+'" hidden></span>' : '') +
     '</div>';
   a.addEventListener('mouseenter',()=>a.style.borderColor=th.border);
