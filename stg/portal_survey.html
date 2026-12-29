@@ -2100,13 +2100,14 @@ function getDaysLeft(str) {
 
 function createCard(form) {
   const th = THEMES[form.theme] || THEMES.blue;
+  const isGrade = String(form.id).indexOf('grade_') === 0;   // 성적 확인 카드 — 문구가 다르고, 마감 뒤에도 성적은 볼 수 있게 눌린다 (2026-12-29)
   let dl = getDaysLeft(form.deadline);
   // 마감 시각(23:00 등)이 지났으면 그날이라도 마감으로 본다
   const _dAt = form.deadline ? new Date(String(form.deadline).replace(/-/g, '/')) : null;
   if (dl === 0 && _dAt && /\d:\d/.test(String(form.deadline)) && Date.now() > _dAt) dl = -1;
   let dday = '';
   if (dl !== null) {
-    if (dl < 0) dday = '<span class="dday dday-warn">마감됨</span>';
+    if (dl < 0) dday = '<span class="dday dday-warn">'+(isGrade?'신청서 마감됨':'마감됨')+'</span>';
     else if (dl === 0) dday = '<span class="dday dday-warn">오늘 마감</span>';
     else if (dl <= 3) dday = '<span class="dday dday-warn">D-'+dl+'</span>';
     else dday = '<span class="dday dday-ok">D-'+dl+'</span>';
@@ -2119,7 +2120,7 @@ function createCard(form) {
       const W = ['일','월','화','수','목','금','토'];
       const hh = dd.getHours(), mi = dd.getMinutes();
       const tm = (hh || mi) ? ' ' + ('0'+hh).slice(-2) + ':' + ('0'+mi).slice(-2) : '';
-      due = '<div class="card-due" style="color:' + th.ic + '">📅 '
+      due = '<div class="card-due" style="color:' + th.ic + '">📅 ' + (isGrade ? '신청서 ' : '')
           + (dd.getMonth()+1) + '/' + dd.getDate() + '(' + W[dd.getDay()] + ')'
           + tm + ' 마감</div>';
     }
@@ -2128,11 +2129,10 @@ function createCard(form) {
   // 활동계획서·결과보고서 카드만 제출 상태·경고를 붙인다 (loadDocStatus 가 채움)
   const docKey = form.id === 'form_plan' ? 'plan' : (form.id === 'form_report' ? 'report' : '');
 
-  const isGrade = String(form.id).indexOf('grade_') === 0;   // 성적 확인 카드만 분류·버튼 문구가 다르다 (2026-12-29)
   const a = document.createElement('a');
   a.href = _safeUrl(form.link);
   a.className = 'form-card';
-  if (dl !== null && dl < 0) { a.style.opacity='.4'; a.style.pointerEvents='none'; }
+  if (dl !== null && dl < 0 && !isGrade) { a.style.opacity='.4'; a.style.pointerEvents='none'; }
   a.innerHTML = dday +
     '<div class="card-ic" style="background:'+th.icBg+'">'+escHtml(form.icon||'📋')+'</div>'+
     '<div class="card-cat" style="color:'+th.ic+'">'+(isGrade?'성적 · 신청서':'설문 · 제출')+'</div>'+
