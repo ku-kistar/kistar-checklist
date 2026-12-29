@@ -117,7 +117,7 @@ textarea.inp{resize:vertical;min-height:64px}
 
       <div class="sec">
         <p class="st">3. 작성한 신청서 제출</p>
-        <p class="note">PDF · 한글(hwp, hwpx) · 워드(docx) 파일 1개, 10MB 이하. 서명까지 한 뒤 제출</p>
+        <p class="note">PDF · 한글(hwpx) · 워드(docx) 파일 1개, 10MB 이하. 서명까지 한 뒤 제출</p>
         <div class="mine" id="mine"></div>
         <input class="inp" id="file" type="file" aria-label="작성한 신청서 파일" accept=".pdf,.hwp,.hwpx,.docx" style="margin-top:10px;font-size:14px">
         <p class="err" id="fErr" role="alert"></p>
@@ -212,7 +212,7 @@ $('fBtn').addEventListener('click', () => {
   const f = $('file').files[0];
   $('ok').style.display = 'none'; $('fErr').textContent = '';
   if (!f) { $('fErr').textContent = '파일을 선택해 주세요.'; return; }
-  if (!/\.(pdf|hwp|hwpx|docx)$/i.test(f.name)) { $('fErr').textContent = 'PDF, 한글(hwp, hwpx), 워드(docx) 파일만 제출할 수 있습니다.'; return; }
+  if (!/\.(pdf|hwp|hwpx|docx)$/i.test(f.name)) { $('fErr').textContent = 'PDF, 한글(hwpx), 워드(docx) 파일만 제출할 수 있습니다.'; return; }
   if (f.size > MAX) { $('fErr').textContent = '파일이 10MB를 넘습니다. PDF로 저장하거나 용량을 줄여 다시 선택해 주세요.'; return; }
   $('fBtn').disabled = true; $('fBtn').textContent = '제출 중… 화면을 닫지 마세요';
   const rd = new FileReader();
