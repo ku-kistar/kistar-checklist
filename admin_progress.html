@@ -1235,9 +1235,9 @@ const IS_STAFF=(()=>{ const p=AUTH&&AUTH.perms; return !!(p&&p.length&&p.indexOf
 // ★ 2026-10-20 — 쓰기(성적 입력 · 확인 메모)는 「전체」 또는 「성적입력」 권한만. 서버(SubAuth)도 따로 거절한다.
 const CAN_WRITE=(()=>{ const p=AUTH&&AUTH.perms; return !p||!p.length||p.indexOf('전체')>-1||p.indexOf('성적입력')>-1; })();
 if(!CAN_WRITE){ const g=document.getElementById('navGrade'); if(g) g.style.display='none'; }
-// ★ 2026-10-26 학생 사진 — 「전체」 관리자만 (서버 Photo.gs · SubAuth 「학생사진」 도 따로 거절한다)
+// ★ 2026-10-26 학생 사진 — 「전체」 관리자 + 권한 「학생사진」 직원(★ 2026-12-30) (서버 Photo.gs · SubAuth 「학생사진」 도 따로 거절한다)
 //   사진은 드라이브 비공개 폴더에서 한 장씩 받는다. 화면 파일·브라우저 저장소에는 남기지 않는다(메모리에만)
-const IS_FULL=(()=>{ const p=AUTH&&AUTH.perms; return !p||!p.length||p.indexOf('전체')>-1; })();
+const CAN_PHOTO=(()=>{ const p=AUTH&&AUTH.perms; return !p||!p.length||p.indexOf('전체')>-1||p.indexOf('학생사진')>-1; })();
 const PHOTO={}; let photoSeq=0;
 // ★ 2026-10-26 사진 크게 보기 — 이미 받은 사진을 다시 쓴다 (서버 호출 없음)
 function openPhoto_(sid){
@@ -1253,7 +1253,7 @@ function closePhoto_(){
 }
 async function loadPhoto_(sid){
   const box=document.getElementById('dP'); if(!box) return;
-  if(!IS_FULL){ box.className='dph'; box.innerHTML=''; return; }
+  if(!CAN_PHOTO){ box.className='dph'; box.innerHTML=''; return; }
   const my=++photoSeq;
   box.className='dph on';
   const show=v=>{ if(my!==photoSeq) return;
