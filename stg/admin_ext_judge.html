@@ -983,7 +983,7 @@ function pushRow(id, full){
       if(SYNC_BUSY === 0){ if(SYNC_FAIL){ showSync('⚠ ' + SYNC_FAIL + '건 시트 저장 실패 — 새로고침 후 해당 건을 다시 확인', 'err'); SYNC_FAIL = 0; } else showSync('✔ 시트 저장됨', 'ok'); }
     } else {
       SYNC_FAIL++;   // ★ T222
-      if(res && res.status === 'denied'){ _DH_CRED = null; showSync('⚠ 시트 저장 거부 — 관리자 인증 실패. 새로고침 후 다시 입력', 'err'); }   // ★ T41
+      if(res && res.status === 'denied'){ _DH_TOK = null; showSync('⚠ 시트 저장 거부 — 로그인이 만료됐습니다. ⟳ 새로고침을 눌러 다시 로그인한 뒤 그 건을 다시 저장하세요', 'err'); }   // ★ T41
       else showSync('⚠ 시트 저장 실패 — 새로고침 후 재시도', 'err');
       if(SYNC_BUSY === 0) SYNC_FAIL = 0;
       console.error('sync fail', id, res);
@@ -1002,7 +1002,7 @@ function pushRow(id, full){
   ].join('&');
 
   const sc = document.createElement('script'); sc.crossOrigin = 'anonymous';   // ★ T115 — 휴대폰 구글 계정 여러 개여도 정상 (T63과 같은 처리)
-  sc.src = GAS_URL + '?' + q + _dhCredQS();   // ★ 2026-10-08 T41 — 폼 응답 GAS도 관리자 인증을 확인한다
+  sc.src = GAS_URL + '?' + q + _dhTokQS();   // ★ 2026-10-08 T41 — 폼 응답 GAS도 관리자 인증을 확인한다
   sc.onerror = () => {
     delete window[cb];
     SYNC_BUSY--;
@@ -1409,10 +1409,13 @@ function VIEW(){ return semFilter ? DATA.filter(r=>r._sem===semFilter) : DATA; }
 
 // ── GAS 데이터 로드 ──
 function loadData() {
-  // ★ 2026-10-08 T41 — 폼 응답 GAS가 관리자 학번+생년월일을 확인한다. 창을 연 뒤 처음 한 번만 묻는다
-  //   (데이터허브 입력과 같은 값을 함께 쓴다 — 두 번 묻지 않는다)
-  if(!_dhCredQS(true)){
-    document.getElementById('loading-tag').textContent = '관리자 인증 필요 — ⟳ 새로고침을 눌러 학번·생년월일을 입력하세요';
+  // ★ 2026-12-29 T279 — 폼 응답 GAS도 비밀번호 출입증만 받는다. 출입증이 없으면 교번·비밀번호로 로그인한 뒤 이어서 불러온다
+  if(!_dhTokValid()){
+    document.getElementById('loading-tag').textContent = '관리자 로그인 필요';
+    _dhLogin(function(ok, msg){
+      if(ok){ window._HUB_TOKEN = false; loadData(); return; }
+      document.getElementById('loading-tag').textContent = '로그인 실패 — ' + (msg || '') + ' · ⟳ 새로고침으로 다시 시도';
+    });
     return;
   }
   document.getElementById('loading-tag').textContent = '로드 중...';
@@ -1424,13 +1427,13 @@ function loadData() {
     document.getElementById('loading-tag').textContent = '';
     if (!res || res.status !== 'ok') {
       if (res && res.status === 'denied') {           // ★ T41 — 틀렸으면 지우고 다음 새로고침에 다시 묻는다
+        _DH_TOK = null;
         if (window._HUB_TOKEN === true) {             // ★ T115 — 대문 출입증이 만료·권한 없음 → 대문에서 다시 로그인
           document.getElementById('loading-tag').textContent = '인증 실패 — ' + (res.message || '') + ' · 데이터허브 대문에서 다시 로그인해 주세요';
           _listMsg(esc('인증 실패 — ' + (res.message || '')) + '<br><a href="portal_survey.html" style="color:var(--blue);font-weight:700">데이터허브 대문에서 다시 로그인</a>해 주세요.', true);
           return;
         }
-        _DH_CRED = null;
-        document.getElementById('loading-tag').textContent = '인증 실패 — ' + (res.message || '') + ' ⟳ 새로고침으로 다시 입력';
+        document.getElementById('loading-tag').textContent = '인증 실패 — ' + (res.message || '') + ' ⟳ 새로고침으로 다시 로그인';
       } else {
         document.getElementById('loading-tag').textContent = '로드 실패';
         _listMsg('목록을 불러오지 못했습니다' + (res && res.message ? ' — ' + res.message : '') + '. ⟳ 새로고침을 눌러 주세요.');
@@ -1508,7 +1511,7 @@ function loadData() {
     renderAll();
   };
   const script = document.createElement('script'); script.crossOrigin = 'anonymous';   // ★ T115 — 휴대폰 구글 계정 여러 개여도 정상 (T63)
-  script.src = GAS_URL + '?action=getList' + _dhCredQS() + '&callback=' + cb;
+  script.src = GAS_URL + '?action=getList' + _dhTokQS() + '&callback=' + cb;
   script.onerror = () => {
     document.getElementById('loading-tag').textContent = '네트워크 오류';
     _listMsg('목록을 불러오지 못했습니다 (네트워크 오류). ⟳ 새로고침을 눌러 주세요.');
@@ -2420,21 +2423,10 @@ function directInput() {
   });
 }
 
-// ★ 2026-10-07 T37 — 관리자 인증값. 파일에 저장하지 않고 창을 닫으면 사라진다
-let _DH_CRED = null;
-function _dhCredQS(ask){
-  if(!_DH_CRED && ask){
-    const id = (prompt('데이터허브 관리자 학번(교번)을 입력하세요') || '').trim();
-    const bd = (prompt('생년월일 8자리를 입력하세요 (예: 19900101)') || '').replace(/[^0-9]/g,'');
-    if(id && bd.length === 8) _DH_CRED = { id, bd };
-  }
-  if(!_DH_CRED) return '';
-  return '&reqId=' + encodeURIComponent(_DH_CRED.id) + '&reqBirth=' + encodeURIComponent(_DH_CRED.bd);
-}
-
-// ★ 2026-10-09 T40 — 데이터허브 출입증. 폼 응답 GAS(목록·판정 저장)는 아직 생년월일 방식이라 위 _DH_CRED를 그대로 쓴다 (T47)
+// ★ 2026-10-09 T40 · 2026-12-29 T279 — 데이터허브 출입증. 데이터허브 입력·폼 응답 GAS(목록·판정 저장)가 모두 이것만 쓴다
 //   비밀번호·출입증은 파일·브라우저 저장소에 남기지 않는다. 창을 닫으면 사라진다
 let _DH_TOK = null;   // { id, tok, exp }
+let _DH_ID = '';      // 다시 로그인할 때 교번을 또 묻지 않게 기억
 function _dhTokValid(){ return !!(_DH_TOK && _DH_TOK.tok && Date.now() < _DH_TOK.exp - 60000); }
 function _dhTokQS(){
   if(!_dhTokValid()) return '';
@@ -2452,7 +2444,7 @@ function _admDev(){
   }catch(e){ return ''; }
 }
 function _dhLogin(done){
-  const id = ((_DH_CRED && _DH_CRED.id) || (prompt('데이터허브 관리자 교번을 입력하세요') || '')).trim();
+  const id = (_DH_ID || (prompt('데이터허브 관리자 교번을 입력하세요') || '')).trim();
   if(!id){ done(false, '교번 미입력'); return; }
   _pwAsk(id, function(pw){
     if(!pw){ done(false, '비밀번호 미입력'); return; }
@@ -2462,6 +2454,7 @@ function _dhLogin(done){
       .then(r => r.json())
       .then(res => {
         if(res && res.status === 'ok' && /^\d{24}$/.test(String(res.token || ''))){
+          _DH_ID = id;
           _DH_TOK = { id:id, tok:String(res.token), exp:Number(res.tokenExp) || (Date.now() + 6*3600*1000) };
           done(true);
         } else done(false, (res && res.message) || '교번 또는 비밀번호가 맞지 않습니다');
@@ -2587,7 +2580,7 @@ function showCrit(k){
   const permOk = !perms.length || perms.indexOf('전체') > -1 || perms.indexOf('외부마일리지') > -1;   // 권한 없는 직원은 불러오지 않는다
   const ok = a && a.isAdmin && permOk && /^\d{24}$/.test(String(a.birth || '')) && (!a.tokenExp || Date.now() < a.tokenExp);
   if (ok) {
-    _DH_CRED = { id: String(a.studentId), bd: String(a.birth) };
+    _DH_ID   = String(a.studentId);
     _DH_TOK  = { id: String(a.studentId), tok: String(a.birth), exp: Number(a.tokenExp) || (Date.now() + 6*3600*1000) };
     window._HUB_TOKEN = true;
   } else if (location.protocol !== 'file:') {
