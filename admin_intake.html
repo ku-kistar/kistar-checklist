@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>제출·접속 현황 | KI-STAR 관리자</title>
 <!-- 제출·접속 현황 (2026-12-24 · T212) — 데이터허브 GAS Intake.gs getIntake (SubAuth 「제출접속현황」 · 「전체」만). 보기 전용
-     활동계획서·결과보고서(제출·미제출) · 수강후기 설문(과목별 응답·미응답) · 접속기록(오늘·최근 7일·최근 접속 학생)
+     활동계획서·결과보고서(제출·미제출) · 수강후기 설문(과목별 응답·미응답) · 접속기록(오늘·최근 7일·최근 접속 학생 · 전체 기록은 getAccessLog 를 눌렀을 때만 불러와 화면에서 거른다)
      이름·학번은 GAS 응답에만 있다. 이 파일에 학생 정보를 적지 말 것 -->
 <style>
 :root{--navy:#0b1f3a;--blue:#0ea5e9;--line:rgba(255,255,255,.12);--sub:rgba(255,255,255,.66);--mute:rgba(255,255,255,.5);--ok:#22c55e;--amber:#f5c842}
@@ -53,6 +53,21 @@ td.s{color:var(--sub)} td.w{white-space:normal}
 .cs[aria-expanded=true] .ar{transform:rotate(90deg)}
 .dtl{padding:2px 6px 14px;background:rgba(255,255,255,.03)}
 .nums{display:flex;gap:28px;margin-bottom:8px}
+/* 학생 접속 — 보기 바꾸기 · 거르기 */
+.seg{display:flex;gap:4px;margin:14px 0 4px;padding:3px;border:1px solid var(--line);border-radius:10px;width:fit-content;max-width:100%}
+.seg button{background:none;border:0;border-radius:7px;padding:7px 14px;font-size:13px;color:var(--sub)}
+.seg button[aria-pressed=true]{background:rgba(255,255,255,.14);color:#fff;font-weight:700}
+.flt{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 0}
+.flt label,.rng label{display:block;font-size:12px;color:var(--sub)}
+.flt input,.flt select,.rng input{display:block;width:100%;min-width:0;height:38px;margin-top:3px;font:inherit;font-size:14px;color:#fff;background:#12294a;border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:0 9px;color-scheme:dark}
+.flt input::placeholder{color:var(--mute)}
+.flt input:focus-visible,.flt select:focus-visible,.rng input:focus-visible{outline:2px solid #38bdf8;outline-offset:1px}
+.rng{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:360px;margin-top:8px}
+.sum{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;margin:12px 0 4px;font-size:13.5px}
+.sum b{font-size:16px;font-variant-numeric:tabular-nums}
+.who{background:none;border:0;padding:0;text-align:left;text-decoration:underline;text-decoration-color:rgba(255,255,255,.3);text-underline-offset:3px}
+.sm{display:none}
+.note{font-size:12px;color:var(--mute);margin-top:10px}
 .msg{text-align:center;color:var(--sub);padding:3rem 1rem}
 .msg a{display:inline-block;margin-top:12px;padding:9px 20px;background:var(--blue);color:#fff;border-radius:8px;text-decoration:none;font-weight:700}
 [hidden]{display:none!important}
@@ -61,6 +76,10 @@ td.s{color:var(--sub)} td.w{white-space:normal}
   .cs .g{grid-template-columns:minmax(0,1fr) auto 14px;gap:4px 10px}
   .cs .bar{grid-row:2;grid-column:1/-1}
   .hs{display:none}
+  .sm{display:block;font-size:11.5px;color:var(--mute)}
+  .seg{width:100%} .seg button{flex:1;padding:9px 4px}
+  .flt{grid-template-columns:1fr 1fr} .flt label:first-child{grid-column:1/-1}
+  .flt input,.flt select,.rng input{height:42px;font-size:16px}
 }
 </style>
 </head>
@@ -93,7 +112,7 @@ function auth(){
   } catch (e) { return null; }
 }
 function fail(t){ $('main').hidden = true; $('msg').hidden = false; $('msg').innerHTML = esc(t) + '<br><a href="portal_survey.html">데이터허브 대문으로</a>'; }
-function call(){
+function call(action){
   return new Promise((resolve, reject) => {
     const a = auth();
     if (!a) { reject(new Error('관리자 로그인이 필요합니다 (출입증 6시간).')); return; }
@@ -103,7 +122,7 @@ function call(){
     const t = setTimeout(() => { end(); reject(new Error('응답이 없습니다. 새로고침해 주세요.')); }, 40000);
     window[cb] = res => { end(); resolve(res); };
     s.onerror = () => { end(); reject(new Error('연결에 실패했습니다.')); };
-    s.src = SCRIPT_URL + '?' + new URLSearchParams({ action: 'getIntake', adminId: a.studentId, adminBirth: a.birth || '', callback: cb });
+    s.src = SCRIPT_URL + '?' + new URLSearchParams({ action: action, adminId: a.studentId, adminBirth: a.birth || '', callback: cb });
     document.body.appendChild(s);
   });
 }
@@ -144,12 +163,82 @@ function drawSurveys(list){
         '<td class="s">' + esc(when(r.at)) + '</td><td>' + esc(r.name) + '</td><td class="s">' + esc(r.sid) + '</td>')) + '</div>').join('');
 }
 function drawAccess(a){
+  LOG = null;
   $('acc').innerHTML = !a ? BROKEN :
     '<div class="nums"><div><h3>오늘</h3><div class="big">' + a.today + '<small>명</small></div></div><div><h3>최근 7일</h3><div class="big">' + a.week + '<small>명</small></div></div></div>' +
-    '<p class="lb">최근 접속한 학생 (학생마다 마지막 접속 1번)</p>' +
+    '<div class="seg"><button type="button" data-view="last" aria-pressed="true">학생별 마지막 접속</button><button type="button" data-view="all" aria-pressed="false">전체 접속 기록</button></div>' +
+    '<div id="vLast"><p class="lb">데이터허브에 최근 접속한 학생 (학생마다 마지막 접속 1번)</p>' +
     table('<th>접속</th><th>이름</th><th class="hs">소속</th><th>기기</th>', a.rows.map(r =>
-      '<td class="s">' + esc(when(r.at)) + '</td><td>' + esc(r.name || r.sid) + '</td><td class="s hs">' + esc(r.dept) + '</td><td class="s">' + esc(r.dev) + '</td>'));
+      '<td class="s">' + esc(when(r.at)) + '</td><td>' + esc(r.name || r.sid) + '</td><td class="s hs">' + esc(r.dept) + '</td><td class="s">' + esc(r.dev) + '</td>')) + '</div>' +
+    '<div id="vAll" hidden></div>';
 }
+
+/* ── 전체 접속 기록 — 한 번 불러온 뒤 거르기는 화면에서만 ── */
+let LOG = null, shown = 0, hits = [];
+const STEP = 50;
+const PLACE = { h: '데이터허브', c: '체크리스트' };
+const dayBack = (day, n) => { const [y, m, d] = day.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d - n)).toISOString().slice(0, 10); };
+const whenY = s => (s.slice(0, 4) === LOG.at.slice(0, 4) ? '' : s.slice(0, 4) + '/') + when(s);
+const opts = (list, all) => '<option value="">' + all + '</option>' + list.map(v => '<option>' + esc(v) + '</option>').join('');
+function openLog(){
+  if (LOG) return;
+  $('vAll').innerHTML = '<p class="msg" role="status">전체 기록을 불러오는 중…</p>';
+  call('getAccessLog').then(r => {
+    if (!r || r.status !== 'ok') throw new Error((r && r.message) || '불러오지 못했습니다.');
+    LOG = r; drawLog();
+  }).catch(e => { if ($('vAll')) $('vAll').innerHTML = '<p class="msg">' + esc(e.message) + '<br><button class="btn" type="button" data-view="all" style="margin-top:12px">다시 불러오기</button></p>'; });
+}
+function drawLog(){
+  const depts = [...new Set(LOG.people.map(p => p[2]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
+  const today = LOG.at.slice(0, 10), first = Object.values(LOG.since).sort()[0].slice(0, 10);
+  const since = k => LOG.since[k] ? PLACE[k] + ' ' + LOG.since[k].slice(0, 10).replace(/-0?/g, '/') + '부터' : '';
+  $('vAll').innerHTML =
+    '<div class="flt"><label>이름 · 학번<input id="fq" type="search" placeholder="일부만 넣어도 됨" autocomplete="off"></label>' +
+    '<label>기간<select id="fp"><option value="">전체 기간</option><option value="0">오늘</option><option value="6">최근 7일</option><option value="29">최근 30일</option><option value="r">날짜 고르기</option></select></label>' +
+    '<label>소속<select id="fd">' + opts(depts, '전체 소속') + '</select></label>' +
+    '<label>기기<select id="fv">' + opts(['PC', '휴대폰', '기록 없음'], '전체 기기') + '</select></label>' +
+    '<label>접속한 곳<select id="fs"><option value="">모두</option><option value="h">데이터허브</option><option value="c">체크리스트</option></select></label></div>' +
+    '<div class="rng" id="rng" hidden><label>시작일<input id="fa" type="date" min="' + first + '" max="' + today + '" value="' + first + '"></label><label>종료일<input id="fb" type="date" min="' + first + '" max="' + today + '" value="' + today + '"></label></div>' +
+    '<div class="sum"><span id="cnt" role="status"></span><button class="btn" type="button" id="fx" hidden>조건 지우기</button></div>' +
+    '<div id="lst"></div><p class="note">남아 있는 기록: ' + esc([since('h'), since('c')].filter(Boolean).join(' · ')) + '. 기기가 「기록 없음」인 줄은 접속할 때 기기 정보가 저장되지 않은 기록입니다.</p>';
+  filterLog();
+}
+function filterLog(){
+  const q = $('fq').value.replace(/\s/g, '').toLowerCase(), p = $('fp').value, d = $('fd').value, v = $('fv').value, s = $('fs').value;
+  const today = LOG.at.slice(0, 10);
+  $('rng').hidden = p !== 'r';
+  let a = p === 'r' ? $('fa').value : p ? dayBack(today, +p) : '', b = p === 'r' ? $('fb').value : '';
+  if (a && b && a > b) [a, b] = [b, a];
+  const who = LOG.people.map(x => (!q || x[0].toLowerCase().includes(q) || x[1].replace(/\s/g, '').toLowerCase().includes(q)) && (!d || x[2] === d));
+  hits = LOG.rows.filter(r => { const day = r[1].slice(0, 10); return who[r[0]] && (!a || day >= a) && (!b || day <= b) && (!v || r[2] === v) && (!s || r[3] === s); });
+  $('cnt').innerHTML = '<b>' + hits.length.toLocaleString() + '</b>건 · 학생 <b>' + new Set(hits.map(r => r[0])).size + '</b>명';
+  $('fx').hidden = !(q || p || d || v || s);
+  shown = 0;
+  $('lst').innerHTML = hits.length ? '<table><thead><tr><th>접속</th><th>이름</th><th class="hs">학번</th><th class="hs">소속</th><th>기기</th><th class="hs">접속한 곳</th></tr></thead><tbody id="lb"></tbody></table><button class="more" type="button" id="mr"></button>' : '<p class="none">조건에 맞는 기록이 없습니다.</p>';
+  if (hits.length) moreLog();
+}
+function moreLog(){
+  $('lb').insertAdjacentHTML('beforeend', hits.slice(shown, shown + STEP).map(r => {
+    const x = LOG.people[r[0]];
+    return '<tr><td class="s">' + esc(whenY(r[1])) + '<span class="sm">' + PLACE[r[3]] + '</span></td><td class="w"><button class="who" type="button" data-sid="' + esc(x[0]) + '">' + esc(x[1] || x[0]) + '</button><span class="sm">' + esc(x[2]) + '</span></td><td class="s hs">' + esc(x[0]) +
+      '</td><td class="s hs">' + esc(x[2]) + '</td><td class="s">' + esc(r[2]) + '</td><td class="s hs">' + PLACE[r[3]] + '</td></tr>';
+  }).join(''));
+  shown = Math.min(shown + STEP, hits.length);
+  $('mr').hidden = shown >= hits.length;
+  $('mr').textContent = '더 보기 (' + shown.toLocaleString() + ' / ' + hits.length.toLocaleString() + '건)';
+}
+$('acc').addEventListener('input', ev => { if (LOG && ev.target.closest('.flt,.rng')) filterLog(); });
+$('acc').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.view) {
+    const all = b.dataset.view === 'all';
+    $('acc').querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.view === 'all') === all)));
+    $('vLast').hidden = all; $('vAll').hidden = !all;
+    if (all) openLog();
+  } else if (b.id === 'mr') moreLog();
+  else if (b.id === 'fx') { ['fq', 'fp', 'fd', 'fv', 'fs'].forEach(k => { $(k).value = ''; }); filterLog(); }
+  else if (b.dataset.sid) { $('fq').value = b.dataset.sid; filterLog(); }
+});
 document.addEventListener('click', ev => {
   const m = ev.target.closest('[data-more]');
   if (m) { m.previousElementSibling.querySelectorAll('tr[hidden]').forEach(r => { r.hidden = false; }); m.remove(); return; }
@@ -159,7 +248,7 @@ document.addEventListener('click', ev => {
 function load(){
   $('rf').disabled = true;
   if ($('main').hidden) { $('msg').hidden = false; $('msg').textContent = '불러오는 중… (15초쯤 걸립니다)'; }
-  call().then(r => {
+  call('getIntake').then(r => {
     if (!r || r.status !== 'ok') { fail((r && r.message) || '불러오지 못했습니다.'); return; }
     $('when').textContent = r.sem + '학기 · ' + when(r.at) + ' 기준 · 시험 계정과 관리자는 뺀 숫자';
     drawDocs(r.docs); drawSurveys(r.surveys); drawAccess(r.access);
