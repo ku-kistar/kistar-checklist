@@ -2459,7 +2459,7 @@ function loadMyCert() {
             + (c.ready ? '<button class="cert-btn" type="button" data-no="' + escHtml(c.no) + '">PDF 내려받기</button>'
                        : '<span class="cert-wait">PDF 준비 중</span>') + '</div>';
         }).join('')
-      + '<div class="cert-note">사업단이 발급한 원본 PDF입니다(국문 · 영문). 뒷면 QR로 누구나 진위를 확인할 수 있습니다. 문의 02-3290-4988</div>';
+      + '<div class="cert-note">사업단이 발급한 원본 PDF입니다. 뒷면 QR로 누구나 진위를 확인할 수 있습니다. 문의 02-3290-4988</div>';
     box.querySelectorAll('.cert-btn').forEach(function (b) { b.onclick = function () { downloadMyCert(b); }; });
     box.style.display = 'block';
   }).catch(function () { box.style.display = 'none'; });
