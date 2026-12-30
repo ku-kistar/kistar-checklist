@@ -211,6 +211,7 @@ details.more summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--a
       <select id="fBasis" onchange="syncBasis()"><option value="now">과정별 요건 충족</option></select>
       <select id="fKind" onchange="drawCand()"><option value="">모든 과정</option></select>
       <select id="fDept" onchange="drawCand()"><option value="">전체 학과</option></select>
+      <select id="fSt" onchange="SEL.clear();drawCand()" aria-label="학적"><option value="졸업">졸업생만</option><option value="재">졸업생 제외</option><option value="">전체 학적</option></select>
       <input class="q" id="fQ" placeholder="이름 · 학번" oninput="drawCand()">
       <span class="cnt" id="candCnt"></span>
     </div>
@@ -430,10 +431,11 @@ function buildCand(){
   });
   return out;
 }
+const stHit=c=>{ const v=fSt.value; return !v||(v==='졸업')===(c.d.st==='졸업'); };   /* 2026-12-30 T283 — 졸업생 먼저 발급: 기본은 졸업생만 */
 function drawCand(){
   CAND=buildCand();
   const q=fQ.value.trim(), k=fKind.value, dp=fDept.value;
-  const L=CAND.filter(c=>(!k||c.code3===k)&&(!dp||c.d.dept===dp)&&(!q||c.d.name.includes(q)||c.d.sid.includes(q)));
+  const L=CAND.filter(c=>stHit(c)&&(!k||c.code3===k)&&(!dp||c.d.dept===dp)&&(!q||c.d.name.includes(q)||c.d.sid.includes(q)));
   [...SEL].forEach(x=>{ if(!CAND.some(c=>c.key===x)) SEL.delete(x); });
   candN.textContent=CAND.length+'건'; candCnt.textContent=L.length+'건 표시 · 선택 '+SEL.size;
   candBody.innerHTML=L.length?L.map(c=>`<tr>
@@ -449,7 +451,7 @@ function drawCand(){
 }
 function pick(k,on){ on?SEL.add(k):SEL.delete(k); drawCand(); }
 function toggleAll(on){ const q=fQ.value.trim(), k=fKind.value, dp=fDept.value;
-  CAND.filter(c=>(!k||c.code3===k)&&(!dp||c.d.dept===dp)&&(!q||c.d.name.includes(q)||c.d.sid.includes(q))).forEach(c=>on?SEL.add(c.key):SEL.delete(c.key)); drawCand(); }
+  CAND.filter(c=>stHit(c)&&(!k||c.code3===k)&&(!dp||c.d.dept===dp)&&(!q||c.d.name.includes(q)||c.d.sid.includes(q))).forEach(c=>on?SEL.add(c.key):SEL.delete(c.key)); drawCand(); }
 const candRec=c=>({no:'KISTAR-'+new Date().getFullYear()+'-'+c.code3+'-000',code3:c.code3,title:c.title,sid:c.d.sid,name:c.d.name,enName:'',dept:c.d.dept,
   credits:c.cr,period:c.period,issued:new Date().toISOString().slice(0,10),courses:c.courses,code:'',sample:true});
 function previewCand(k){ const c=CAND.find(x=>x.key===k); if(c) preview(candRec(c)); }
@@ -457,7 +459,7 @@ function previewCand(k){ const c=CAND.find(x=>x.key===k); if(c) preview(candRec(
 function askIssue(){
   const L=CAND.filter(c=>SEL.has(c.key)); if(!L.length) return;
   const short=L.filter(c=>c.cr!==c.I.cr).length;
-  dlg('이수 완료 처리',`${L.length}건을 이수 완료 처리합니다.\n\n`+L.slice(0,12).map(c=>`· ${c.d.name} (${c.d.sid}) — ${c.title}`).join('\n')+(L.length>12?`\n· 외 ${L.length-12}건`:'')+
+  dlg('이수 완료 처리',`${L.length}건을 이수 완료 처리합니다.\n졸업생 ${L.filter(c=>c.d.st==='졸업').length}건 · 그 외 ${L.filter(c=>c.d.st!=='졸업').length}건\n\n`+L.slice(0,12).map(c=>`· ${c.d.name} (${c.d.sid}) — ${c.title}`).join('\n')+(L.length>12?`\n· 외 ${L.length-12}건`:'')+
     (short?`\n\n※ 교과목 학점이 과정 학점보다 적은 건이 ${short}건 있습니다(규정상 대상). 이수증 앞면 이수학점은 실제 적힌 교과목 학점 합계로 나갑니다.`:'')+
     '\n\n처리 후 번호·확인코드가 매겨지고 PDF를 이어서 만듭니다.',[['취소',closeDlg],['처리',()=>doIssue(L),'p']]);
 }

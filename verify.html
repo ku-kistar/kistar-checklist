@@ -4,21 +4,68 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>KI-STAR CENTER</title>
-<!-- ★ 2026-12-06 T223 — 첫 발급 전까지 이 주소는 「준비 중」만 보인다(사업단 결정).
-     발급할 때 진위 확인 화면 전체본으로 되돌린다 — 저장소 커밋 7fa2413 의 verify.html -->
+<meta name="referrer" content="no-referrer">
+<title>증서 진위 확인 · KI-STAR CENTER</title>
+<!-- 2026-12-30 T283 — 증서 뒷면 QR(?no=번호&k=확인코드)로 여는 진위 확인 화면. 서버 = 데이터허브 GAS CertVerify.gs verifyCert
+     번호·확인코드 없이 열면 안내만 보인다. 과정 이름은 서버 응답으로만 보인다. -->
 <style>
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f7f5f5;color:#4a4f57;
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f7f5f5;color:#33373d;
   font-family:'Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif;word-break:keep-all}
-.box{max-width:420px;margin:24px;padding:28px 24px;background:#fff;border:1px solid #e2dcdc;border-radius:14px;text-align:center}
-.b{font-weight:700;color:#7C131B;font-size:15px;margin-bottom:6px}
-p{margin:0;font-size:14px;line-height:1.7}
+.box{width:100%;max-width:460px;margin:20px;padding:28px 24px;background:#fff;border:1px solid #e2dcdc;border-radius:14px}
+.b{font-weight:700;color:#7C131B;font-size:14px;letter-spacing:.02em}
+h1{margin:6px 0 18px;font-size:20px;line-height:1.4}
+h1 small{display:block;font-size:13px;font-weight:400;color:#6b7078}
+.st{padding:14px 16px;border-radius:10px;background:#f1f2f4;font-size:15px;font-weight:700;line-height:1.5}
+.st small{display:block;font-weight:400;font-size:13px}
+.st.ok{background:#e6f4ea;color:#17623a}.st.no{background:#fbe9e9;color:#9b1c1c}.st.w{background:#fdf3dc;color:#7a5200}
+dl{margin:18px 0 0;display:grid;grid-template-columns:auto 1fr;gap:0}
+dt,dd{margin:0;padding:10px 0;border-top:1px solid #eee7e7;font-size:14px;line-height:1.5}
+dt{color:#6b7078;padding-right:18px}dd{font-weight:600;overflow-wrap:anywhere}
+.ft{margin:18px 0 0;font-size:12.5px;line-height:1.7;color:#6b7078}
+button{margin-top:14px;min-height:44px;padding:0 18px;border:1px solid #7C131B;border-radius:8px;background:#fff;color:#7C131B;font:inherit;font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
-<div class="box">
+<main class="box">
   <div class="b">KI-STAR CENTER</div>
-  <p>준비 중인 페이지입니다.<br>Coming soon.</p>
-</div>
+  <h1>증서 진위 확인<small>Certificate Verification</small></h1>
+  <div class="st" id="st" role="status" aria-live="polite">확인 중<small>Checking</small></div>
+  <dl id="dl" hidden></dl>
+  <button id="re" hidden type="button">다시 확인 · Retry</button>
+  <p class="ft">고려대학교 차세대AI반도체특성화대학사업단<br>문의 02-3290-4988</p>
+</main>
+<script>
+const EXEC_URL='https://script.google.com/macros/s/AKfycbz-RfQ4-4xNSY4TZS1Mx31qEogYpvKTRZ7aqQVV3csrUDCJlC6u05rNaCs7j-mlQPZo/exec';
+const $=id=>document.getElementById(id);
+const P=new URLSearchParams(location.search), no=(P.get('no')||'').trim().toUpperCase(), k=(P.get('k')||'').trim().toUpperCase();
+function show(cls,ko,en,rows,retry){
+  const s=$('st'); s.className='st'+(cls?' '+cls:''); s.textContent=ko; const e=document.createElement('small'); e.textContent=en; s.appendChild(e);
+  const d=$('dl'); d.textContent=''; (rows||[]).filter(r=>r[1]).forEach(r=>{ const a=document.createElement('dt'), b=document.createElement('dd'); a.textContent=r[0]; b.textContent=r[1]; d.append(a,b); });
+  d.hidden=!d.children.length; $('re').hidden=!retry;
+}
+function done(r){
+  const rows=[['번호 No.',r.no],['과정 Program',r.title],['성명 Name',r.name],['발급일 Issued',r.issued]];
+  if(r.result==='valid') show('ok','사업단이 발급한 증서가 맞습니다.','This certificate is valid.',rows);
+  else if(r.result==='revoked') show('no','발급이 취소된 증서입니다.','This certificate has been revoked.',rows);
+  else if(r.result==='notissued') show('w','아직 발급되지 않은 번호입니다.','This certificate has not been issued.');
+  else if(r.result==='locked') show('w','확인 시도가 많아 잠시 멈췄습니다. 10분 뒤 다시 확인해 주세요.','Too many attempts. Please try again in 10 minutes.');
+  else if(r.result==='notfound') show('no','일치하는 증서가 없습니다.','No matching certificate was found.');
+  else fail();
+}
+function fail(){ show('w','확인하지 못했습니다. 잠시 뒤 다시 눌러 주세요.','Could not verify. Please try again.',null,true); }
+function run(){
+  if(!no||!k) return show('','증서 뒷면의 QR로 열어 주세요.','Please open this page with the QR code on the certificate.');
+  show('','확인 중','Checking');
+  const cb='cv_'+Math.random().toString(36).slice(2), s=document.createElement('script');
+  const t=setTimeout(()=>{ end(); fail(); },30000);
+  function end(){ clearTimeout(t); delete window[cb]; s.remove(); }
+  window[cb]=r=>{ end(); done(r||{}); };
+  s.onerror=()=>{ end(); fail(); };
+  s.src=EXEC_URL+'?action=verifyCert&no='+encodeURIComponent(no)+'&k='+encodeURIComponent(k)+'&callback='+cb;
+  document.head.appendChild(s);
+}
+$('re').onclick=run; run();
+</script>
 </body>
 </html>
