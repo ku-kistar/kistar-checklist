@@ -736,6 +736,8 @@ html.todo-only.todo-ready #todo-only-note{display:none}
    학번+생년월일+수강확정 3중 확인 후에만 값을 내려주므로,
    화면 소스에는 학생 데이터가 전혀 들어 있지 않다 (마스터 §11-10). */
 /* ★ 2026-10-28 T130 과정 카드 */
+/* ★ 2026-12-30 졸업생(명단 E열 alumni) — 졸업생 카드와 본인 과정 카드만 */
+body.alumni #checklist-link,body.alumni .main-msg,body.alumni .notice-section,body.alumni .tab-wrap,body.alumni #content-mileage,body.alumni #personalAlertWrap,body.alumni #extNewWrap,body.alumni #surveySection,body.alumni #injeCard{display:none!important}
 #certCard{display:none;background:linear-gradient(135deg,rgba(201,168,76,.12),rgba(201,168,76,.03));border:1px solid rgba(201,168,76,.35);border-radius:12px;padding:15px 17px;margin-bottom:1.3rem}
 .cert-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .cert-tag{font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:700;letter-spacing:.08em;background:rgba(201,168,76,.2);color:#e6c86e;padding:3px 8px;border-radius:99px;white-space:nowrap}
@@ -1571,6 +1573,9 @@ function isExchange() {
   } catch(e) { return false; }
 }
 
+// ★ 2026-12-30 졸업생 — 서버(StuAuth.gs)도 다른 학생 기능을 거절한다. 화면은 헛요청을 보내지 않는다
+function isAlumni() { const a = checkAuth(); return !!(a && a.affiliation === 'alumni'); }
+
 function toggleNotice(id) {
   if (isExchange()) { showExchangeToast(); return; }
   const item = document.getElementById(id);
@@ -1717,6 +1722,7 @@ function dismissNoticeToday() {
   document.getElementById('notice-banner').classList.add('show');
 }
 function checkNoticePopup() {
+  if (isAlumni()) return;   // ★ 2026-12-30
   const today = new Date().toISOString().substring(0,10);
   const dismissed = localStorage.getItem(NOTICE_DISMISS_KEY);
   if (dismissed === today) {
@@ -1928,6 +1934,9 @@ function doLogout() {
     }
   } catch (e) {}
   localStorage.removeItem(AUTH_KEY);
+  document.body.classList.remove('alumni');
+  const _eb = document.getElementById('exchange-banner'); if (_eb) _eb.remove();
+  const _cc = document.getElementById('certCard'); if (_cc) { _cc.innerHTML = ''; _cc.style.display = 'none'; }   // ★ 2026-12-30 다음 사람에게 남지 않게
   const _ts = document.getElementById('todo-strip');
   if (_ts) { _ts.classList.remove('show'); _ts.innerHTML = ''; }
   document.getElementById('auth-overlay').classList.remove('hidden');
@@ -1944,6 +1953,8 @@ function doLogout() {
 function showUserBar() {
   const auth = checkAuth();
   if (!auth) return;
+  const _al = auth.affiliation === 'alumni';   // ★ 2026-12-30 졸업생
+  document.body.classList.toggle('alumni', _al);
   document.getElementById('user-name-badge').textContent = auth.name + '님';
   document.getElementById('user-bar').style.display = 'flex';
   // ★ 2026-10-20 T96 — 「비밀번호 변경」은 비밀번호로 로그인한 관리자·직원만 (학생·예전 로그인은 숨김)
@@ -2009,10 +2020,15 @@ function showUserBar() {
   // 학점교류생 배너
   const existingBanner = document.getElementById('exchange-banner');
   if (existingBanner) existingBanner.remove();
-  if (auth.affiliation === 'exchange' || auth.affiliation === 'guest') {
+  if (auth.affiliation === 'exchange' || auth.affiliation === 'guest' || _al) {
     const banner = document.createElement('div');
     banner.id = 'exchange-banner';
-    banner.innerHTML = auth.affiliation === 'guest' ? `
+    banner.innerHTML = _al ? `
+      <span style="font-size:1.1em;">🎓</span>
+      <div>
+        <strong>졸업생 · ${escHtml(auth.dept || '')}</strong>
+        <div style="font-size:0.85em;margin-top:2px;opacity:0.9;">면접 후기 참여 · 본인 발급 서류 내려받기</div>
+      </div>` : auth.affiliation === 'guest' ? `
       <span style="font-size:1.1em;">📝</span>
       <div>
         <strong>수강생 · ${escHtml(auth.dept || '')}</strong>
@@ -2036,7 +2052,7 @@ function showUserBar() {
   }
 
 
-  if (auth.studentId) {
+  if (auth.studentId && !_al) {
     // 미리보기 중이면 그 학번을, 아니면 본인 학번을 쓴다.
     // _admPrevSid 가 비어 있는 평상시에는 auth.studentId 와 동일하다.
     loadMileage(_admViewSid(auth)); loadExtMileage(_admViewSid(auth));
@@ -2204,7 +2220,7 @@ var _planBaseForms = [];
 var _planPersonalReq = 0;
 var _planPersonalOn = false;
 function _planPersonalRefresh() {
-  const auth = checkAuth(); if (!auth) return;
+  const auth = checkAuth(); if (!auth || auth.affiliation === 'alumni') return;
   const sid = _admViewSid(auth);
   const my = ++_planPersonalReq;
   const base = _planBaseForms || [];
@@ -2250,7 +2266,7 @@ function loadForms() {
     clearTimeout(loadTO); delete window[cbName];
     const s=document.getElementById('__jsonp'); if(s) s.remove();
     document.getElementById('skeletonGrid').style.display='none';
-    const _forms = data.forms||[];
+    const _forms = (data.forms||[]).filter(f => !isAlumni() || String(f.id).indexOf('alumni_') === 0);   // ★ 2026-12-30 졸업생은 졸업생 카드만
     // 설문관리 D열 ON인 survey_* 행만 모은다 (2026-08-20)
     ACTIVE_SURVEY_IDS = new Set(_forms.map(f=>f.id).filter(id=>String(id).indexOf('survey_')===0));
     SURVEY_DUE = {}; _forms.forEach(f=>{ if(String(f.id).indexOf('survey_')===0) SURVEY_DUE[f.id] = f.deadline || ''; });   // ★ 2026-12-14
@@ -2436,7 +2452,7 @@ function loadMyCert() {
   if (birth.length !== 8) { box.style.display = 'none'; return; }
   _certJsonp({ action: 'getMyCert', studentId: auth.studentId, birthDate: birth }, 20000).then(function (res) {
     if (!res || res.status !== 'ok' || !res.certs || !res.certs.length) { box.style.display = 'none'; return; }
-    box.innerHTML = '<div class="cert-head"><span class="cert-tag">CERTIFICATE</span><span class="cert-title"></span></div>'
+    box.innerHTML = '<div class="cert-head"><span class="cert-tag">CERTIFICATE</span><span class="cert-title">' + escHtml(res.head || '') + '</span></div>'   /* ★ 2026-12-30 제목은 발급된 사람에게만 서버가 준다 */
       + res.certs.map(function (c) {
           return '<div class="cert-row"><div><div class="cert-name">' + escHtml(c.title) + '</div>'
             + '<div class="cert-meta">' + escHtml(c.no) + ' · ' + escHtml(c.issued) + ' 발급</div></div>'
@@ -2635,6 +2651,7 @@ function injeBirthGo() {
 function loadSurveys(studentId) {
   const section = document.getElementById('surveySection');
   if (!section) return;
+  if (isAlumni()) { section.style.display = 'none'; return; }   // ★ 2026-12-30
 
   // 로딩 표시
   section.style.display = 'block';
@@ -3902,6 +3919,8 @@ function loadMileage(studentId) {
     const s = document.getElementById('__mileageJsonp');
     if (s) s.remove();
     document.getElementById('mileageLoading').style.display = 'none';
+    // ★ 2026-12-30 재학생으로 로그인해 둔 사이 졸업생으로 바뀐 경우 — 다시 로그인하면 졸업생 화면이 열린다
+    if (data && data.status !== 'ok' && /졸업생 계정/.test(String(data.message || ''))) { const _a = checkAuth(); if (_a && !_a.isAdmin) { doLogout(); showMsg('error', '다시 로그인해 주세요.'); return; } }
     if (!data || data.status !== 'ok') { renderMileageError(); return; }
     mileageData = data;
     renderMileage(data);
