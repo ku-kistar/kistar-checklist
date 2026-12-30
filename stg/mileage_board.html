@@ -215,6 +215,8 @@ thead tr.progs th{
      헤더만 줄바꿈을 허용하고 낱말은 keep-all로 지킨다. */
   white-space:normal;word-break:keep-all;
 }
+/* 행사 이름 아래 짧은 안내 — PROG_NOTE 에 있는 행사만 */
+thead tr.progs th .pn{display:block;margin-top:2px;font-size:9.5px;line-height:1.2;color:#8fd3a8;white-space:pre}
 thead tr.progs th:hover{background:#123056;color:var(--blue)}
 thead tr.progs th:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 
@@ -387,6 +389,7 @@ tbody .ph{border-bottom:1px solid var(--line2)}
     <li>서류 칸 — <b>제출</b>(기한 내·서명 확인) · <b>서명확인</b>(서명이 확인되지 않음) · <b>기한후</b> · <b>미제출</b>. 점수가 없는 학년도 제출 상태가 표시됩니다. <b>기한 내 미제출·기한 후 제출은 인재·우수학생 장학금 지급 불가</b>입니다. 칸을 누르면 설명이 나옵니다.</li>
     <li id="appNote" hidden><b>장학금신청서</b> 칸 — 사업단에 신청서를 냈으면 <b>제출</b>, 아직이면 <b>미제출</b>로 표시됩니다.</li>
     <li>붉은 <b>노</b> 칸은 신청 후 참석하지 않은 행사, 빗금 칸은 그로 인해 참여가 제한된 행사, <b>제외</b> 칸은 대상자가 아니어서 건너뛴 행사입니다.</li>
+    <li id="progNote" hidden></li>
     <li>학번 옆 <b>노쇼</b> 뒤의 숫자는 노쇼 횟수입니다. <b>한 학기 내</b> 3회부터 장학금 지급 대상에서 제외됩니다. (노쇼 횟수는 학기별로 초기화)</li>
   </ul>
   <div class="away">이 현황판은 데이터 허브 <b>공지사항</b>에서 들어올 수 있습니다.</div>
@@ -416,6 +419,17 @@ var ABBR = {
   'EXT-STOB미팅2':'STOB2', 'EXT-STOB미팅3':'STOB3', 'EXT-서포터즈':'서포터즈',
   'DOC-활동계획서':'활동계획서','DOC-장학금신청서':'장학금신청서','DOC-결과보고서':'결과보고서',
   'EXT-외부활동':'외부활동', 'PENALTY-서류지각':'패널티'
+};
+
+/* ── 행사별 특별 안내 (2026-12-30) ─ 프로그램ID 전체로 매칭(그 학기 행사에만 적용)
+   mark = 열 제목 아래 · text = 열 제목을 누르면 뜨는 안내줄 + 표 아래 설명 */
+var PROG_NOTE = {
+  'EXT-전공인의밤-26-2': {
+    mark: '차반융생\n전체 참여 가능',
+    text: '차반융생 누구나 참여할 수 있는 행사로, 노쇼 참여제한 중인 학생도 이번 행사에 한해 특별히 참석을 허용했습니다. ' +
+          '제한 횟수는 차감되지 않으며, 남은 참여제한은 이후 프로그램에 그대로 적용됩니다. ' +
+          '이 행사에 노쇼한 경우에도 이후 비교과 참여가 제한됩니다.'
+  }
 };
 
 /* 고정표에 없는 새 프로그램용 자동 축약 */
@@ -612,6 +626,13 @@ function render(){
   var P = DATA.programs, S = DATA.students, i;
   document.getElementById('appNote').hidden = !!DATA.closed || !(DATA.app && DATA.app.open);
 
+  /* 행사별 특별 안내 — 그 행사가 있는 학기에만 표 아래에 보인다 */
+  var pnh = '';
+  for (i = 0; i < P.length; i++) if (PROG_NOTE[P[i].id])
+    pnh += (pnh ? '<br>' : '') + '<b>' + esc(shortName(P[i].id, P[i].name, P[i].abbr)) + '</b> — ' + esc(PROG_NOTE[P[i].id].text);
+  document.getElementById('progNote').innerHTML = pnh;
+  document.getElementById('progNote').hidden = !pnh;
+
   /* 요약 */
   document.getElementById('stats').innerHTML =
     '<div class="stat"><b>' + esc(DATA.stats.students) + '</b><span>전체 학생</span></div>' +
@@ -668,7 +689,8 @@ function render(){
     if (OFF[SEGS[i].name]) { h += '<th class="ph"></th>'; continue; }
     for (var j = SEGS[i].from; j <= SEGS[i].to; j++){
       h += '<th class="pt" data-p="' + j + '" tabindex="0">' +
-           esc(shortName(P[j].id, P[j].name, P[j].abbr)) + '</th>';
+           esc(shortName(P[j].id, P[j].name, P[j].abbr)) +
+           (PROG_NOTE[P[j].id] ? '<span class="pn">' + esc(PROG_NOTE[P[j].id].mark) + '</span>' : '') + '</th>';
     }
   }
   h += '</tr></thead><tbody>';
@@ -812,7 +834,7 @@ document.getElementById('rankHead').addEventListener('click', function(){
         info(p.name, { tag:'서류', count:cnt });
         return;
       }
-      info(p.name, { tag:'행사', count:cnt });
+      info(p.name + (PROG_NOTE[p.id] ? ' — ' + PROG_NOTE[p.id].text : ''), { tag:'행사', count:cnt });
       return;
     }
     var tn = e.target.closest('td[data-ns]');
