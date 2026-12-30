@@ -1542,6 +1542,8 @@ const NOTICE_DISMISS_KEY = 'kistar_notice_2026_1_v1';
 //  auth.studentId 를 그대로 돌려준다. 즉 기존 동작과 완전히 동일하다.
 //  URL 상수와 같은 이유로 초기화 IIFE보다 위에 선언한다.
 var _admPrevSid = '';
+var _admPrevAl = false;   // ★ 2026-12-30 고른 학생이 졸업생인가
+var _certReq = 0;         // 과정 카드 — 늦게 온 이전 학생 응답은 버린다
 function _admViewSid(auth) { return _admPrevSid || (auth ? auth.studentId : ''); }
 /** ★ T39 (2026-12-06) 학생 기능 본인 확인 — 학생은 생년월일, 관리자는 출입증(「전체」만 미리보기 가능) */
 function _stuQS() {
@@ -1575,6 +1577,8 @@ function isExchange() {
 
 // ★ 2026-12-30 졸업생 — 서버(StuAuth.gs)도 다른 학생 기능을 거절한다. 화면은 헛요청을 보내지 않는다
 function isAlumni() { const a = checkAuth(); return !!(a && a.affiliation === 'alumni'); }
+// ★ 2026-12-30 관리자 미리보기 — 고른 학생이 졸업생이면 졸업생 화면(면접 후기 카드 · 본인 과정 카드)만 보인다
+function _alView() { return isAlumni() || _admPrevAl; }
 
 function toggleNotice(id) {
   if (isExchange()) { showExchangeToast(); return; }
@@ -2220,7 +2224,7 @@ var _planBaseForms = [];
 var _planPersonalReq = 0;
 var _planPersonalOn = false;
 function _planPersonalRefresh() {
-  const auth = checkAuth(); if (!auth || auth.affiliation === 'alumni') return;
+  const auth = checkAuth(); if (!auth || _alView()) return;
   const sid = _admViewSid(auth);
   const my = ++_planPersonalReq;
   const base = _planBaseForms || [];
@@ -2266,7 +2270,8 @@ function loadForms() {
     clearTimeout(loadTO); delete window[cbName];
     const s=document.getElementById('__jsonp'); if(s) s.remove();
     document.getElementById('skeletonGrid').style.display='none';
-    const _forms = (data.forms||[]).filter(f => !isAlumni() || String(f.id).indexOf('alumni_') === 0);   // ★ 2026-12-30 졸업생은 졸업생 카드만
+    if (_admPrevSid) _admPrevAlSet(data.forms || []);   // ★ 2026-12-30 졸업생 미리보기
+    const _forms = (data.forms||[]).filter(f => !_alView() || String(f.id).indexOf('alumni_') === 0);   // ★ 2026-12-30 졸업생은 졸업생 카드만
     // 설문관리 D열 ON인 survey_* 행만 모은다 (2026-08-20)
     ACTIVE_SURVEY_IDS = new Set(_forms.map(f=>f.id).filter(id=>String(id).indexOf('survey_')===0));
     SURVEY_DUE = {}; _forms.forEach(f=>{ if(String(f.id).indexOf('survey_')===0) SURVEY_DUE[f.id] = f.deadline || ''; });   // ★ 2026-12-14
@@ -2441,28 +2446,53 @@ const INJE_CARD_ON = false;
 /* ── ★ 2026-10-28 T130 과정 카드 ─────────────────────────────
  *  ★ 2026-12-06 T223 — 첫 발급 전까지 학생 쪽 원본에 증서 명칭을 두지 않는다(사업단 결정). 발급할 때 카드 제목을 다시 넣는다
  *  데이터허브 GAS getMyCert(본인 학번+생년월일 · 상태 「발급」만) → 목록 · getMyCertPdf → 그 PDF 내려받기
- *  발급된 건이 없으면 카드를 띄우지 않는다. 관리자 · 미리보기 중에는 부르지 않는다.
+ *  발급된 건이 없으면 카드를 띄우지 않는다. 관리자는 미리보기 중에만 그 학생의 목록을 본다(내려받기는 학생만).
  */
 function loadMyCert() {
   const box = document.getElementById('certCard');
   if (!box) return;
   const auth = checkAuth();
-  if (!auth || !auth.studentId || auth.isAdmin) { box.style.display = 'none'; return; }
+  if (!auth || !auth.studentId) { box.style.display = 'none'; return; }
+  const my = ++_certReq;
+  if (auth.isAdmin) {   // ★ 2026-12-30 관리자 미리보기 — 발급대장(「전체」 권한 · 서버가 다시 확인)에서 그 학생의 「발급」 건만 그린다
+    box.innerHTML = ''; box.style.display = 'none';
+    const sid = _admPrevSid;
+    if (!sid) return;
+    _certJsonp({ action: 'getCertLedger', adminId: auth.studentId, adminBirth: auth.birth || auth.birthDate || '' }, 30000).then(function (res) {
+      if (my !== _certReq) return;                     // 그 사이 다른 학생으로 바뀜
+      if (!res || res.status !== 'ok') throw new Error((res && res.message) || '응답 없음');
+      _certDraw(box, '내 \uC774\uC218\uC99D', (res.rows || []).filter(function (r) { return String(r.sid).trim() === sid && String(r.status).trim() === '발급'; })
+        .map(function (r) { return { no: r.no, title: r.title, issued: r.issued, ready: r.hasPdf }; }), true);
+    }).catch(function (e) {
+      if (my !== _certReq) return;
+      box.innerHTML = '<div class="cert-note">ADMIN 미리보기 — 발급 목록을 불러오지 못했습니다 (' + escHtml(e.message) + '). 「조회」를 다시 눌러 주세요.</div>';
+      box.style.display = 'block';
+    });
+    return;
+  }
   const birth = String(auth.birth || auth.birthDate || '').replace(/[^0-9]/g, '');
   if (birth.length !== 8) { box.style.display = 'none'; return; }
   _certJsonp({ action: 'getMyCert', studentId: auth.studentId, birthDate: birth }, 20000).then(function (res) {
+    if (my !== _certReq) return;
     if (!res || res.status !== 'ok' || !res.certs || !res.certs.length) { box.style.display = 'none'; return; }
-    box.innerHTML = '<div class="cert-head"><span class="cert-tag">CERTIFICATE</span><span class="cert-title">' + escHtml(res.head || '') + '</span></div>'   /* ★ 2026-12-30 제목은 발급된 사람에게만 서버가 준다 */
-      + res.certs.map(function (c) {
+    _certDraw(box, res.head, res.certs, false);
+  }).catch(function () { box.style.display = 'none'; });
+}
+function _certDraw(box, head, certs, prev) {
+    if (!certs.length) { box.innerHTML = ''; box.style.display = 'none'; return; }
+    box.innerHTML = '<div class="cert-head"><span class="cert-tag">CERTIFICATE</span><span class="cert-title">' + escHtml(head || '') + '</span></div>'   /* ★ 2026-12-30 제목은 발급된 사람에게만 서버가 준다 */
+      + certs.map(function (c) {
           return '<div class="cert-row"><div><div class="cert-name">' + escHtml(c.title) + '</div>'
             + '<div class="cert-meta">' + escHtml(c.no) + ' · ' + escHtml(c.issued) + ' 발급</div></div>'
             + (c.ready ? '<button class="cert-btn" type="button" data-no="' + escHtml(c.no) + '">PDF 내려받기</button>'
                        : '<span class="cert-wait">PDF 준비 중</span>') + '</div>';
         }).join('')
       + '<div class="cert-note">사업단이 발급한 원본 PDF입니다. 뒷면 QR로 누구나 진위를 확인할 수 있습니다. 문의 02-3290-4988</div>';
-    box.querySelectorAll('.cert-btn').forEach(function (b) { b.onclick = function () { downloadMyCert(b); }; });
+    box.querySelectorAll('.cert-btn').forEach(function (b) {
+      b.onclick = prev ? function () { b.textContent = '학생만 받을 수 있음'; setTimeout(function () { b.textContent = 'PDF 내려받기'; }, 2000); }
+                       : function () { downloadMyCert(b); };
+    });
     box.style.display = 'block';
-  }).catch(function () { box.style.display = 'none'; });
 }
 function downloadMyCert(btn) {
   const auth = checkAuth();
@@ -3851,8 +3881,25 @@ function _admPrevResolve(raw) {
   });
 }
 
+/* ★ 2026-12-30 졸업생 미리보기 — 서버가 졸업생 카드(alumni_*)를 주었거나 이수현황 학적이 「졸업」이면 졸업생 화면으로 바꾼다 */
+function _admPrevAlSet(forms) {
+  const who = _admPrevSid ? _admRosterFind(_admPrevSid) : null;
+  _admPrevAl = !!_admPrevSid && (forms.some(function (f) { return String(f.id).indexOf('alumni_') === 0; }) || !!(who && who.status === '졸업'));
+  document.body.classList.toggle('alumni', _admPrevAl);
+  const old = document.getElementById('alPrevBanner'); if (old) old.remove();
+  if (!_admPrevAl) return;
+  switchTab('forms');
+  const b = document.createElement('div');
+  b.id = 'alPrevBanner';
+  b.style.cssText = 'display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#1a6b3c,#2d9e5f);color:#fff;padding:14px 20px;border-radius:12px;margin:0 0 16px;font-size:.95em;font-weight:500';
+  b.innerHTML = '<span style="font-size:1.1em">🎓</span><div><strong>졸업생' + (who && who.dept ? ' · ' + escHtml(who.dept) : '') + '</strong>'
+    + '<div style="font-size:.85em;margin-top:2px;opacity:.9">면접 후기 참여 · 본인 발급 서류 내려받기</div></div>';
+  document.getElementById('injeCard').before(b);
+}
+
 function _admPrevApply(sid) {
   _admPrevSid = sid;
+  _admPrevAlSet([]);
   _admPrevSync(sid);
   const who = _admRosterFind(sid);
   _admPrevMsg('▶ ' + (who ? who.name + ' (' + _admRosterLabel(who).split(' · ').slice(1).join(' · ') + ')' : sid)
@@ -3862,15 +3909,17 @@ function _admPrevApply(sid) {
     if (w && _admPrevSid === sid) {
       _admPrevSync(sid);
       _admPrevMsg('▶ ' + w.name + ' (' + _admRosterLabel(w).split(' · ').slice(1).join(' · ') + ') 학생의 화면을 보고 있습니다. 상단 이름·체크리스트 링크는 관리자 본인 것입니다.', 'on');
+      if (w.status === '졸업' && !_admPrevAl) loadForms();   // ★ 2026-12-30 명단을 늦게 받은 졸업생
     }
   });
-  loadMileage(sid); loadExtMileage(sid); loadSurveys(sid); loadInjeId();
+  loadMileage(sid); loadExtMileage(sid); loadSurveys(sid); loadInjeId(); loadMyCert();
   loadForms();   // ★ T187 카드 목록(대상 카드 · 개인 마감 카드 · 서류 상태)을 그 학생 기준으로 다시 받는다
 }
 
 function _admPrevClear() {
   const auth = checkAuth();
   _admPrevSid = '';
+  _admPrevAlSet([]); loadMyCert();
   _admPrevSync('');
   _admPrevMsg('학번 또는 이름을 입력하면 그 학생에게 보이는 마일리지·설문 화면을 그대로 확인합니다. 로그인을 거치지 않으므로 접속기록에 남지 않습니다.');
   if (auth && auth.studentId) {
