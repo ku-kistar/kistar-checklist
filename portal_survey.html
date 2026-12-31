@@ -726,6 +726,22 @@ html.todo-only.todo-ready #todo-only-note{display:none}
 /* ★ 2026-10-28 T130 과정 카드 */
 /* ★ 2026-12-30 졸업생(명단 E열 alumni) — 졸업생 카드와 본인 과정 카드만 */
 body.alumni #checklist-link,body.alumni .main-msg,body.alumni .notice-section,body.alumni .tab-wrap,body.alumni #content-mileage,body.alumni #personalAlertWrap,body.alumni #extNewWrap,body.alumni #surveySection,body.alumni #injeCard{display:none!important}
+/* ★ 2026-12-31 졸업생 충족 내역 — 보기 전용 */
+#doneCard{display:none;background:linear-gradient(135deg,rgba(45,158,95,.16),rgba(45,158,95,.04));border:1px solid rgba(74,190,125,.38);border-radius:12px;padding:16px 17px;margin-bottom:1.3rem}
+.done-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.done-title{font-size:15px;font-weight:700;color:#fff}
+.done-sub{font-size:11.5px;color:rgba(255,255,255,.6);margin-top:3px}
+.done-num{font-size:28px;font-weight:700;color:#7fe0a8;line-height:1;white-space:nowrap}
+.done-num span{font-size:14px;color:rgba(255,255,255,.55);font-weight:500}
+.done-bar{height:6px;border-radius:99px;background:#3fbf7f;margin:12px 0 4px}
+.done-area{border-top:1px solid rgba(255,255,255,.1);padding:11px 0 5px}
+.done-ah{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:#9be8bd;margin-bottom:5px}
+.done-row{display:flex;align-items:flex-start;gap:9px;padding:4px 0;font-size:13px;color:rgba(255,255,255,.9);line-height:1.5}
+.done-ck{flex:0 0 18px;height:18px;border-radius:5px;background:#2d9e5f;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.done-nm{flex:1;min-width:0}
+.done-nm small{font-size:11px;color:rgba(255,255,255,.55);margin-left:6px;white-space:nowrap}
+.done-sem{font-size:11.5px;color:rgba(255,255,255,.6);white-space:nowrap;margin-top:1px}
+.done-note{font-size:11.5px;color:rgba(255,255,255,.55);margin-top:8px;line-height:1.6}
 #certCard{display:none;background:linear-gradient(135deg,rgba(201,168,76,.12),rgba(201,168,76,.03));border:1px solid rgba(201,168,76,.35);border-radius:12px;padding:15px 17px;margin-bottom:1.3rem}
 .cert-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .cert-tag{font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:700;letter-spacing:.08em;background:rgba(201,168,76,.2);color:#e6c86e;padding:3px 8px;border-radius:99px;white-space:nowrap}
@@ -1379,6 +1395,8 @@ body.alumni #checklist-link,body.alumni .main-msg,body.alumni .notice-section,bo
     <!-- ★ 인제대 LMS 접속 안내 (2026-08-31) · 내용은 loadInjeId()가 그린다 -->
     <div id="injeCard"></div>
     <!-- ★ 2026-10-28 T130 과정 카드 — 발급된 학생에게만 보인다 · 내용은 loadMyCert()가 그린다 -->
+    <!-- ★ 2026-12-31 졸업생 본인 충족 내역(보기 전용) · 내용은 loadMyDone()이 그린다 -->
+    <div id="doneCard"></div>
     <div id="certCard"></div>
 
     <div class="sec-header">
@@ -1531,6 +1549,8 @@ const NOTICE_DISMISS_KEY = 'kistar_notice_2026_1_v1';
 //  URL 상수와 같은 이유로 초기화 IIFE보다 위에 선언한다.
 var _admPrevSid = '';
 var _admPrevAl = false;   // ★ 2026-12-30 고른 학생이 졸업생인가
+var _doneFor = '';         // 관리자 미리보기 — 충족 내역을 그린 학번
+var _doneReq = 0;         // 졸업생 충족 내역 — 늦게 온 이전 학생 응답은 버린다
 var _certReq = 0;         // 과정 카드 — 늦게 온 이전 학생 응답은 버린다
 function _admViewSid(auth) { return _admPrevSid || (auth ? auth.studentId : ''); }
 /** ★ T39 (2026-12-06) 학생 기능 본인 확인 — 학생은 생년월일, 관리자는 출입증(「전체」만 미리보기 가능) */
@@ -1929,6 +1949,7 @@ function doLogout() {
   document.body.classList.remove('alumni');
   const _eb = document.getElementById('exchange-banner'); if (_eb) _eb.remove();
   const _cc = document.getElementById('certCard'); if (_cc) { _cc.innerHTML = ''; _cc.style.display = 'none'; }   // ★ 2026-12-30 다음 사람에게 남지 않게
+  const _dc = document.getElementById('doneCard'); if (_dc) { _doneReq++; _dc.innerHTML = ''; _dc.style.display = 'none'; }   // ★ 2026-12-31
   const _ts = document.getElementById('todo-strip');
   if (_ts) { _ts.classList.remove('show'); _ts.innerHTML = ''; }
   document.getElementById('auth-overlay').classList.remove('hidden');
@@ -1967,6 +1988,7 @@ function showUserBar() {
   document.querySelector('.page').style.paddingTop = '44px';
   document.getElementById('mileage-section').classList.add('show');
   loadInjeId();   // ★ 인제대 LMS 안내 (2026-08-31). 호출부는 여기 한 곳뿐이다 — 중복 호출 시 JSONP 경합
+  loadMyDone();   // ★ 2026-12-31 졸업생 충족 내역
   loadMyCert();   // ★ 2026-10-28 T130 과정 카드 (발급된 학생만 카드가 뜬다)
   if (auth.isAdmin) {
     const _full = _admCan(auth, '전체');
@@ -2019,7 +2041,7 @@ function showUserBar() {
       <span style="font-size:1.1em;">🎓</span>
       <div>
         <strong>졸업생 · ${escHtml(auth.dept || '')}</strong>
-        <div style="font-size:0.85em;margin-top:2px;opacity:0.9;">면접 후기 참여 · 본인 발급 서류 내려받기</div>
+        <div style="font-size:0.85em;margin-top:2px;opacity:0.9;">융합전공 이수 내역 확인 · 면접 후기 참여 · 본인 발급 서류 내려받기</div>
       </div>` : auth.affiliation === 'guest' ? `
       <span style="font-size:1.1em;">📝</span>
       <div>
@@ -2502,6 +2524,79 @@ function downloadMyCert(btn) {
     btn.textContent = '다시 시도';
     console.warn('[cert] ' + e.message);
   }).then(function () { btn.disabled = false; });
+}
+/* ── ★ 2026-12-31 졸업생 본인 충족 내역 (보기 전용) ─────────────
+ *  데이터허브 GAS getMyDone(졸업생 본인 학번+생년월일) → 이수 체크리스트와 같은 연결표·판정(course_map.js)으로 인정 과목만 ✓ 로 그린다.
+ *  관리자 미리보기는 getStudyViewAdmin(이수현황 권한). 시트 값과 판정이 하나라도 다르면 과목을 그리지 않는다.
+ */
+var _doneMap = null;
+function _doneLoadMap() {
+  if (window.KISTAR_COURSE) return Promise.resolve();
+  if (!_doneMap) _doneMap = new Promise(function (ok, no) {
+    const s = document.createElement('script'); s.src = 'course_map.js?v=1209b';
+    s.onload = function () { ok(); };
+    s.onerror = function () { _doneMap = null; s.remove(); no(new Error('네트워크 오류')); };
+    document.head.appendChild(s);
+  });
+  return _doneMap;
+}
+function loadMyDone() {
+  const box = document.getElementById('doneCard');
+  if (!box) return;
+  const my = ++_doneReq;
+  box.innerHTML = ''; box.style.display = 'none';
+  const auth = checkAuth();
+  if (!auth || !auth.studentId || !_alView()) return;
+  const birth = String(auth.birth || auth.birthDate || '');
+  const req = auth.isAdmin
+    ? { action: 'getStudyViewAdmin', studentId: _admPrevSid, reqId: auth.studentId, reqBirth: birth }
+    : { action: 'getMyDone', studentId: auth.studentId, birthDate: birth.replace(/[^0-9]/g, '') };
+  box.innerHTML = '<div class="done-note" style="margin:0">융합전공 이수 내역을 불러오는 중…</div>'; box.style.display = 'block';
+  Promise.all([_certJsonp(req, 30000), _doneLoadMap()]).then(function (a) {
+    if (my !== _doneReq) return;
+    const r = a[0];
+    if (!r || r.status !== 'ok') throw new Error((r && r.message) || '응답 없음');
+    if (!r.record || !(Number(r.record.total) >= 36)) { box.innerHTML = ''; box.style.display = 'none'; return; }
+    box.innerHTML = _doneHtml(r.record);
+  }).catch(function (e) {
+    if (my !== _doneReq) return;
+    console.warn('[done] ' + e.message);
+    box.innerHTML = '<div class="done-note" style="margin:0">이수 내역을 불러오지 못했습니다. 잠시 후 새로고침해 주세요. 문의 02-3290-4988</div>';
+  });
+}
+/** 인정 과목 — 판정이 시트와 같을 때만 [{area, name, sub, sem}], 다르면 null */
+function _doneCourses(rec) {
+  const K = window.KISTAR_COURSE, d = K.DEPT_KEY[rec.dept];
+  if (!d) return null;
+  const j = K.judge(d, rec.codes || []);
+  const same = j.total === Number(rec.total)
+    && ['track', 'joint', 'industry', 'free', 'recog'].every(function (k) { return j.area[k] === Number(rec.area[k]); })
+    && ['socha', 'gongjeong', 'sojai', 'packaging'].every(function (t) { return (j.tracks[t] ? 'O' : 'X') === rec.tracks[t]; })
+    && (j.ai ? '이수' : '미이수') === rec.required;
+  if (!same) return null;
+  const sem = {};
+  (rec.semesters || []).forEach(function (x) { const i = x.indexOf(':'); if (i > 0) sem[x.slice(0, i).trim().toUpperCase()] = x.slice(i + 1).trim(); });
+  return K.cells(d).filter(function (c) { return j.state[c.id] === 'checked' || j.state[c.id] === 'auto-free'; }).map(function (c) {
+    const free = j.state[c.id] === 'auto-free' || j.gdFree[c.id];
+    const code = K.codesOf(d, c.id).filter(function (x) { return j.codes.indexOf(x) > -1 && sem[x]; })[0];
+    return { area: free ? 'free' : c.area, name: c.name, sub: (c.area === 'track' && !free) ? K.TRACK_NAME[c.track] : '', credit: c.credit, sem: code ? sem[code] : '' };
+  });
+}
+function _doneHtml(rec) {
+  const list = _doneCourses(rec);
+  const A = [['track', '전공트랙', 12], ['joint', '공동운영', 6], ['industry', '산학연계', 6], ['free', '자유이수', 6], ['recog', '학부인정', 6]];
+  return '<div class="done-top"><div><div class="done-title">🎓 차세대반도체 융합전공 이수 완료</div>'
+    + '<div class="done-sub">' + escHtml(rec.dept) + ' · 사업단이 확인한 이수 내역</div></div>'
+    + '<div class="done-num">' + escHtml(rec.total) + ' <span>/ 36학점</span></div></div><div class="done-bar"></div>'
+    + A.map(function (a) {
+        return '<div class="done-area"><div class="done-ah"><span>' + a[1] + '</span><span>' + escHtml(rec.area[a[0]]) + ' / ' + a[2] + '학점</span></div>'
+          + (list || []).filter(function (c) { return c.area === a[0]; }).map(function (c) {
+              return '<div class="done-row"><span class="done-ck">✓</span><span class="done-nm">' + escHtml(c.name)
+                + (c.sub ? '<small>' + escHtml(c.sub) + '</small>' : '') + '</span><span class="done-sem">' + escHtml(c.sem) + '</span></div>';
+            }).join('') + '</div>';
+      }).join('')
+    + '<div class="done-note">' + (list ? '36학점으로 인정된 과목만 표시 · 영역별 상한을 넘겨 이수한 과목은 제외' : '과목별 내역은 확인 중입니다')
+    + '<br>보기 전용 · 문의 02-3290-4988</div>';
 }
 function _certJsonp(params, ms) {
   return new Promise(function (resolve, reject) {
@@ -3874,6 +3969,8 @@ function _admPrevAlSet(forms) {
   const who = _admPrevSid ? _admRosterFind(_admPrevSid) : null;
   _admPrevAl = !!_admPrevSid && (forms.some(function (f) { return String(f.id).indexOf('alumni_') === 0; }) || !!(who && who.status === '졸업'));
   document.body.classList.toggle('alumni', _admPrevAl);
+  const _dk = _admPrevAl ? _admPrevSid : '';
+  if (_dk !== _doneFor) { _doneFor = _dk; loadMyDone(); }   // ★ 2026-12-31 충족 내역은 학생이 바뀔 때만 다시 받는다
   const old = document.getElementById('alPrevBanner'); if (old) old.remove();
   if (!_admPrevAl) return;
   switchTab('forms');
@@ -3881,12 +3978,12 @@ function _admPrevAlSet(forms) {
   b.id = 'alPrevBanner';
   b.style.cssText = 'display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#1a6b3c,#2d9e5f);color:#fff;padding:14px 20px;border-radius:12px;margin:0 0 16px;font-size:.95em;font-weight:500';
   b.innerHTML = '<span style="font-size:1.1em">🎓</span><div><strong>졸업생' + (who && who.dept ? ' · ' + escHtml(who.dept) : '') + '</strong>'
-    + '<div style="font-size:.85em;margin-top:2px;opacity:.9">면접 후기 참여 · 본인 발급 서류 내려받기</div></div>';
+    + '<div style="font-size:.85em;margin-top:2px;opacity:.9">융합전공 이수 내역 확인 · 면접 후기 참여 · 본인 발급 서류 내려받기</div></div>';
   document.getElementById('injeCard').before(b);
 }
 
 function _admPrevApply(sid) {
-  _admPrevSid = sid;
+  _admPrevSid = sid; _doneFor = null;
   _admPrevAlSet([]);
   _admPrevSync(sid);
   const who = _admRosterFind(sid);
