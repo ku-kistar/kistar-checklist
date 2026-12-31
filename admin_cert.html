@@ -250,7 +250,7 @@ details.more summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--a
       <label class="btn">직인 바꾸기<input type="file" accept="image/png,image/jpeg" id="sealFile" style="display:none" onchange="uploadSeal(this)"></label>
     </div>
     <div class="note">· 영문 교과목명·학과명은 사업단 번역입니다(pg_rules.js COURSE_EN · DEPT_EN). 공식 영문명이 정해지면 그 표만 고치고 PDF를 다시 만듭니다.<br>
-      · 지원사업 영문 표기 「Advanced Industry Specialized University Program (Semiconductor)」는 KIAT 확인 전 임시 표기입니다.<br>
+      · 지원사업 영문 표기 「Semiconductor-Specialized University Support Project」는 교육부 영문 보도자료(2023. 6. 14.) 명칭입니다.<br>
       · 성적은 넣지 않습니다(사업단 자체 이수증). 학적부·성적증명서에는 기재되지 않는다는 안내가 뒷면에 들어갑니다.</div>
   </div>
 </div>
@@ -561,7 +561,7 @@ function pageHtml(rec,lang,side,qr){
   const I=CERT_INFO[rec.code3], ko=lang==='ko', no=esc(rec.no), cs=rec.courses||[];
   const foot=`<div class="abs" style="left:96px;top:968px;width:602px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #C9B9B9;padding-top:14px">
     <img src="cert_assets/${ko?'lockup.png':'lockup_en.png'}" style="width:${ko?210:220}px">
-    <div class="sans" style="font-size:11.5px;line-height:1.55;color:#333;text-align:right">${ko?'교육부 · 한국산업기술진흥원(KIAT)<br>첨단산업특성화대학지원사업(반도체)':'Supported by the Ministry of Education and KIAT<br>Advanced Industry Specialized University Program (Semiconductor)'}</div></div>`;
+    <div class="sans" style="font-size:11.5px;line-height:1.55;color:#333;text-align:right">${ko?'교육부 · 한국산업기술진흥원(KIAT)<br>첨단산업특성화대학지원사업(반도체)':'Supported by the Ministry of Education and KIAT<br>Semiconductor-Specialized University Support Project'}</div></div>`;
   const seal=SEAL?`<img src="${SEAL}" class="abs" style="left:${ko?600:566}px;top:${ko?862:858}px;width:${ko?96:92}px;opacity:.92">`:'';
   if(side==='front'){
     let h='<img src="cert_assets/symbol.png" class="abs" style="left:197px;top:350px;width:400px;opacity:.05"><div class="abs" style="left:0;top:0;width:794px;padding:96px 110px 0">';
@@ -607,7 +607,7 @@ ${!ko&&hasS?'<div style="margin-top:8px;font-size:12px;color:#555">* Term S = Su
 <div class="sans" style="margin-top:${ko?34:20}px;display:flex;gap:22px;align-items:center;border:1px solid #C9B9B9;padding:16px 18px">
 ${qr?`<img src="${qr}" style="width:104px;height:104px;image-rendering:pixelated">`:'<div style="width:104px;height:104px;border:1px dashed #bbb;display:flex;align-items:center;justify-content:center;font-size:11px;color:#999;text-align:center">QR<br>(발급 후)</div>'}
 <div style="font-size:13px;line-height:1.75;color:#222">${ko?'<b style="font-size:14px">진위 확인</b><br>휴대폰으로 QR을 찍으면 사업단 확인 페이지에서 발급 여부와 과정명을 확인할 수 있습니다.<br>확인 문의 : 차세대AI반도체특성화대학사업단 · 02-3290-4988 · kistar.korea.ac.kr':'<b style="font-size:14px">Verification</b><br>Scan the QR code to confirm the issuance and program of this certificate on the KI-STAR Center verification page.<br>Inquiries : KI-STAR Center, Korea University · +82-2-3290-4988 · kistar.korea.ac.kr'}</div></div>
-<div class="sans" style="margin-top:22px;font-size:12px;line-height:1.7;color:#444">${ko?'본 증서는 첨단산업특성화대학지원사업(반도체)의 일환으로 사업단이 자체 인증하여 발급하는 것으로, 고려대학교 학적부 및 성적증명서에는 기재되지 않습니다.':'This certificate is issued by the KI-STAR Center under the Advanced Industry Specialized University Program (Semiconductor). It is not recorded on the official academic transcript of Korea University.'}</div>
+<div class="sans" style="margin-top:22px;font-size:12px;line-height:1.7;color:#444">${ko?'본 증서는 첨단산업특성화대학지원사업(반도체)의 일환으로 사업단이 자체 인증하여 발급하는 것으로, 고려대학교 학적부 및 성적증명서에는 기재되지 않습니다.':'This certificate is issued by the KI-STAR Center under the Semiconductor-Specialized University Support Project. It is not recorded on the official academic transcript of Korea University.'}</div>
 <div style="margin-top:${ko?26:12}px;text-align:center"><img src="cert_assets/${ko?'lockup.png':'lockup_en.png'}" style="width:200px"></div></div>`;
 }
 // 테두리 — 앞면은 물결 무늬(위조 방지 느낌), 뒷면은 두 줄. canvas 로 그려 PDF 변환에서도 그대로 나온다
