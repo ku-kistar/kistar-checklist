@@ -54,18 +54,20 @@ function done(r){
   else fail();
 }
 function fail(){ show('w','확인하지 못했습니다. 잠시 뒤 다시 눌러 주세요.','Could not verify. Please try again.',null,true); }
-function run(){
+function run(again){   // again=true 면 자동으로 다시 보낸 것 — 실패하면 1번만 저절로 다시 확인한다
+  const miss=()=>{ if(again===true) fail(); else setTimeout(()=>run(true),1200); };
   if(!no||!k) return show('','증서 뒷면의 QR로 열어 주세요.','Please open this page with the QR code on the certificate.');
   show('','확인 중','Checking');
   const cb='cv_'+Math.random().toString(36).slice(2), s=document.createElement('script');
-  const t=setTimeout(()=>{ end(); fail(); },30000);
+  s.crossOrigin='anonymous';   // 구글 계정이 여러 개인 휴대폰에서도 정상 (2026-12-31, 마스터 T63 규칙)
+  const t=setTimeout(()=>{ end(); miss(); },20000);
   function end(){ clearTimeout(t); delete window[cb]; s.remove(); }
   window[cb]=r=>{ end(); done(r||{}); };
-  s.onerror=()=>{ end(); fail(); };
+  s.onerror=()=>{ end(); miss(); };
   s.src=EXEC_URL+'?action=verifyCert&no='+encodeURIComponent(no)+'&k='+encodeURIComponent(k)+'&callback='+cb;
   document.head.appendChild(s);
 }
-$('re').onclick=run; run();
+$('re').onclick=()=>run(); run();
 </script>
 </body>
 </html>
