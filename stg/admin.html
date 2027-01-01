@@ -363,7 +363,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
 if(window.matchMedia&&matchMedia('(max-width:700px)').matches){var _fc=document.getElementById('floatCard');if(_fc)_fc.classList.remove('open');}</script>
 <script src="course_map.js?v=1209b"></script><!-- ★ 2026-12-02 T208 학수번호 연결표 한 벌 -->
 <script>
-const EXEC_URL = 'https://stg-blocked.invalid/exec';
+const EXEC_URL = (localStorage.getItem('kistar_stg_ck')||'https://stg-blocked.invalid/exec');
 
 // ── 접근 권한 체크 (서버사이드 재검증) ──
 const HUB_URL = (localStorage.getItem('kistar_stg_hub')||'https://stg-not-set.invalid/exec');

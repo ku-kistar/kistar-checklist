@@ -929,8 +929,8 @@ function myView(dept) {
     var birth = '';
     if (!isPreview) {
       birth = String((auth && (auth.birth || auth.birthDate)) || '').replace(/[^0-9]/g, '');
-      if (birth.length !== 8 && a2 && String(a2.studentId) === sid) birth = String(a2.birth || '').replace(/[^0-9]/g, '');
-      if (birth.length !== 8) {
+      if (birth.length !== 8 && birth.length !== 20 && a2 && String(a2.studentId) === sid) birth = String(a2.birth || '').replace(/[^0-9]/g, '');
+      if (birth.length !== 8 && birth.length !== 20) {
         if (otherDept) return;
         var n = el('div', 'kv-note', '');
         n.appendChild(document.createTextNode('사업단이 성적으로 확인한 이수 내역을 보려면 '));
