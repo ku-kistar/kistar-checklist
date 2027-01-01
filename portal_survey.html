@@ -158,7 +158,7 @@ body{font-family:'Noto Sans KR','Malgun Gothic','맑은 고딕',-apple-system,Bl
 .auth-btn:hover{opacity:.88}
 .auth-btn:disabled{opacity:.5;cursor:default}
 .auth-msg{margin-top:.9rem;font-size:12px;text-align:center;min-height:18px;white-space:pre-line;line-height:1.7;word-break:keep-all}
-/* ★ 2026-10-08 T40 — 관리자 로그인 전환 */
+/* 로그인 창 아래 작은 글씨 버튼 — 지금은 안 쓰고, 학생 비밀번호(T214) 「비밀번호를 잊었어요」가 쓴다 */
 .auth-mode{display:block;margin:.6rem auto 0;padding:6px 10px;background:none;border:none;font:inherit;font-size:11.5px;color:rgba(255,255,255,.38);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:32px}
 .auth-mode:hover{color:rgba(255,255,255,.7)}
 .auth-msg.error{color:#f08070}
@@ -799,7 +799,7 @@ body.alumni #checklist-link,body.alumni .main-msg,body.alumni .notice-section,bo
       </svg>
     </div>
     <div class="auth-title">KI-STAR 융합전공 데이터 허브</div>
-    <div class="auth-sub">접속을 위해 학번과 생년월일을 입력해주세요<br>교직원은 교번과 생년월일을 입력하세요</div>
+    <div class="auth-sub">학번과 생년월일을 입력해주세요<br>교직원은 교번을 입력하세요</div>
     <div class="auth-field">
       <label>학번 / 교번</label>
       <input type="text" id="auth-id" placeholder="학번 또는 교번 입력" maxlength="20" inputmode="text" autocomplete="off">
@@ -816,7 +816,6 @@ body.alumni #checklist-link,body.alumni .main-msg,body.alumni .notice-section,bo
     </div>
     <button class="auth-btn" id="auth-btn" onclick="doAuth()">확인</button>
     <div class="auth-msg" id="auth-msg"></div>
-    <button type="button" class="auth-mode" id="auth-mode" onclick="toggleAdminMode()" style="display:none">관리자 로그인 (비밀번호)</button>
   </div>
 </div>
 
@@ -1760,11 +1759,13 @@ function doAuth() {
   const birth = document.getElementById('auth-birth').value.trim();
   const btn   = document.getElementById('auth-btn');
   if (btn.disabled) return;   // ★ 2026-12-02 T208 — 「확인 중」에 Enter 를 또 눌러도 다시 보내지 않는다 (연타로 5회 잠금·접속기록 중복 방지)
-  if (!sid || !birth) { showMsg('error', _authAdminMode ? '학번과 비밀번호를 모두 입력해주세요.' : '학번과 생년월일을 모두 입력해주세요.'); return; }
-  // ★ T40 — 학생 칸에 숫자 8자리가 아닌 값(문자 포함 또는 8자 초과)이 들어오면 관리자 비밀번호로 확인한다
-  const _pwTry = !_authAdminMode && !/^\d{0,8}$/.test(birth);
+  // ★ 2027-01-01 로그인 창 하나 — 학번·교번을 보고 학생/관리자를 가린다 (따로 고르는 버튼 없음)
+  _authFieldFor(sid);
+  if (!sid || !birth) { showMsg('error', _authStaff ? '교번과 비밀번호를 모두 입력해주세요.' : '학번과 생년월일을 모두 입력해주세요.'); return; }
+  const _digits8 = /^\d{8}$/.test(birth);
+  const _pwTry = _authStaff || !/^\d{0,8}$/.test(birth);   // 교번이거나, 숫자 8자리가 아닌 값(문자 포함·8자 초과)이면 비밀번호로 확인한다
   // ★ 2026-12-14 — 생년월일은 8자리만 받는다
-  if (!_authAdminMode && !_pwTry && birth.length !== 8) { showMsg('error','생년월일은 8자리 숫자로 입력해주세요. (예: 20010315)'); return; }
+  if (!_pwTry && !_digits8) { showMsg('error','생년월일은 8자리 숫자로 입력해주세요. (예: 20010315)'); return; }
   btn.disabled = true;
   showMsg('loading','확인 중...');
   const cbName = 'authCb_' + Date.now();
@@ -1788,39 +1789,48 @@ function doAuth() {
       showMsg('loading', result.message || '새 비밀번호로 바꿔 주세요.');
       btn.disabled = false;
       openPwModal({ sid: sid, old: birth });
-    } else if (!_authAdminMode && result && result.status === 'fail' && /관리자 계정입니다/.test(result.message || '')) {
-      // ★ T40 — 관리자 학번을 학생 칸에 넣으면 비밀번호 칸으로 바꿔 준다 (학생에게는 버튼이 안 보인다)
-      _showAdminModeLink();
-      toggleAdminMode();
-      document.getElementById('auth-id').value = sid;
+    } else if (!_pwTry && result && result.status === 'fail' && /관리자 계정입니다/.test(result.message || '')) {
+      // ★ T40 — 교번 형식(숫자 6자리)이 아닌 관리자 계정. 칸을 비밀번호로 바꿔 준다
+      _authStaffSid = sid; _authFieldFor(sid);
+      document.getElementById('auth-birth').value = '';
       showMsg('loading', '관리자 계정입니다 — 비밀번호를 입력하세요.');
       btn.disabled = false;
     } else {
-      showMsg('error', _pwTry ? '생년월일은 8자리 숫자로 입력해주세요. 관리자는 비밀번호를 다시 확인하세요.'
-                       : (result && result.status === 'fail' && result.message && (_authAdminMode || /관리자|잠겼|설문 기간/.test(result.message))) ? result.message   /* ★ 2026-12-14 설문 기간 밖 교류생·타과생 안내 */
-                       : (_authAdminMode ? '학번 또는 비밀번호가 맞지 않습니다.' : '학번 또는 생년월일이 일치하지 않습니다.'));
+      const _m = (result && result.status === 'fail' && result.message) || '';
+      showMsg('error', /관리자 계정입니다/.test(_m) ? '교번 또는 비밀번호가 맞지 않습니다.'
+                       : /관리자|잠겼|잠겨|잠시 후|설정되지|설문 기간/.test(_m) ? _m   /* ★ 2026-12-14 설문 기간 밖 교류생·타과생 안내 */
+                       : _authStaff ? '교번 또는 비밀번호가 맞지 않습니다.'
+                       : _pwTry ? '생년월일은 8자리 숫자로 입력해주세요. 관리자는 비밀번호를 다시 확인하세요.'
+                       : '학번 또는 생년월일이 일치하지 않습니다.');
       btn.disabled = false;
     }
   };
-  if (_authAdminMode || _pwTry) {   // ★ 2026-10-08 T40 — 관리자 비밀번호는 POST 로만 보낸다 (주소에 남지 않게)
+  const _byBirth = function () {
+    const script = document.createElement('script'); script.crossOrigin = 'anonymous';   // 구글 계정 여러 개여도 정상 (2026-10-13)
+    script.id = cbName + '_script';
+    script.src = EXEC_URL + '?action=verify&studentId=' + encodeURIComponent(sid) + '&birthDate=' + encodeURIComponent(birth) +
+      '&userAgent=' + encodeURIComponent(navigator.userAgent || '') + '&callback=' + cbName;   // ★ 접속기록 브라우저정보 (2026-10-06)
+    document.head.appendChild(script);
+  };
+  if (_pwTry) {   // ★ 2026-10-08 T40 — 관리자 비밀번호는 POST 로만 보낸다 (주소에 남지 않게)
     const body = new URLSearchParams({ action: 'adminLogin', studentId: sid, password: birth, deviceId: _admDev(), userAgent: navigator.userAgent || '' });
     fetch(EXEC_URL, { method: 'POST', body: body })
       .then(function (r) { return r.json(); })
-      .then(function (res) { if (window[cbName]) window[cbName](res); })
-      .catch(function () { clearTimeout(loginTO); delete window[cbName]; showMsg('error', '네트워크 오류가 발생했습니다. 다시 시도해주세요.'); btn.disabled = false; });
+      .then(function (res) {
+        if (!window[cbName]) return;
+        // 「관리자」 탭에 없는 교직원은 교번 + 생년월일 — 비밀번호로 안 맞고 숫자 8자리면 생년월일로 한 번 더 확인한다
+        if (_digits8 && res && res.status === 'fail' && res.message === '학번 또는 비밀번호가 맞지 않습니다.') { _byBirth(); return; }
+        window[cbName](res);
+      })
+      .catch(function () { clearTimeout(loginTO); clearTimeout(_slowMsg); delete window[cbName]; showMsg('error', '네트워크 오류가 발생했습니다. 다시 시도해주세요.'); btn.disabled = false; });
     return;
   }
-  const script = document.createElement('script'); script.crossOrigin = 'anonymous';   // 구글 계정 여러 개여도 정상 (2026-10-13)
-  script.id = cbName + '_script';
-  script.src = EXEC_URL + '?action=verify&studentId=' + encodeURIComponent(sid) + '&birthDate=' + encodeURIComponent(birth) +
-    '&userAgent=' + encodeURIComponent(navigator.userAgent || '') + '&callback=' + cbName;   // ★ 접속기록 브라우저정보 (2026-10-06)
-  document.head.appendChild(script);
+  _byBirth();
 }
 
 /** 로그인 성공 처리 — 학생·관리자 공통 (2026-10-20 T96: 비밀번호 변경 뒤에도 같은 처리) */
 function _finishLogin(result, sid, birth) {
       showMsg('success', result.name + '님, 환영합니다!');
-      if (result.token) { try { localStorage.setItem('kistar_admin_device', '1'); } catch (e) {} }   // ★ T40 — 이 기기는 관리자 로그인 링크를 보인다
       localStorage.setItem(AUTH_KEY, JSON.stringify({
         name: result.name, dept: result.dept, studentId: sid,
         birth: result.token || birth,       // ★ 관리자 = 출입증(24자리) · 학생 = 생년월일 (2026-10-08 T40)
@@ -1934,7 +1944,7 @@ function doLogout() {
   document.getElementById('auth-overlay').classList.remove('hidden');
   document.getElementById('user-bar').style.display = 'none';
   document.getElementById('notice-banner').classList.remove('show');
-  document.getElementById('auth-id').value = '';
+  document.getElementById('auth-id').value = ''; _authFieldFor('');
   document.getElementById('auth-birth').value = '';
   document.getElementById('auth-msg').textContent = '';
   document.getElementById('auth-btn').disabled = false;
@@ -2051,25 +2061,21 @@ function showUserBar() {
   }
 }
 
-// ★ 2026-10-08 T40 — 관리자·직원은 학번 + 비밀번호. 학생 칸(숫자 8자리)은 그대로 둔다
-let _authAdminMode = false;
-function toggleAdminMode() {
-  _authAdminMode = !_authAdminMode;
+// ★ 2027-01-01 로그인 창 하나 — 교번(숫자 6자리)을 적으면 아래 칸이 비밀번호 칸(문자 자판)으로 바뀐다.
+//   학번이면 생년월일 칸(숫자 자판) 그대로. 전에 있던 「관리자 로그인 (비밀번호)」 버튼은 없앴다. 실제 확인은 서버가 한다
+let _authStaff = false, _authStaffSid = '';
+function _authFieldFor(sid) {
+  const on = /^\d{6}$/.test(sid) || (!!sid && sid === _authStaffSid);
+  if (on === _authStaff) return;
+  _authStaff = on;
   const inp = document.getElementById('auth-birth');
-  document.getElementById('auth-birth-label').textContent = _authAdminMode ? '비밀번호' : '생년월일 8자리';
-  document.getElementById('auth-mode').textContent = _authAdminMode ? '학생 로그인 (생년월일)' : '관리자 로그인 (비밀번호)';
-  if (_authAdminMode) { inp.removeAttribute('maxlength'); inp.setAttribute('inputmode', 'text'); inp.placeholder = '관리자 비밀번호'; }
-  else { inp.setAttribute('inputmode', 'numeric'); inp.placeholder = '예: 20010315'; }
-  inp.value = ''; inp.focus();
-  document.getElementById('auth-msg').textContent = '';
+  document.getElementById('auth-birth-label').textContent = on ? '비밀번호 또는 생년월일 8자리' : '생년월일 8자리';
+  inp.setAttribute('inputmode', on ? 'text' : 'numeric');
+  inp.placeholder = on ? '관리자는 비밀번호' : '예: 20010315';
 }
-/** 관리자 로그인 링크 — 학생에게는 숨긴다. 주소에 ?admin 이 있거나 관리자로 로그인했던 기기만 보인다 */
-function _showAdminModeLink() { const b = document.getElementById('auth-mode'); if (b) b.style.display = 'block'; }
-(function () {
-  try {
-    if (/[?&]admin\b/.test(location.search) || localStorage.getItem('kistar_admin_device') === '1') _showAdminModeLink();
-  } catch (e) {}
-})();
+['change', 'blur'].forEach(function (ev) {
+  document.getElementById('auth-id').addEventListener(ev, function () { _authFieldFor(this.value.trim()); });
+});
 /** 관리자 화면 권한 — perms 가 없으면(예전 로그인) 전체로 본다. 서버가 다시 확인하므로 화면 표시용 */
 function _admCan(auth, key) {
   if (!auth || !auth.isAdmin) return false;

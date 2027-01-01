@@ -145,7 +145,7 @@ body{font-family:'Noto Sans KR','Malgun Gothic',sans-serif;background:var(--navy
     <div class="tmp-title" id="tmpTitle">임시 비밀번호</div>
     <div class="tmp-pw"><code id="tmpPw"></code><button class="btn" type="button" onclick="copyTmp()" id="copyBtn">복사</button></div>
     <div class="note">
-      직원에게 <b>교번과 이 임시 비밀번호</b>를 전달하세요. 데이터허브 대문 → 「관리자 로그인 (비밀번호)」으로 들어가면 <b>새 비밀번호를 정하는 창</b>이 먼저 뜹니다.<br>
+      직원에게 <b>교번과 이 임시 비밀번호</b>를 전달하세요. 데이터허브 대문 로그인 창에 그대로 넣으면 <b>새 비밀번호를 정하는 창</b>이 먼저 뜹니다.<br>
       이 상자를 닫거나 새로고침하면 <b>다시 볼 수 없습니다</b>. 잃어버리면 다시 초기화하면 됩니다.
     </div>
     <div class="form-foot"><button class="btn" type="button" onclick="hideTmp()">전달했습니다 · 닫기</button></div>
@@ -419,7 +419,7 @@ function copyTmp() {
 /* ── 시작 ── */
 (function () {
   AUTH = getAuth();
-  if (!AUTH) return gate('관리자 출입증이 없거나 만료되었습니다.<br>데이터허브 대문에서 「관리자 로그인 (비밀번호)」으로 다시 로그인해 주세요.');
+  if (!AUTH) return gate('관리자 출입증이 없거나 만료되었습니다.<br>데이터허브 대문에서 교번과 비밀번호로 다시 로그인해 주세요.');
   const p = AUTH.perms;
   if (p && p.length && p.indexOf('전체') < 0) return gate('권한 관리는 「전체」 권한자만 쓸 수 있습니다.');
   document.getElementById('topUser').textContent = (AUTH.name || '') + '님';
