@@ -3275,14 +3275,20 @@ function _t3Dd(x) {
   return _t3Md(x.dday);
 }
 
+/* ★ 2027-01-01 작업현황 번호(T+숫자)는 화면에 보이지 않는다 (Jenny) — 번호는 「이어서 하기」 복사 글에만 남긴다 */
+function _noT(s) {
+  return String(s == null ? '' : s)
+    .replace(/\bT\d{2,3}\b(?:\s*[·,~]\s*T\d{2,3}\b)*(?:(?:으로|에서|과|와|의|는|은|에|로)(?=\s))?/g, '')
+    .replace(/\(\s*\)/g, '').replace(/ {2,}/g, ' ').replace(/^[ ·—]+|[ ·—]+$/gm, '').trim();
+}
 /* 서버 todo + 자동 경보(서류 미제출 · 학기 확정)를 한 목록으로 */
 function _t3Build(items, work) {
   const L = [];
   (work.todo || []).forEach(function (t) {
     L.push({ kind: t.src === 'cal' ? 'cal' : (t.src === 'rep' ? 'rep' : 'work'), key: _t3Key(t),
-      id: t.id || '', calId: t.calId || '', rep: t.rep || '', links: t.links || [], title: t.title, short: t.short || t.title, area: t.area || '',
+      id: t.id || '', calId: t.calId || '', rep: t.rep || '', links: t.links || [], title: _noT(t.title), short: _noT(t.short || t.title), area: t.area || '',
       status: t.status || '', dday: t.dday, ymd: t.ymd || (t.dday !== null && t.dday !== undefined ? _t2Ymd(t.dday) : ''),
-      next: t.next || '', sec: t.sec, waitDays: t.waitDays, nudge: !!t.nudge,
+      next: _noT(t.next), sec: t.sec, waitDays: t.waitDays, nudge: !!t.nudge,
       work: (work.all || []).filter(function (w) { return w.id === t.id; })[0] || null });
   });
   const hid = _t2Hidden();
@@ -3336,7 +3342,7 @@ function _t3Row(x, hot) {
     : '<button type="button" class="t2-ck" aria-label="완료" title="완료" onclick="event.stopPropagation();_t3Check(' + i + ')"></button>';
   let more = '';
   if (exp) {
-    const meta = [x.area, x.status, x.id].filter(Boolean).join(' · ');
+    const meta = [x.area, x.status].filter(Boolean).join(' · ');
     more = '<div class="t3-more">' +
       (x.short !== x.title ? '<div class="t3-full">' + _todoEsc(x.title) + '</div>' : '') +
       (meta ? '<div class="t3-meta">' + _todoEsc(meta) + '</div>' : '') +
