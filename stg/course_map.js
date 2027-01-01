@@ -1144,6 +1144,14 @@ function _render(dept, r, ctx) {
     var proCodes = rec.codes.concat(nowCodes);
     Object.keys(plan).forEach(function (id) { var cs = codesOf(dept, id); if (cs.length) proCodes.push(cs[0]); });
     var pro = judge(dept, proCodes);
+    // ★ 2027-01-01 수강 중·계획 과목이 실제로 학점을 늘리는지 하나씩 더해 본다.
+    //   pro 는 처음부터 다시 배정하므로, 이미 확인된 과목을 밀어내고 자리를 차지한 과목은 합계가 그대로인데도 'checked' 로 나온다 (예: 학부인정 6학점이 찬 뒤의 공학수학Ⅱ)
+    var gain = {}, acc = rec.codes.slice(), accT = conf.total;
+    var byPro = function (x, y) { return (pro.state[x] === 'taken' ? 1 : 0) - (pro.state[y] === 'taken' ? 1 : 0); };
+    Object.keys(nowCell).filter(function (id) { return !okCell[id]; }).sort(byPro).concat(Object.keys(plan).sort(byPro)).forEach(function (id) {
+      var cs = codesOf(dept, id); if (!cs.length) return;
+      acc.push(cs[0]); var t = judge(dept, acc).total; gain[id] = t - accT; accT = t;
+    });
     Object.keys(map).forEach(function (id) {
       var row = map[id];
       row.classList.remove('kv-ok', 'kv-now', 'kv-over', 'kv-plan'); row.removeAttribute('data-kv-area');
@@ -1164,10 +1172,10 @@ function _render(dept, r, ctx) {
           tagOf('plan', (pro.gdFree[id] || pro.state[id] === 'auto-free') ? '계획대로면 자유이수로 반영' : '계획대로면 학점 반영');
       } else if (nowCell[id]) {
         row.classList.add('kv-now');
-        tagOf('now', '수강 중' + ((pro.state[id] === 'auto-free' || pro.gdFree[id]) ? ' · 자유이수로 반영 예정' : (pro.state[id] === 'taken' ? ' · 학점 미반영 예정' : '')));
+        tagOf('now', '수강 중' + (gain[id] === 0 ? ' · 학점 미반영 예정' : ((pro.state[id] === 'auto-free' || pro.gdFree[id]) ? ' · 자유이수로 반영 예정' : '')));
       } else if (plan[id]) {
         row.classList.add('kv-plan');
-        tagOf('plan', '계획' + ((pro.state[id] === 'auto-free' || pro.gdFree[id]) ? ' · 자유이수로 반영' : (pro.state[id] === 'taken' ? ' · 학점 미반영 (' + (pro.why[id] || '상한 초과') + ')' : '')));
+        tagOf('plan', '계획' + (gain[id] === 0 ? ' · 학점 미반영 (' + (pro.why[id] || '상한 초과') + ')' : ((pro.state[id] === 'auto-free' || pro.gdFree[id]) ? ' · 자유이수로 반영' : '')));
       }
     });
     // 자유이수 칸 위 안내 — 다른 영역에서 자유이수로 넘어온 과목(공동운영 초과 실습·패키징·반도체재료)
@@ -1178,7 +1186,7 @@ function _render(dept, r, ctx) {
       var mv = function (res, ids) { return ids.filter(function (id) { return res.state[id] === 'auto-free' || res.gdFree[id]; }); };
       var cn = function (id) { return (cells(dept).filter(function (c) { return c.id === id; })[0] || {}).name; };
       var a1 = mv(conf, Object.keys(map)).map(cn);
-      var a2 = mv(pro, Object.keys(map)).filter(function (id) { return !(conf.state[id] === 'auto-free' || conf.gdFree[id]); }).map(cn);
+      var a2 = mv(pro, Object.keys(map)).filter(function (id) { return !(conf.state[id] === 'auto-free' || conf.gdFree[id]) && gain[id] !== 0; }).map(cn);
       fn.textContent = (a1.length ? '다른 영역에서 자유이수로 넘어와 인정된 과목: ' + a1.join(', ') + '. ' : '') +
                        (a2.length ? '수강 중·계획까지 더하면 자유이수로 계산될 과목: ' + a2.join(', ') + '.' : '');
       fn.style.display = (a1.length || a2.length) ? '' : 'none';
