@@ -63,19 +63,41 @@ function done(r){
   else if(r.result==='notissued') show('w','아직 발급되지 않은 번호입니다.','This certificate has not been issued.');
   else if(r.result==='locked') show('w','확인 시도가 많아 잠시 멈췄습니다. 10분 뒤 다시 확인해 주세요.','Too many attempts. Please try again in 10 minutes.');
   else if(r.result==='notfound') show('no','일치하는 증서가 없습니다.','No matching certificate was found.');
-  else fail();
+  else fail(['R']);
 }
-function fail(){ show('w','확인하지 못했습니다. 잠시 뒤 다시 눌러 주세요.','Could not verify. Please try again.',null,true); }
-function run(){
+// 요청이 실패하면 방법을 바꿔 가며 3번까지 보낸다: 쿠키 없이 → 쿠키 있이 → 쿠키 없이.
+//   쿠키 없이 = 구글 계정이 여러 개인 휴대폰에서 계정 선택 화면으로 빠지지 않게 (마스터 T63 규칙)
+// 모두 실패하면 화면 아래에 오류 코드를 적는다: N 연결 실패 · T 응답 없음 · S 서버 오류, 숫자는 걸린 초
+const VER='1231b';
+let busy=false;
+function ask(anon,ms){
+  return new Promise(res=>{
+    const cb='cv_'+Math.random().toString(36).slice(2), s=document.createElement('script'), t0=Date.now();
+    const end=(c,r)=>{ clearTimeout(t); window[cb]=()=>{}; s.remove(); res({c:c+Math.round((Date.now()-t0)/1000),r}); };
+    const t=setTimeout(()=>end('T'),ms);
+    window[cb]=r=>(r&&r.result&&r.result!=='error')?end('',r):end('S');
+    s.onerror=()=>end('N');
+    if(anon) s.crossOrigin='anonymous';
+    s.src=EXEC_URL+'?action=verifyCert&no='+encodeURIComponent(no)+'&k='+encodeURIComponent(k)+'&callback='+cb;
+    document.head.appendChild(s);
+  });
+}
+function fail(codes){
+  show('w','확인하지 못했습니다. 잠시 뒤 다시 눌러 주세요.','Could not verify. Please try again.',null,true);
+  const e=document.createElement('small'); e.textContent='오류 코드 '+VER+' · '+codes.join(' '); $('st').appendChild(e);
+}
+async function run(){
   if(!no||!k) return show('','증서 뒷면의 QR로 열어 주세요.','Please open this page with the QR code on the certificate.');
+  if(busy) return; busy=true;
   show('','확인 중','Checking');
-  const cb='cv_'+Math.random().toString(36).slice(2), s=document.createElement('script');
-  const t=setTimeout(()=>{ end(); fail(); },30000);
-  function end(){ clearTimeout(t); delete window[cb]; s.remove(); }
-  window[cb]=r=>{ end(); done(r||{}); };
-  s.onerror=()=>{ end(); fail(); };
-  s.src=EXEC_URL+'?action=verifyCert&no='+encodeURIComponent(no)+'&k='+encodeURIComponent(k)+'&callback='+cb;
-  document.head.appendChild(s);
+  const codes=[];
+  for(const anon of [true,false,true]){
+    const a=await ask(anon,20000);
+    if(a.r){ busy=false; return done(a.r); }
+    codes.push(a.c);
+    await new Promise(r=>setTimeout(r,800));
+  }
+  busy=false; fail(codes);
 }
 $('re').onclick=run; run();
 </script>
