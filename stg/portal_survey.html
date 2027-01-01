@@ -811,13 +811,13 @@ body.alumni #checklist-link,body.alumni .main-msg,body.alumni .notice-section,bo
       </svg>
     </div>
     <div class="auth-title">KI-STAR 융합전공 데이터 허브</div>
-    <div class="auth-sub">학번과 생년월일을 입력해주세요<br>교직원은 교번을 입력하세요</div>
+    <div class="auth-sub">접속을 위해 학번과 생년월일을 입력해주세요<br>교직원은 교번과 생년월일을 입력하세요</div>
     <div class="auth-field">
       <label>학번 / 교번</label>
       <input type="text" id="auth-id" placeholder="학번 또는 교번 입력" maxlength="20" inputmode="text" autocomplete="off">
     </div>
     <div class="auth-field">
-      <label id="auth-birth-label">생년월일 8자리</label>
+      <label>생년월일 8자리</label>
       <div class="pw-wrap">
         <input type="password" id="auth-birth" placeholder="예: 20010315" inputmode="numeric">
         <button class="pw-toggle" type="button" onclick="togglePw()">
@@ -1802,7 +1802,7 @@ function doAuth() {
       btn.disabled = false;
       openPwModal({ sid: sid, old: birth });
     } else if (!_pwTry && result && result.status === 'fail' && /관리자 계정입니다/.test(result.message || '')) {
-      // ★ T40 — 교번 형식(숫자 6자리)이 아닌 관리자 계정. 칸을 비밀번호로 바꿔 준다
+      // ★ T40 — 교번 형식(숫자 6자리)이 아닌 관리자 계정. 다음 입력부터 비밀번호로 확인한다
       _authStaffSid = sid; _authFieldFor(sid);
       document.getElementById('auth-birth').value = '';
       showMsg('loading', '관리자 계정입니다 — 비밀번호를 입력하세요.');
@@ -2073,17 +2073,14 @@ function showUserBar() {
   }
 }
 
-// ★ 2027-01-01 로그인 창 하나 — 교번(숫자 6자리)을 적으면 아래 칸이 비밀번호 칸(문자 자판)으로 바뀐다.
-//   학번이면 생년월일 칸(숫자 자판) 그대로. 전에 있던 「관리자 로그인 (비밀번호)」 버튼은 없앴다. 실제 확인은 서버가 한다
+// ★ 2027-01-01 로그인 창 하나 (Jenny) — 화면은 학생·관리자 모두 똑같다. 글자·칸을 번호에 따라 바꾸지 말 것.
+//   교번(숫자 6자리)이면 비밀번호로 확인하고, 휴대폰 자판만 문자 자판으로 연다. 전에 있던 「관리자 로그인 (비밀번호)」 버튼은 없앴다. 실제 확인은 서버가 한다
 let _authStaff = false, _authStaffSid = '';
 function _authFieldFor(sid) {
   const on = /^\d{6}$/.test(sid) || (!!sid && sid === _authStaffSid);
   if (on === _authStaff) return;
   _authStaff = on;
-  const inp = document.getElementById('auth-birth');
-  document.getElementById('auth-birth-label').textContent = on ? '비밀번호 또는 생년월일 8자리' : '생년월일 8자리';
-  inp.setAttribute('inputmode', on ? 'text' : 'numeric');
-  inp.placeholder = on ? '관리자는 비밀번호' : '예: 20010315';
+  document.getElementById('auth-birth').setAttribute('inputmode', on ? 'text' : 'numeric');
 }
 ['change', 'blur'].forEach(function (ev) {
   document.getElementById('auth-id').addEventListener(ev, function () { _authFieldFor(this.value.trim()); });
