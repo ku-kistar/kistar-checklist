@@ -184,7 +184,9 @@ body{font-family:'Noto Sans KR','Malgun Gothic','맑은 고딕',-apple-system,Bl
 .pw-btn:hover{background:rgba(14,165,233,.15);border-color:rgba(14,165,233,.45);color:#7dd3fc}
 #pw-modal{display:none;position:fixed;inset:0;z-index:10000;background:rgba(7,19,31,.86);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:1.5rem}
 #pw-modal.show{display:flex}
-#pw-modal .auth-card{background:#0f2440}
+#pw-modal .auth-card,#stp-modal .auth-card{background:#0f2440}
+#stp-modal{display:none;position:fixed;inset:0;z-index:10000;background:rgba(7,19,31,.86);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:1.5rem;overflow:auto}
+#stp-modal.show{display:flex}
 .pw-rule{font-size:11px;color:rgba(255,255,255,.42);line-height:1.7;margin:-.2rem 0 1rem}
 .pw-cancel{display:block;width:100%;margin-top:.5rem;padding:10px;background:none;border:1px solid rgba(255,255,255,.14);border-radius:8px;color:rgba(255,255,255,.55);font-size:13px;font-weight:600;font-family:inherit;cursor:pointer}
 .pw-cancel:hover{border-color:rgba(255,255,255,.3);color:#fff}
@@ -817,7 +819,7 @@ body.alumni #checklist-link,body.alumni .main-msg,body.alumni .notice-section,bo
       <input type="text" id="auth-id" placeholder="학번 또는 교번 입력" maxlength="20" inputmode="text" autocomplete="off">
     </div>
     <div class="auth-field">
-      <label>생년월일 8자리</label>
+      <label id="auth-birth-label">생년월일 8자리</label>
       <div class="pw-wrap">
         <input type="password" id="auth-birth" placeholder="예: 20010315" inputmode="numeric">
         <button class="pw-toggle" type="button" onclick="togglePw()">
@@ -828,6 +830,7 @@ body.alumni #checklist-link,body.alumni .main-msg,body.alumni .notice-section,bo
     </div>
     <button class="auth-btn" id="auth-btn" onclick="doAuth()">확인</button>
     <div class="auth-msg" id="auth-msg"></div>
+    <button type="button" class="auth-mode" id="auth-forgot" onclick="stpOpen({forgot:true})" style="display:none">비밀번호를 잊었어요</button>
   </div>
 </div>
 
@@ -852,6 +855,31 @@ body.alumni #checklist-link,body.alumni .main-msg,body.alumni .notice-section,bo
     <button class="auth-btn" id="pw-save" type="button" onclick="submitPwChange()">변경</button>
     <button class="pw-cancel" type="button" onclick="closePwModal()">취소</button>
     <div class="auth-msg" id="pw-msg"></div>
+  </div>
+</div>
+
+<!-- ★ 2026-12-26 T214 — 학생 비밀번호 만들기 · 다시 정하기 (이메일 인증번호) -->
+<div id="stp-modal" role="dialog" aria-modal="true" aria-labelledby="stp-title">
+  <div class="auth-card">
+    <div class="auth-title" id="stp-title">비밀번호 만들기</div>
+    <div class="auth-sub" id="stp-sub"></div>
+    <form id="stp-step1" onsubmit="stpSend();return false" autocomplete="off">
+      <div id="stp-who">
+        <div class="auth-field"><label for="stp-sid">학번</label><input type="text" id="stp-sid" maxlength="20" inputmode="numeric"></div>
+        <div class="auth-field"><label for="stp-birth">생년월일 8자리</label><input type="password" id="stp-birth" maxlength="8" inputmode="numeric" placeholder="예: 20010315"></div>
+      </div>
+      <button class="auth-btn" id="stp-send" type="submit">이메일로 인증번호 받기</button>
+    </form>
+    <form id="stp-step2" onsubmit="stpSave();return false" style="display:none">
+      <div class="auth-field"><label for="stp-code">인증번호 6자리</label><input type="text" id="stp-code" maxlength="6" inputmode="numeric" autocomplete="one-time-code"></div>
+      <div class="auth-field"><label for="stp-new">새 비밀번호</label><input type="password" id="stp-new" autocomplete="new-password"></div>
+      <div class="auth-field"><label for="stp-new2">새 비밀번호 확인</label><input type="password" id="stp-new2" autocomplete="new-password"></div>
+      <div class="pw-rule">8자 이상 · 영문 포함(숫자만은 안 됨) · 빈칸 없이<br>생년월일이나 학번은 쓸 수 없습니다.</div>
+      <button class="auth-btn" id="stp-save" type="submit">저장하고 로그인</button>
+      <button class="auth-mode" id="stp-resend" type="button" onclick="stpSend()">인증번호 다시 받기</button>
+    </form>
+    <button class="pw-cancel" id="stp-later" type="button" onclick="stpClose()">취소</button>
+    <div class="auth-msg" id="stp-msg"></div>
   </div>
 </div>
 
@@ -1534,6 +1562,7 @@ const CAL_GAS_URL = 'https://script.google.com/macros/s/AKfycbyvrnTLb3yBw5wu-qYH
 //   그보다 아래에서 선언하면 호출 시점에 undefined가 되어 조회가 조용히 실패한다.
 const AUTH_KEY   = 'kistar_auth_url2';
 const EXPIRE_MS  = 8 * 60 * 60 * 1000;
+const STU_PW_ON  = true;   // ★ 2026-12-26 T214 학생 비밀번호 안내 문구 — 시험용(stg)은 make_stg.py 가 켠다. 실제는 GAS 「학생비밀번호_방식」을 켤 때 함께 true
 const NOTICE_DISMISS_KEY = 'kistar_notice_2026_1_v1';
 
 // ── 관리자 미리보기 상태 ────────────────────────────────────────
@@ -1746,7 +1775,7 @@ function checkAuth() {
     if (Date.now() - auth.loginTime > EXPIRE_MS) { localStorage.removeItem(AUTH_KEY); return null; }
     if (auth.tokenExp && Date.now() > auth.tokenExp) { localStorage.removeItem(AUTH_KEY); return null; }   // ★ T40 출입증 6시간
     // ★ T39 (2026-12-06) 학생은 생년월일이 있어야 한다 — 예전 체크리스트 자동로그인(통행증) 세션은 서버가 거절하므로 다시 로그인
-    if (!auth.isAdmin && !auth.isStaff && !/^\d{5,8}$/.test(String(auth.birth || ''))) { localStorage.removeItem(AUTH_KEY); return null; }
+    if (!auth.isAdmin && !auth.isStaff && !/^(\d{5,8}|\d{20})$/.test(String(auth.birth || ''))) { localStorage.removeItem(AUTH_KEY); return null; }
     return auth;
   } catch(e) { return null; }
 }
@@ -1773,7 +1802,7 @@ function doAuth() {
   if (btn.disabled) return;   // ★ 2026-12-02 T208 — 「확인 중」에 Enter 를 또 눌러도 다시 보내지 않는다 (연타로 5회 잠금·접속기록 중복 방지)
   // ★ 2027-01-01 로그인 창 하나 — 학번·교번을 보고 학생/관리자를 가린다 (따로 고르는 버튼 없음)
   _authFieldFor(sid);
-  if (!sid || !birth) { showMsg('error', _authStaff ? '교번과 비밀번호를 모두 입력해주세요.' : '학번과 생년월일을 모두 입력해주세요.'); return; }
+  if (!sid || !birth) { showMsg('error', _authStaff ? '교번과 비밀번호를 모두 입력해주세요.' : STU_PW_ON ? '학번과 비밀번호를 모두 입력해주세요.' : '학번과 생년월일을 모두 입력해주세요.'); return; }
   const _digits8 = /^\d{8}$/.test(birth);
   const _pwTry = _authStaff || !/^\d{0,8}$/.test(birth);   // 교번이거나, 숫자 8자리가 아닌 값(문자 포함·8자 초과)이면 비밀번호로 확인한다
   // ★ 2026-12-14 — 생년월일은 8자리만 받는다
@@ -1794,7 +1823,13 @@ function doAuth() {
     delete window[cbName];
     const s = document.getElementById(cbName + '_script');
     if (s && s.parentNode) s.parentNode.removeChild(s);
-    if (result.status === 'ok') {
+    if (result.status === 'ok' && result.pwSetup) {      // ★ T214 비밀번호 만들기 권유 — 「나중에」를 누르면 그대로 로그인
+      showMsg('', ''); btn.disabled = false;
+      stpOpen({ sid: sid, birth: birth, later: function () { _finishLogin(result, sid, birth); } });
+    } else if (result.status === 'mustSet') {            // ★ T214 비밀번호를 만들어야 들어온다
+      showMsg('', ''); btn.disabled = false;
+      stpOpen({ sid: sid, birth: birth });
+    } else if (result.status === 'ok') {
       _finishLogin(result, sid, birth);
     } else if (result && result.status === 'mustChange') {
       // ★ 2026-10-20 T96 — 임시 비밀번호: 새 비밀번호로 바꿔야 출입증을 받는다
@@ -1808,8 +1843,10 @@ function doAuth() {
       showMsg('loading', '관리자 계정입니다 — 비밀번호를 입력하세요.');
       btn.disabled = false;
     } else {
+      if (result && result.needPw) _stpPwLabel();        // ★ T214
       const _m = (result && result.status === 'fail' && result.message) || '';
       showMsg('error', /관리자 계정입니다/.test(_m) ? '교번 또는 비밀번호가 맞지 않습니다.'
+                       : (_m && (STU_PW_ON || result.needPw)) ? _m        // ★ T214
                        : /관리자|잠겼|잠겨|잠시 후|설정되지|설문 기간/.test(_m) ? _m   /* ★ 2026-12-14 설문 기간 밖 교류생·타과생 안내 */
                        : _authStaff ? '교번 또는 비밀번호가 맞지 않습니다.'
                        : _pwTry ? '생년월일은 8자리 숫자로 입력해주세요. 관리자는 비밀번호를 다시 확인하세요.'
@@ -1831,7 +1868,7 @@ function doAuth() {
       .then(function (res) {
         if (!window[cbName]) return;
         // 「관리자」 탭에 없는 교직원은 교번 + 생년월일 — 비밀번호로 안 맞고 숫자 8자리면 생년월일로 한 번 더 확인한다
-        if (_digits8 && res && res.status === 'fail' && res.message === '학번 또는 비밀번호가 맞지 않습니다.') { _byBirth(); return; }
+        if (_digits8 && res && res.status === 'fail' && String(res.message || '').indexOf('학번 또는 비밀번호가 맞지 않습니다.') === 0) { _byBirth(); return; }
         window[cbName](res);
       })
       .catch(function () { clearTimeout(loginTO); clearTimeout(_slowMsg); delete window[cbName]; showMsg('error', '네트워크 오류가 발생했습니다. 다시 시도해주세요.'); btn.disabled = false; });
@@ -1845,7 +1882,7 @@ function _finishLogin(result, sid, birth) {
       showMsg('success', result.name + '님, 환영합니다!');
       localStorage.setItem(AUTH_KEY, JSON.stringify({
         name: result.name, dept: result.dept, studentId: sid,
-        birth: result.token || birth,       // ★ 관리자 = 출입증(24자리) · 학생 = 생년월일 (2026-10-08 T40)
+        birth: result.token || birth,       // ★ 관리자 = 출입증(24자리) · 학생 = 생년월일 또는 출입증(20자리 · T214)
         role: result.role || '', isAdmin: result.isAdmin || false,
         isStaff: result.isStaff || false, loginTime: Date.now(),
         affiliation: result.affiliation || 'korea',
@@ -1890,7 +1927,7 @@ function _pwRule(sid, pw, old) {   // 서버(StaffAdmin.gs _staffPwRule_)와 같
   if (pw.length < 8) return '새 비밀번호는 8자 이상이어야 합니다.';
   if (/^\d+$/.test(pw)) return '숫자만으로 된 비밀번호는 쓸 수 없습니다 — 영문을 섞어 주세요.';
   if (/\s/.test(pw)) return '비밀번호에 빈칸은 쓸 수 없습니다.';
-  if (pw === sid) return '교번과 같은 비밀번호는 쓸 수 없습니다.';
+  if (pw === sid) return '학번(교번)과 같은 비밀번호는 쓸 수 없습니다.';
   if (old && pw === old) return '지금 비밀번호와 다른 비밀번호를 입력해 주세요.';
   return '';
 }
@@ -1940,7 +1977,7 @@ function showMsg(type, text) {
 function doLogout() {
   try {   // ★ T40 — 서버의 출입증도 지운다 (응답은 기다리지 않는다)
     const _a = checkAuth();
-    if (_a && _a.isAdmin && /^\d{24}$/.test(String(_a.birth || ''))) {
+    if (_a && /^(\d{24}|\d{20})$/.test(String(_a.birth || ''))) {
       const _s = document.createElement('script'); _s.crossOrigin = 'anonymous';   // 구글 계정 여러 개여도 정상 (2026-10-13)
       window.__admOut = function () {};
       _s.src = EXEC_URL + '?action=adminLogout&token=' + encodeURIComponent(_a.birth) + '&callback=__admOut';
@@ -1972,7 +2009,7 @@ function showUserBar() {
   document.getElementById('user-name-badge').textContent = auth.name + '님';
   document.getElementById('user-bar').style.display = 'flex';
   // ★ 2026-10-20 T96 — 「비밀번호 변경」은 비밀번호로 로그인한 관리자·직원만 (학생·예전 로그인은 숨김)
-  document.getElementById('pw-change-btn').style.display = (auth.isAdmin && /^\d{24}$/.test(String(auth.birth || ''))) ? 'flex' : 'none';
+  document.getElementById('pw-change-btn').style.display = /^(\d{24}|\d{20})$/.test(String(auth.birth || '')) ? 'flex' : 'none';
   const clBtn = document.getElementById('checklist-link');
   if (clBtn && auth.studentId) {
     if (auth.affiliation === 'exchange' || auth.affiliation === 'guest') {
@@ -2075,12 +2112,12 @@ function showUserBar() {
 
 // ★ 2027-01-01 로그인 창 하나 (Jenny) — 화면은 학생·관리자 모두 똑같다. 글자·칸을 번호에 따라 바꾸지 말 것.
 //   교번(숫자 6자리)이면 비밀번호로 확인하고, 휴대폰 자판만 문자 자판으로 연다. 전에 있던 「관리자 로그인 (비밀번호)」 버튼은 없앴다. 실제 확인은 서버가 한다
-let _authStaff = false, _authStaffSid = '';
+let _authStaff = false, _authStaffSid = '', _stpText = false;   // _stpText = 비밀번호를 쓰는 학생 칸(T214) — 늘 문자 자판
 function _authFieldFor(sid) {
   const on = /^\d{6}$/.test(sid) || (!!sid && sid === _authStaffSid);
   if (on === _authStaff) return;
   _authStaff = on;
-  document.getElementById('auth-birth').setAttribute('inputmode', on ? 'text' : 'numeric');
+  document.getElementById('auth-birth').setAttribute('inputmode', (on || _stpText) ? 'text' : 'numeric');
 }
 ['change', 'blur'].forEach(function (ev) {
   document.getElementById('auth-id').addEventListener(ev, function () { _authFieldFor(this.value.trim()); });
@@ -2091,6 +2128,83 @@ function _admCan(auth, key) {
   const p = auth.perms;
   if (!p || !p.length) return true;
   return p.indexOf('전체') > -1 || (!!key && p.indexOf(key) > -1);
+}
+
+/* ── ★ 2026-12-26 T214 — 학생 비밀번호 만들기 · 다시 정하기 ──────
+ *  서버 = 데이터허브 GAS StuPw.gs stuPwStart(인증번호 보내기) · stuPwSet(저장 → 바로 로그인). 모두 POST
+ *  o = { sid, birth }          로그인하다 넘어온 경우 (학번·생년월일을 다시 묻지 않는다)
+ *      { ..., later: 함수 }    권유 — 「나중에 하기」를 누르면 그 함수로 로그인을 마친다
+ *      { forgot: true }        「비밀번호를 잊었어요」
+ */
+let _stp = null;
+function _stpPwLabel() {      // 비밀번호를 만든 학번 — 입력칸 이름을 바꾸고 다시 정하기 버튼을 보인다
+  _stpText = true;
+  document.getElementById('auth-birth-label').textContent = '비밀번호 (처음이면 생년월일 8자리)';
+  const i = document.getElementById('auth-birth'); i.placeholder = ''; i.setAttribute('inputmode', 'text');
+  document.getElementById('auth-forgot').style.display = 'block';
+}
+if (STU_PW_ON) {
+  _stpPwLabel();
+  document.querySelector('#auth-overlay .auth-sub').innerHTML = '학번과 비밀번호로 로그인해 주세요<br>비밀번호를 아직 만들지 않았다면 생년월일 8자리를 입력하세요';
+}
+function _stpMsg(type, text) { const el = document.getElementById('stp-msg'); el.className = 'auth-msg ' + type; el.textContent = text; }
+function stpOpen(o) {
+  _stp = o;
+  const $ = function (id) { return document.getElementById(id); };
+  $('stp-sid').value = o.sid || $('auth-id').value.trim(); $('stp-birth').value = o.birth || '';
+  ['stp-code', 'stp-new', 'stp-new2'].forEach(function (id) { $(id).value = ''; });
+  $('stp-title').textContent = o.forgot ? '비밀번호 다시 정하기' : '비밀번호 만들기';
+  $('stp-sub').textContent = o.forgot ? '활동계획서에 적은 이메일로 인증번호를 보내 드립니다.'
+    : '앞으로는 생년월일 대신 비밀번호로 로그인합니다. 활동계획서에 적은 이메일로 인증번호를 보내 드립니다.';
+  $('stp-who').style.display = o.forgot ? '' : 'none';
+  $('stp-step1').style.display = ''; $('stp-step2').style.display = 'none';
+  $('stp-later').textContent = o.later ? '나중에 하기' : '취소';
+  $('stp-send').disabled = false; $('stp-save').disabled = false;
+  _stpMsg('', '');
+  $('stp-modal').classList.add('show');
+}
+function stpClose() {
+  const later = _stp && _stp.later; _stp = null;
+  document.getElementById('stp-modal').classList.remove('show');
+  if (later) later();
+}
+function _stpPost(params) {
+  return fetch(EXEC_URL, { method: 'POST', body: new URLSearchParams(Object.assign({ studentId: document.getElementById('stp-sid').value.trim() }, params)) })
+    .then(function (r) { return r.json(); })
+    .catch(function () { return { status: 'fail', message: '네트워크 오류가 발생했습니다. 다시 시도해 주세요.' }; });
+}
+function stpSend() {
+  const sid = document.getElementById('stp-sid').value.trim(), birth = document.getElementById('stp-birth').value.trim();
+  if (!sid || !/^\d{8}$/.test(birth)) { _stpMsg('error', '학번과 생년월일 8자리를 입력해 주세요.'); return; }
+  const b1 = document.getElementById('stp-send'), b2 = document.getElementById('stp-resend');
+  b1.disabled = b2.disabled = true; _stpMsg('loading', '인증번호를 보내는 중입니다...');
+  _stpPost({ action: 'stuPwStart', birthDate: birth }).then(function (r) {
+    b1.disabled = b2.disabled = false;
+    if (!_stp) return;
+    if (r.status !== 'ok') { _stpMsg('error', r.message || '보내지 못했습니다. 다시 시도해 주세요.'); return; }
+    document.getElementById('stp-step1').style.display = 'none';
+    document.getElementById('stp-step2').style.display = '';
+    document.getElementById('stp-sub').textContent = r.email + ' 로 인증번호를 보냈습니다. ' + r.minutes + '분 안에 입력해 주세요.';
+    _stpMsg('loading', '메일이 안 보이면 스팸함도 확인해 주세요.');
+    document.getElementById('stp-code').focus();
+  });
+}
+function stpSave() {
+  const sid = document.getElementById('stp-sid').value.trim(), code = document.getElementById('stp-code').value.trim();
+  const nw = document.getElementById('stp-new').value;
+  if (!/^\d{6}$/.test(code)) { _stpMsg('error', '인증번호 6자리를 입력해 주세요.'); return; }
+  const rule = _pwRule(sid, nw, '');
+  if (rule) { _stpMsg('error', rule); return; }
+  if (nw !== document.getElementById('stp-new2').value) { _stpMsg('error', '새 비밀번호 두 칸이 서로 다릅니다.'); return; }
+  const btn = document.getElementById('stp-save');
+  btn.disabled = true; _stpMsg('loading', '저장하는 중입니다...');
+  _stpPost({ action: 'stuPwSet', code: code, newPw: nw, userAgent: navigator.userAgent || '' }).then(function (r) {
+    btn.disabled = false;
+    if (r.status !== 'ok') { _stpMsg('error', r.message || '저장하지 못했습니다. 다시 시도해 주세요.'); return; }
+    _stp = null;
+    document.getElementById('stp-modal').classList.remove('show');
+    _finishLogin(r, sid, '');
+  });
 }
 
 function togglePw() {
@@ -2474,7 +2588,7 @@ function loadMyCert() {
     return;
   }
   const birth = String(auth.birth || auth.birthDate || '').replace(/[^0-9]/g, '');
-  if (birth.length !== 8) { box.style.display = 'none'; return; }
+  if (birth.length !== 8 && birth.length !== 20) { box.style.display = 'none'; return; }
   _certJsonp({ action: 'getMyCert', studentId: auth.studentId, birthDate: birth }, 20000).then(function (res) {
     if (my !== _certReq) return;
     if (!res || res.status !== 'ok' || !res.certs || !res.certs.length) { box.style.display = 'none'; return; }
@@ -2556,7 +2670,7 @@ function loadInjeId(birthOverride) {
     const birth = (birthOverride || auth.birth || auth.birthDate || '').replace(/[^0-9]/g, '');
     // 체크리스트 자동로그인(verifyBySid)으로 들어오면 생년월일이 없다.
     // 이때만 입력칸을 띄운다. 정상 로그인 학생에게는 보이지 않는다.
-    if (birth.length !== 8) { _injeRenderAsk(); return; }
+    if (birth.length !== 8 && birth.length !== 20) { _injeRenderAsk(); return; }
     qs = '&birthDate=' + encodeURIComponent(birth);
   }
 
@@ -2760,7 +2874,7 @@ function _safeUrl(u) {
         const b1 = String((a1 && a1.birth) || '').replace(/[^0-9]/g, '');
         if (existing) localStorage.removeItem(AUTH_KEY);          // 다른 사람 로그인이 남아 있으면 지운다
         try { history.replaceState(null, '', location.pathname + location.hash); } catch (e2) {}
-        if (a1 && String(a1.studentId) === String(sid) && /^\d{5,8}$/.test(b1) && !a1.isAdmin && !a1.isStaff) {
+        if (a1 && String(a1.studentId) === String(sid) && /^(\d{5,8}|\d{20})$/.test(b1) && !a1.isAdmin && !a1.isStaff) {
           fetch(EXEC_URL + '?action=verify&studentId=' + encodeURIComponent(sid) + '&birthDate=' + encodeURIComponent(b1) + '&userAgent=' + encodeURIComponent((navigator.userAgent || '') + ' [체크리스트에서 이동]'))
             .then(r => r.json())
             .then(result => {
@@ -4267,7 +4381,7 @@ function loadExtMileage(studentId) {
     }
     const birth = String(auth.birth || auth.birthDate || '').replace(/[^0-9]/g, '');
     // 체크리스트 자동로그인(verifyBySid)으로 들어오면 생년월일이 없다 → 다시 로그인 안내 (섹션은 숨기지 않는다)
-    if (birth.length !== 8) { renderExtRelogin(); return; }
+    if (birth.length !== 8 && birth.length !== 20) { renderExtRelogin(); return; }
     qs = '&studentId=' + encodeURIComponent(studentId) + '&birthDate=' + encodeURIComponent(birth);
   }
 
